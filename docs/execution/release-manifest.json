@@ -1,0 +1,132 @@
+{
+  "releaseStatus": "NOT_READY",
+  "version": "1.0.1",
+  "commit": "uncommitted-worktree",
+  "worktreeDirtyAtManifestGeneration": true,
+  "generatedAt": "2026-12-23T08:20:09.451Z",
+  "artifact": {
+    "path": "out/make/squirrel.windows/x64/StudyTrack-1.0.1-Setup.exe",
+    "sha256": "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+    "sizeBytes": 166571520,
+    "signature": "UNSIGNED_LOCAL_BUILD"
+  },
+  "windows": {
+    "tested": true,
+    "localIsolatedUserDataTested": true,
+    "cleanVmTested": false,
+    "cleanVmEnvironment": null,
+    "environment": "Windows_NT 10.0.26200 x64 / CPU: Intel(R) Core(TM) Ultra 7 265K",
+    "evidence": [
+      "docs/execution/evidence/installer/installer-report.json",
+      "docs/execution/evidence/installer/installer-upgrade-report.json",
+      "docs/execution/evidence/offline-socket-check.json"
+    ],
+    "installerSubChecks": {
+      "localInstallPassed": true,
+      "testedVersionMatches": true,
+      "setupShaMatchesTested": true,
+      "upgradePassed": true,
+      "uninstallPreservesData": true,
+      "backupRestorePassed": true,
+      "offlinePassed": true,
+      "offlineMatchesCurrentPackage": true,
+      "localInstallerVerified": true,
+      "cleanVmReportKindValid": false,
+      "cleanVmProbeEvidenceStructured": false,
+      "cleanVmTested": false,
+      "cleanVmChecksPassed": false
+    }
+  },
+  "ai": {
+    "approvedRealProviderTested": true,
+    "localDeterministicAndProtocolTestsPerformed": true,
+    "evidence": [
+      "docs/execution/evidence/approved-ai-verification.json"
+    ]
+  },
+  "tasks": {
+    "total": 83,
+    "done": 79,
+    "blocked": 4,
+    "byStatus": {
+      "DONE": 79,
+      "BLOCKED_ENV": 1,
+      "BLOCKED_DATA": 2,
+      "BLOCKED_AUTH": 1
+    },
+    "p0": {
+      "total": 59,
+      "allDone": false,
+      "byStatus": {
+        "DONE": 58,
+        "BLOCKED_ENV": 1
+      }
+    }
+  },
+  "requirements": {
+    "total": 147,
+    "pass": 130,
+    "p0Total": 106,
+    "p0Pass": 94
+  },
+  "p0Acceptance": {
+    "total": 23,
+    "pass": 22,
+    "fail": 0,
+    "blocked": 1
+  },
+  "golden": {
+    "passed": true,
+    "freshForCurrentSource": true,
+    "evidence": [
+      "docs/execution/evidence/golden-results.json"
+    ]
+  },
+  "performance": {
+    "tested": true,
+    "evidence": "docs/execution/performance-report.md"
+  },
+  "gates": {
+    "p0GateChecks": {
+      "p0TasksAllDone": false,
+      "p0RequirementsAllPass": false,
+      "at23AllPass": false,
+      "goldenAllPass": true,
+      "realWindowsInstallerVerified": false,
+      "realApprovedAiVerified": true,
+      "setupMatchesTestedVersion": true,
+      "docsAndManualPresent": true
+    },
+    "fullGateChecks": {
+      "p0GateReady": false,
+      "all147RequirementsPass": false,
+      "all83TasksDoneOrApprovedDeferral": false,
+      "p1AndP2AllDone": false,
+      "unverifiedFormatsResolved": false,
+      "finalArtifactTestedWithRealAi": true
+    }
+  },
+  "knownLimitations": [
+    "其他五科专用逐题真实格式与校内期中异构真实格式尚未完成真实原件对账（T09-01=BLOCKED_DATA、T09-04=BLOCKED_DATA；最近只读盘点（范围：本机微信接收目录）共 115 个工作簿，其中基线格式 4 个，hasOtherFiveSubjectRealQuestionFiles=false）；通用映射已用合成夹具验证但不冒充专用格式兼容。",
+    "任务书 §8.2 要求“真实Windows安装包经过干净环境测试”：本机已在真实 Windows 11 x64 隔离 userData 完成安装/升级/卸载/离线实测，但尚无绑定同一 Setup SHA-256 的全新干净 OS 环境验收报告（clean-vm-report.json），realWindowsInstallerVerified 门槛因此为 false。可将 scripts/clean-machine/ 下工具与 Setup.exe 放到同一目录，在无开发依赖的干净 Windows 电脑/虚拟机上双击 run-clean-check.cmd 自动完成安装/双击启动/业务/恢复/离线实测并仅在机器探针 cleanEnvironment=true 时生成 clean-vm-report.json（开发机自测只写 clean-environment-selftest-report.json 且不计入 cleanVmTested）。",
+    "安装包未配置商业代码签名证书（UNSIGNED_LOCAL_BUILD），Windows SmartScreen 首次运行可能提示未知发布者，需核对 SHA-256。"
+  ],
+  "unverifiedFormats": [
+    "其他五科专用逐题真实导出格式（T09-04=BLOCKED_DATA）",
+    "校内期中异构真实阅卷导出格式（T09-01=BLOCKED_DATA）"
+  ],
+  "actionRequiredItems": [
+    "其他科目真实格式缺口：需取得其他五科真实个人逐题导出或校内期中异构阅卷导出 .xlsx 原件（可脱敏授权）放入本机授权目录；截图不是可机读原件，不能替代逐题列布局、满分与缺考语义核对。取得后用 `node scripts/inventory-local-formats.mjs --out <独立文件> <目录>` 只读盘点，本地去标识化并完成专用适配或通用映射对账后再更新账本。",
+    "干净目标 OS 环境缺口（AT-01 / cleanVmTested）：需在未预装 Node/npm/Python/Git 等开发工具的干净 Windows 10/11 电脑或全新虚拟机上，将同一 SHA-256 Setup 与 `scripts/clean-machine/` 下 3 个文件放同一目录双击 `run-clean-check.cmd`（目标机无需安装 Node）；机器探针确认 cleanEnvironment=true 且生成 `clean-vm-report.json` 后复制到 `docs/execution/evidence/installer/clean-vm-report.json`，再重跑 `npm run release:manifest` 与 `npm run verify`。"
+  ],
+  "externalModel": {
+    "verified": true,
+    "model": "agnes-2.5-flash"
+  },
+  "securityNotes": [
+    "生产安装包不含真实学生数据库、密钥或样本原件；测试夹具在 tests/ 下不进入打包 asar（forge.config.ts 显式 ignore 白名单放行 /.vite、/package.json、/node_modules，postPackage 断言无 /tests/、/docs/、/src/ 前缀）。",
+    "Electron 窗口固定 contextIsolation:true、nodeIntegration:false、sandbox:true、webSecurity:true；CSP connect-src self；生产 Renderer 网络请求被会话策略拦截，模型 HTTP 只由 Main 进程发起。",
+    "API 凭据通过 Windows DPAPI（safeStorage）保护或仅本次会话内存保存，不进入普通 .studybackup；默认备份排除 AI 会话并经 VACUUM INTO 消除 SQLite 页残留。",
+    "应用访问口令为入口访问锁，不等同于磁盘加密；共用电脑需独立 Windows 账户与磁盘加密。安装包未做商业代码签名。"
+  ]
+}

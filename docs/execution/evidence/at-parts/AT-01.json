@@ -1,0 +1,36 @@
+{
+  "id": "AT-01",
+  "status": "BLOCKED_ENV",
+  "input": "全新目标 Windows 电脑（干净 Windows 无开发依赖）安装最终 Setup.exe、双击启动、首次建班与基础业务闭环、离线工作；不要求手工启动后端或命令行",
+  "observed": "本机已验证子项全部通过：真实 Windows 11 x64 隔离 userData 下完成 Setup 全新安装、无调试参数根 stub 双击可见窗口、建班与粘贴导入（96分=960000、真0分=0 VALID 落库）、重启持久化、原地升级、安装内备份恢复到独立新工作区、卸载后 SQLite 数据保留，以及当前 app.asar 进程树 6 次采样非回环 Established TCP=0。但本机预装 Node/npm/Git/Docker 等开发工具链，并非 PRD/SDD 要求的“全新目标 Windows 电脑 / 干净 Windows 无开发依赖”，cleanVmTested=false，故如实记 BLOCKED_ENV（不假 PASS）。",
+  "evidence": "docs/execution/evidence/installer/installer-report.json, docs/execution/evidence/installer/installer-upgrade-report.json, docs/execution/evidence/offline-socket-check.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T08:20:09.009Z",
+  "details": {
+    "localStatus": "PASS_ON_DEV_MACHINE_ISOLATED_USERDATA",
+    "localVerified": true,
+    "cleanVmTested": false,
+    "installerSuccess": true,
+    "upgradeSuccess": true,
+    "backupRestorePassed": true,
+    "offlineNonLoopback": 0,
+    "testedFinalVersion": "1.0.1",
+    "finalSetupSha256": "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+    "currentAppAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+    "installerSubChecks": {
+      "localInstallPassed": true,
+      "testedVersionMatches": true,
+      "setupShaMatchesTested": true,
+      "upgradePassed": true,
+      "uninstallPreservesData": true,
+      "backupRestorePassed": true,
+      "offlinePassed": true,
+      "offlineMatchesCurrentPackage": true,
+      "localInstallerVerified": true,
+      "cleanVmReportKindValid": false,
+      "cleanVmProbeEvidenceStructured": false,
+      "cleanVmTested": false,
+      "cleanVmChecksPassed": false
+    }
+  }
+}

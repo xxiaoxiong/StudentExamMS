@@ -1,0 +1,222 @@
+{
+  "generatedAt": "2026-12-23T08:05:36.569Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+  "failedTests": [],
+  "packagedExe": "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\out\\study-track-win32-x64\\study-track.exe",
+  "screenshots": [
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\01-dashboard-empty-1366x768.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\02-after-imports-dashboard.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\03-students-list.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\04-student-detail-trend.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\05-compare-matrix-1366x768.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\06-class-analysis.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\07-questions-page.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\08-knowledge-page.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\09-followups-page.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\10-reports-page.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\11-ai-panel-multi-turn-student-b.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\12-after-restore-new-workspace.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1366x768-dashboard.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1366x768-compare.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1366x768-settings.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1920x1080-dashboard.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1920x1080-compare.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\layout-1920x1080-settings.png",
+    "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\13-after-process-restart.png"
+  ],
+  "layoutReport": [
+    {
+      "resolution": "1366x768",
+      "route": "dashboard",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "students",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "exams",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "compare",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "class",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "questions",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "data",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "reports",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1366x768",
+      "route": "settings",
+      "innerWidth": 1353,
+      "innerHeight": 707,
+      "docScrollWidth": 1353,
+      "contentWidth": 1157,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "dashboard",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "students",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "exams",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "compare",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "class",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "questions",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "data",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "reports",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    },
+    {
+      "resolution": "1920x1080",
+      "route": "settings",
+      "innerWidth": 1907,
+      "innerHeight": 1019,
+      "docScrollWidth": 1907,
+      "contentWidth": 1711,
+      "aiBtnVisible": true
+    }
+  ],
+  "aiEvidence": [
+    {
+      "step": "student-A-math",
+      "studentId": "b46ae124-8142-4905-864f-866152a2c082",
+      "expectedMathScore": 250,
+      "text": "已完成\n本地确定性·非大模型\n数据截至 R14\n数据版本 14。当前学生：林宁。班级：高二14班。当前考试：十一月期中调研。科目：数学。\n林宁的成绩与排名已核查事实表\n本地证据核验\n林宁的本地核实成绩与排名如下（仅展示真实查询值）：\n共查到 2 条本地核实成绩记录。2026-11-18的新高考语数外总分：分数 250 分（有效）；2026-11-18的数学：分数 74 分（有效）。\n学生\t考试名称\t考试日期\t科目\t指标\t分数\t得分率(%)\t名次\t排名范围\t参考人数\t状态\n当前学生\t—\t2026-11-18\t综合/总分\t新高考语数外总分\t250\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t数学\t数学\t74\t49.3\t—\t—\t—\t有效\n 可核查证据卡片（1）"
+    },
+    {
+      "step": "student-A-rank-followup",
+      "text": "已完成\n本地确定性·非大模型\n数据截至 R14\n数据版本 14。当前学生：林宁。班级：高二14班。当前考试：十一月期中调研。科目：数学。\n林宁的成绩与排名已核查事实表\n本地证据核验\n林宁的本地核实成绩与排名如下（仅展示真实查询值）：\n共查到 15 条本地核实成绩记录。2026-11-18的新高考语数外总分：分数 250 分（有效）；2026-11-18的新高考3+1总分：分数 299 分（有效）；2026-11-18的总分：分数 430 分（有效）；2026-11-18的新高考总分：分数 446 分（有效）；2026-11-18的新高考原始总分：分数 430 分（有效）；2026-11-18的生物：分数 未选考（未选考）；2026-11-18的化学：分数 未选考（未选考）；2026-11-18的语文：分数 90 分（有效）；2026-11-18的英语：分数 83 分（有效）；2026-11-18的地理：分数 70 分（有效）。\n排名核实：\n\n学生\t考试名称\t考试日期\t科目\t指标\t分数\t得分率(%)\t名次\t排名范围\t参考人数\t状态\n当前学生\t—\t2026-11-18\t综合/总分\t新高考语数外总分\t250\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t综合/总分\t新高考3+1总分\t299\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t综合/总分\t总分\t430\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t综合/总分\t新高考总分\t446\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t综合/总分\t新高考原始总分\t430\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t生物\t生物\t未选考\t—\t—\t—\t—\t未选考\n当前学生\t—\t2026-11-18\t化学\t化学\t未选考\t—\t—\t—\t—\t未选考\n当前学生\t—\t2026-11-18\t语文\t语文\t90\t60\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t英语\t英语\t83\t55.3\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t地理\t地理\t70\t70\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t历史\t历史\t49\t49\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t日语\t日语\t未选考\t—\t—\t—\t—\t未选考\n当前学生\t—\t2026-11-18\t数学\t数学\t74\t49.3\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t物理\t物理\t未选考\t—\t—\t—\t—\t未选考\n当前学生\t—\t2026-11-18\t政治\t政治\t61\t61\t—\t—\t—\t有效\n 可核查证据卡片（1）"
+    },
+    {
+      "step": "percentile-check",
+      "text": "已完成（含限制或部分结果）\n本地确定性·非大模型\n数据截至 R14\n数据版本 14。当前学生：林宁。班级：高二14班。当前考试：十一月期中调研。科目：数学。\n市排名数据缺失（不用校排名替代）\n当前数据库中未查到该生的市排名数据，现有排名范围为：无（暂未查到任何有效排名范围）（不会用其他范围替代）。\n 可核查证据卡片（1）"
+    },
+    {
+      "step": "context-switch-clarification-handled",
+      "clickedOption": "切换到页面学生：林宁和"
+    },
+    {
+      "step": "student-B-switch",
+      "studentA": "林宁",
+      "studentB": "林宁和",
+      "text": "已完成\n本地确定性·非大模型\n数据截至 R14\n数据版本 14。当前学生：林宁和。班级：高二14班。当前考试：十一月期中调研。科目：数学。已切换到页面学生：林宁和。\n林宁和的成绩与排名已核查事实表\n本地证据核验\n林宁和的本地核实成绩与排名如下（仅展示真实查询值）：\n共查到 2 条本地核实成绩记录。2026-11-18的新高考语数外总分：分数 192 分（有效）；2026-11-18的数学：分数 37 分（有效）。\n学生\t考试名称\t考试日期\t科目\t指标\t分数\t得分率(%)\t名次\t排名范围\t参考人数\t状态\n当前学生\t—\t2026-11-18\t综合/总分\t新高考语数外总分\t192\t—\t—\t—\t—\t有效\n当前学生\t—\t2026-11-18\t数学\t数学\t37\t24.7\t—\t—\t—\t有效\n 可核查证据卡片（1）"
+    }
+  ],
+  "externalRequests": [],
+  "networkProbeResult": "fetch to https://example.com/st-e2e-probe rejected (blocked by CSP/session); zero http(s) requests observed",
+  "pageErrors": [],
+  "note": "AI 面板交互通过 local-deterministic（本地确定性·非大模型，真实只读工具查询，0 外发）完成；真实获准大模型验证为 BLOCKED_AUTH。"
+}

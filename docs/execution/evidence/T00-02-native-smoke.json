@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "packagedPath": "temp isolated dir (cleaned)",
+  "nativeUnpackedPathVerified": true,
+  "exeBytes": 204522496,
+  "abi": "136",
+  "electron": "37.10.3",
+  "firstRun": {
+    "tag": "run1",
+    "rowsBefore": [
+      "run1"
+    ],
+    "workerResult": {
+      "ok": true,
+      "abi": "136"
+    },
+    "xlsxNonEmptyRows": 43,
+    "packaged": true,
+    "electron": "37.10.3",
+    "abi": "136"
+  },
+  "afterRestart": {
+    "tag": "run2-after-restart",
+    "rowsBefore": [
+      "run1",
+      "run2-after-restart"
+    ],
+    "workerResult": {
+      "ok": true,
+      "abi": "136"
+    },
+    "xlsxNonEmptyRows": 43,
+    "packaged": true,
+    "electron": "37.10.3",
+    "abi": "136"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-23T08:05:56.302Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+  "failedTests": [],
+  "note": "DPAPI 为真实 Windows safeStorage 加密验证；模型标签建议/草稿降级走 127.0.0.1 回环 HTTP 协议桩（非获准真实大模型）；PDF 为真实 Electron printToPDF 输出。",
+  "dpapi": {
+    "credentialStorage": "DPAPI",
+    "credentialMasked": "••••••••",
+    "filesScanned": 66,
+    "plaintextLeaksInEntireUserData": 0
+  },
+  "tagSuggestion": {
+    "rejectPhaseHttpHits": 0,
+    "approvePhaseHttpHits": 1,
+    "studentNameRedactedInStemPayload": true,
+    "droppedUnknownTagCount": 1,
+    "savedProposed": 1,
+    "skippedAlreadyConfirmed": 1,
+    "beforeConfirmStatus": "PROPOSED",
+    "afterConfirmStatus": "CONFIRMED",
+    "preExistingTagAKeptConfirmed": true,
+    "trendBeforeSnippet": "{\"items\":[{\"tagId\":\"b2be1d3a-b1dd-44d2-a307-11b65eabeea8\",\"tagCode\":\"E2E_KP_B\",\"tagLabel\":\"E2E知识乙\",\"subjectCode\":\"history\",\"taxonomyVersion\":\"v-e2e-1\",\"examCount\":0,\"questionCount\":0,\"totalItemOccurrences\":0,\"observedScoreU\":0,\"observedMaxU\":0,\"scoreRate\":null,\"lossU\":0,\"coverage\":null,\"sampleInsuff",
+    "loopbackProtocolStubNotRealLLM": true
+  },
+  "aiDrafts": {
+    "confirmDraftAutoWroteBusinessData": false,
+    "formalSaveAddedFollowup": true,
+    "scoresUnchangedThroughout": true,
+    "modelFailureFallbackSource": "LOCAL_DETERMINISTIC",
+    "modelFailureFallbackHonestNotePresent": true,
+    "fabricatedHttp200DraftDegraded": true,
+    "fabricatedNumbersOmittedFromDegradedDraft": true
+  },
+  "reportsPdfAndExports": {
+    "pdfBytes": 128687,
+    "pdfSha256Matches": true,
+    "pdfNumPagesFromPdfParse": 1,
+    "pdfTextLength": 1142,
+    "pdfContainsOtherStudentName": false,
+    "htmlContainsTargetStudent": true,
+    "htmlContainsOtherStudent": false,
+    "classXlsxSheets": 2
+  },
+  "sessionsAndBudget": {
+    "sessionSearchRenameReadOk": true,
+    "unconfirmedClearRejected": true,
+    "confirmedClearRemovedSessionOnly": true,
+    "scoresUnchangedAfterClear": true,
+    "firstCall": {
+      "source": "MODEL",
+      "error": null,
+      "httpHits": 1
+    },
+    "secondCallBudgetBlocked": {
+      "source": "UNAVAILABLE",
+      "error": "已达到为该模型配置的调用次数预算上限，未发起模型请求",
+      "httpHitsTotalStill": 1
+    },
+    "callsUsedFromProfileStore": 1
+  }
+}

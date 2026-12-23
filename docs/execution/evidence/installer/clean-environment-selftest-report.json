@@ -1,0 +1,502 @@
+{
+    "reportKind":  "dev-machine-selftest",
+    "tool":  "studytrack-clean-machine-check",
+    "toolVersion":  "1.0.0",
+    "probeOnly":  false,
+    "startedAt":  "2026-12-23T07:43:51.0466484Z",
+    "finishedAt":  "2026-12-23T07:45:04.7852500Z",
+    "generatedAt":  "2026-12-23T07:45:04.7852500Z",
+    "os":  "Microsoft Windows 11 家庭中文版",
+    "osVersion":  "10.0.26200",
+    "arch":  "64 位",
+    "machineGuidSha256":  "153b5eadf155c7075dbeaf99e4c68acd016f96b8d2d76e4a0e1c1c771c2ac8c8",
+    "cleanEnvironment":  false,
+    "cleanVmEligible":  false,
+    "cleanEnvironmentFormula":  "devCommandsOnPath.Count==0 \u0026\u0026 devInstallPaths.Count==0 \u0026\u0026 devRegistryEntries.Count==0 \u0026\u0026 playwrightCaches.Count==0 \u0026\u0026 osBuildNumber\u003e=10240 \u0026\u0026 is64BitOS==true",
+    "environmentProbe":  {
+                             "checkedAt":  "2026-12-23T07:43:52.6745008Z",
+                             "devCommandsOnPath":  [
+                                                       {
+                                                           "name":  "node",
+                                                           "source":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\node.exe"
+                                                       },
+                                                       {
+                                                           "name":  "npm",
+                                                           "source":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\npm.ps1"
+                                                       },
+                                                       {
+                                                           "name":  "npx",
+                                                           "source":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\npx.ps1"
+                                                       },
+                                                       {
+                                                           "name":  "git",
+                                                           "source":  "C:\\Program Files\\Git\\cmd\\git.exe"
+                                                       },
+                                                       {
+                                                           "name":  "python",
+                                                           "source":  "C:\\Program Files\\Python311\\python.exe"
+                                                       },
+                                                       {
+                                                           "name":  "py",
+                                                           "source":  "C:\\Windows\\py.exe"
+                                                       },
+                                                       {
+                                                           "name":  "pip",
+                                                           "source":  "C:\\Program Files\\Python311\\Scripts\\pip.exe"
+                                                       },
+                                                       {
+                                                           "name":  "pip3",
+                                                           "source":  "C:\\Program Files\\Python311\\Scripts\\pip3.exe"
+                                                       },
+                                                       {
+                                                           "name":  "docker",
+                                                           "source":  "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe"
+                                                       },
+                                                       {
+                                                           "name":  "dotnet",
+                                                           "source":  "C:\\Program Files\\dotnet\\dotnet.exe"
+                                                       },
+                                                       {
+                                                           "name":  "yarn",
+                                                           "source":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\yarn.ps1"
+                                                       },
+                                                       {
+                                                           "name":  "pnpm",
+                                                           "source":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\pnpm.ps1"
+                                                       }
+                                                   ],
+                             "ignoredStoreAliases":  [
+                                                         {
+                                                             "name":  "python3",
+                                                             "source":  "C:\\Users\\Administrator\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe",
+                                                             "reason":  "zero-byte Microsoft Store app execution alias"
+                                                         }
+                                                     ],
+                             "devInstallPaths":  [
+                                                     "C:\\Program Files\\Git\\cmd\\git.exe",
+                                                     "C:\\Program Files\\Git\\bin\\git.exe",
+                                                     "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+                                                     "C:\\Program Files\\Python311"
+                                                 ],
+                             "devRegistryEntries":  [
+                                                        {
+                                                            "displayName":  "Docker Desktop",
+                                                            "displayVersion":  "4.44.3"
+                                                        },
+                                                        {
+                                                            "displayName":  "Git",
+                                                            "displayVersion":  "2.55.0.3"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 pip Bootstrap (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Utility Scripts (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Documentation (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Tcl/Tk Support (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Standard Library (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Test Suite (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Core Interpreter (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Executables (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Add to Path (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 Development Libraries (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python Launcher",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        },
+                                                        {
+                                                            "displayName":  "Python 3.11.9 (64-bit)",
+                                                            "displayVersion":  "3.11.9150.0"
+                                                        }
+                                                    ],
+                             "playwrightCaches":  [
+                                                      "C:\\Users\\Administrator\\AppData\\Local\\ms-playwright"
+                                                  ],
+                             "runningDevProcessesInfo":  [
+                                                             {
+                                                                 "name":  "node.exe",
+                                                                 "path":  "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe"
+                                                             },
+                                                             {
+                                                                 "name":  "node.exe",
+                                                                 "path":  "D:\\Software\\nvm\\nodejs\\node.exe"
+                                                             },
+                                                             {
+                                                                 "name":  "node.exe",
+                                                                 "path":  "D:\\Software\\nvm\\nodejs\\node.exe"
+                                                             },
+                                                             {
+                                                                 "name":  "node.exe",
+                                                                 "path":  "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\node.exe"
+                                                             }
+                                                         ],
+                             "runningDevProcessesNote":  "Informational only (bundled third-party runtimes may exist); cleanEnvironment is decided by installed dev toolchain commands, install dirs, uninstall registry entries and Playwright browser caches.",
+                             "osCaption":  "Microsoft Windows 11 家庭中文版",
+                             "osVersion":  "10.0.26200",
+                             "osBuildNumber":  26200,
+                             "osArchitecture":  "64 位",
+                             "is64BitOS":  false,
+                             "psVersion":  "5.1.26100.7920",
+                             "machineGuidSha256":  "153b5eadf155c7075dbeaf99e4c68acd016f96b8d2d76e4a0e1c1c771c2ac8c8",
+                             "computerManufacturer":  "Colorful Technology And Development Co.,LTD",
+                             "computerModel":  "BATTLE-AX B860M-PLUS WIFI",
+                             "cleanEnvironmentFormula":  "devCommandsOnPath.Count==0 \u0026\u0026 devInstallPaths.Count==0 \u0026\u0026 devRegistryEntries.Count==0 \u0026\u0026 playwrightCaches.Count==0 \u0026\u0026 osBuildNumber\u003e=10240 \u0026\u0026 is64BitOS==true",
+                             "cleanEnvironment":  false
+                         },
+    "artifactPath":  "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\out\\make\\squirrel.windows\\x64\\StudyTrack-1.0.1-Setup.exe",
+    "artifactSha256":  "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+    "artifactSizeBytes":  166571520,
+    "expectedSha256":  null,
+    "setupShaMatchesExpected":  true,
+    "testedVersion":  "1.0.1",
+    "installDir":  "C:\\Users\\Administrator\\AppData\\Local\\study-track",
+    "userDataIsolated":  true,
+    "checks":  {
+                   "install":  true,
+                   "business":  true,
+                   "offline":  true,
+                   "restore":  true
+               },
+    "details":  {
+                    "install":  {
+                                    "ok":  true,
+                                    "setupPath":  "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\out\\make\\squirrel.windows\\x64\\StudyTrack-1.0.1-Setup.exe",
+                                    "setupSha256":  "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+                                    "setupSizeBytes":  166571520,
+                                    "installDir":  "C:\\Users\\Administrator\\AppData\\Local\\study-track",
+                                    "installDirExistedBefore":  false,
+                                    "installDirCleanedBefore":  true,
+                                    "setupExitCode":  0,
+                                    "setupTimedOut":  false,
+                                    "appVersionFolder":  "app-1.0.1",
+                                    "versionedExe":  "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
+                                    "appAsarSha256":  "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+                                    "rootStubPid":  84448,
+                                    "stubDoubleClick":  {
+                                                            "doubleClickVisibleWindow":  true,
+                                                            "launchMs":  1683,
+                                                            "window":  {
+                                                                           "pid":  89324,
+                                                                           "title":  "学业成长追踪系统",
+                                                                           "exePath":  "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe"
+                                                                       },
+                                                            "commandLineArgs":  "none (Start-Process ShellExecute equivalent to double-click)"
+                                                        }
+                                },
+                    "business":  {
+                                     "step":  "business",
+                                     "startedAt":  "2026-12-23T07:44:06.664Z",
+                                     "ok":  true,
+                                     "testedVersion":  "1.0.1",
+                                     "appVersionFromRenderer":  "1.0.1",
+                                     "appAsarSha256":  "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+                                     "appAsarUnchanged":  true,
+                                     "security":  {
+                                                      "nodeRequire":  "undefined",
+                                                      "nodeProcess":  "undefined",
+                                                      "hasStudyApi":  true
+                                                  },
+                                     "uiShellRendered":  true,
+                                     "seeded":  {
+                                                    "batchId":  "9a603f27-38af-446d-a24e-ab8730816a8c",
+                                                    "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                    "classId":  "11334004-e5fd-41f0-a821-a1f0425caa4e",
+                                                    "pasteJobId":  "dc44ef69-7685-4803-acae-709e86e0422f"
+                                                },
+                                     "factsBeforeRestart":  {
+                                                                "foundA":  1,
+                                                                "foundB":  1,
+                                                                "mathA":  [
+                                                                              {
+                                                                                  "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                  "pointsU":  960000,
+                                                                                  "valueStatus":  "VALID"
+                                                                              }
+                                                                          ],
+                                                                "mathB":  [
+                                                                              {
+                                                                                  "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                  "pointsU":  0,
+                                                                                  "valueStatus":  "VALID"
+                                                                              }
+                                                                          ]
+                                                            },
+                                     "factsAfterRestart":  {
+                                                               "foundA":  1,
+                                                               "foundB":  1,
+                                                               "mathA":  [
+                                                                             {
+                                                                                 "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                 "pointsU":  960000,
+                                                                                 "valueStatus":  "VALID"
+                                                                             }
+                                                                         ],
+                                                               "mathB":  [
+                                                                             {
+                                                                                 "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                 "pointsU":  0,
+                                                                                 "valueStatus":  "VALID"
+                                                                             }
+                                                                         ]
+                                                           },
+                                     "restartPersistencePassed":  true,
+                                     "exact96PointsU":  960000,
+                                     "trueZeroPointsU":  0,
+                                     "finishedAt":  "2026-12-23T07:44:14.435Z"
+                                 },
+                    "restore":  {
+                                    "step":  "restore",
+                                    "startedAt":  "2026-12-23T07:44:14.546Z",
+                                    "ok":  true,
+                                    "passed":  true,
+                                    "previousWorkspaceId":  "7a4637fb-bc2f-4f23-9408-737a9a7c3061",
+                                    "restoredWorkspaceId":  "cbc21038-917c-41b2-b4c0-ce1151c5002c",
+                                    "switchedToNewWorkspace":  true,
+                                    "originalWorkspacePreservedOnDisk":  true,
+                                    "backupFileBytes":  27027,
+                                    "backupFileSha256":  "486bedccf294da653919080bf126040eda55ebfce5f4d6519bc872d26242e4bc",
+                                    "restoredCounts":  {
+                                                           "students":  2,
+                                                           "classes":  1,
+                                                           "subjects":  12,
+                                                           "exams":  1,
+                                                           "examSubjects":  1,
+                                                           "participants":  2,
+                                                           "scoreMetrics":  1,
+                                                           "scoreFacts":  2,
+                                                           "rankFacts":  0,
+                                                           "rules":  0,
+                                                           "importBatches":  1,
+                                                           "importFiles":  1,
+                                                           "files":  1,
+                                                           "examAttachments":  0,
+                                                           "sourceRefs":  4,
+                                                           "followups":  0,
+                                                           "followupEntries":  0,
+                                                           "reports":  0
+                                                       },
+                                    "factsAfterRestore":  {
+                                                              "foundA":  1,
+                                                              "foundB":  1,
+                                                              "mathA":  [
+                                                                            {
+                                                                                "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                "pointsU":  960000,
+                                                                                "valueStatus":  "VALID"
+                                                                            }
+                                                                        ],
+                                                              "mathB":  [
+                                                                            {
+                                                                                "examId":  "142ccd8f-b85c-484d-bdab-0410615d28b5",
+                                                                                "pointsU":  0,
+                                                                                "valueStatus":  "VALID"
+                                                                            }
+                                                                        ]
+                                                          },
+                                    "finishedAt":  "2026-12-23T07:44:19.356Z"
+                                },
+                    "offline":  {
+                                    "step":  "offline",
+                                    "startedAt":  "2026-12-23T07:44:19.435Z",
+                                    "ok":  true,
+                                    "passed":  true,
+                                    "appAsarSha256":  "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+                                    "appAsarUnchangedDuringTest":  true,
+                                    "sampleCount":  6,
+                                    "nonLoopbackEstablishedTotal":  0,
+                                    "nonLoopbackListeningTotal":  0,
+                                    "businessQueriesOk":  true,
+                                    "loopbackDebugChannelNote":  "Harness drives the app via --inspect=127.0.0.1:\u003cephemeral\u003e on loopback only (visible as loopbackEstablishedCount, never non-loopback). App spawned with NO debug flags uses zero non-loopback sockets; external Listen sockets are also 0.",
+                                    "networkInterfaceNote":  "Physical NICs are not disabled; CSP connect-src + session webRequest allow only file:/devtools: in renderer and Main egress policy apply. Verified via Windows TCP connection table.",
+                                    "samples":  [
+                                                    {
+                                                        "index":  0,
+                                                        "at":  "2026-12-23T07:44:26.433Z",
+                                                        "navigatedHash":  "#/dashboard",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    },
+                                                    {
+                                                        "index":  1,
+                                                        "at":  "2026-12-23T07:44:32.249Z",
+                                                        "navigatedHash":  "#/students",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    },
+                                                    {
+                                                        "index":  2,
+                                                        "at":  "2026-12-23T07:44:38.153Z",
+                                                        "navigatedHash":  "#/class",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    },
+                                                    {
+                                                        "index":  3,
+                                                        "at":  "2026-12-23T07:44:44.048Z",
+                                                        "navigatedHash":  "#/data",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    },
+                                                    {
+                                                        "index":  4,
+                                                        "at":  "2026-12-23T07:44:49.831Z",
+                                                        "navigatedHash":  "#/settings",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    },
+                                                    {
+                                                        "index":  5,
+                                                        "at":  "2026-12-23T07:44:55.571Z",
+                                                        "navigatedHash":  "#/dashboard",
+                                                        "businessQuery":  {
+                                                                              "dataRevision":  4,
+                                                                              "foundStudentA":  true,
+                                                                              "profileRecordCount":  1
+                                                                          },
+                                                        "processCount":  4,
+                                                        "totalTcpConnections":  2,
+                                                        "establishedTotal":  1,
+                                                        "loopbackEstablishedCount":  1,
+                                                        "nonLoopbackEstablishedCount":  0,
+                                                        "nonLoopback":  [
+
+                                                                        ],
+                                                        "listeningTotal":  1,
+                                                        "nonLoopbackListeningCount":  0,
+                                                        "nonLoopbackListen":  [
+
+                                                                              ]
+                                                    }
+                                                ],
+                                    "finishedAt":  "2026-12-23T07:44:57.894Z"
+                                },
+                    "uninstall":  {
+                                      "ran":  true,
+                                      "skipped":  false,
+                                      "exitCode":  0,
+                                      "timedOut":  false,
+                                      "userDataDirectoryPreserved":  true,
+                                      "databaseFilePreserved":  true,
+                                      "databaseSha256BeforeUninstall":  "a8a1c6d1c4e1cfe0d2dc9cb2e6dd03ee575af67754c5737d368333fb4d6f9b76",
+                                      "databaseSha256AfterUninstall":  "a8a1c6d1c4e1cfe0d2dc9cb2e6dd03ee575af67754c5737d368333fb4d6f9b76",
+                                      "databaseByteIdenticalAfterUninstall":  true,
+                                      "rootStubRemoved":  true,
+                                      "ok":  true,
+                                      "note":  "Database verified byte-identical (SHA-256) after Update.exe --uninstall; no external Node or sqlite3 package needed on clean machine."
+                                  }
+                },
+    "success":  true,
+    "antiPollution":  {
+                          "refusedCleanVmFileName":  false,
+                          "refusedRequestedOutPath":  null,
+                          "rule":  "clean-vm-report.json is written only when machine probe proves cleanEnvironment=true. Dev machine runs write clean-environment-selftest-report.json which never satisfies cleanVmTested."
+                      },
+    "note":  "SELF-TEST ON A DEVELOPMENT MACHINE: functional checks may pass (success=true) but cleanEnvironment=false. This report is intentionally NOT eligible for cleanVmTested and clean-vm-report.json was not written."
+}

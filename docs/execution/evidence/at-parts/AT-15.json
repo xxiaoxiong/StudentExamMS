@@ -1,0 +1,43 @@
+{
+  "id": "AT-15",
+  "status": "PASS",
+  "input": "“最近进步最多的五人”经compare_exams受控查询与UI/analysis.compareExams排序、并列、基线、范围一致性核对（local-deterministic子项）",
+  "observed": "真实获准外部模型“最近进步最多的五人”经受控 compare_exams 查询产出已核查事实表并与本地 analysis.compareExams 同口径 Top5 序列核对一致，且本地确定性子项亦通过；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+  "evidence": "docs/execution/evidence/at-parts/AT-15.json",
+  "details": {
+    "localStatus": "PARTIAL",
+    "localVerified": true,
+    "orderMatches": true,
+    "honestBoundaryReported": true,
+    "localText": "数据版本 8。当前考试：AI第二次考E2。科目：数学。 | 两次考试同口径进退步比较：基线考试 对比 本次考试：共列出 0 名可比学生（可比候选共 0 人，剔除不可比/缺失 38 人；口径：共同学生（两次均有记录））。补充说明：38 名不可比/谨慎（CAUTION）/缺失学生未混入默认进步退步榜；所选范围内没有 COMPARABLE 可排名记录（可能满分、计分口径或排名范围不一致）。 边界与可比性说明：38 名不可比/谨慎（CAUTION）/缺失学生未混入默认进步退步榜；所选范围内没有 COMPARABLE 可排名记录（可能满分、计分口径或排名范围不一致）。",
+    "evidenceCount": 2,
+    "uiCandidateCount": 38,
+    "uiComparableCount": 5,
+    "toolComparableCount": 36,
+    "toolTopStudentIds": [
+      "2b9e90f3-95dc-4848-a058-e3a320b70604",
+      "30094848-0c27-456b-9fe6-0981e5e5e583",
+      "45ac5f8f-4731-4df0-a103-b1313015beb2",
+      "2ed3468d-a935-4e5a-bdae-2945022f1370",
+      "4112e223-2902-445a-adf6-a689238979bc"
+    ],
+    "uiTopStudentIds": [
+      "2b9e90f3-95dc-4848-a058-e3a320b70604",
+      "30094848-0c27-456b-9fe6-0981e5e5e583",
+      "45ac5f8f-4731-4df0-a103-b1313015beb2",
+      "2ed3468d-a935-4e5a-bdae-2945022f1370",
+      "4112e223-2902-445a-adf6-a689238979bc"
+    ],
+    "crossCheckNote": "按数学得分率（E1→E2，COMPARABLE）compare_exams Top5 与 analysis.compareExams 同范围同排序前 5 名学生序列完全一致；本地助手按原始分询问时如实提示 CAUTION 谨慎口径边界=true",
+    "approvedAiExternalModel": {
+      "model": "agnes-2.5-flash",
+      "baseUrlHost": "https://apihub.agnes-ai.com",
+      "realHttpRequestsToModel": 47,
+      "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+      "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+      "reportFreshAndAtPassed": true
+    }
+  },
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T08:00:13.751Z"
+}

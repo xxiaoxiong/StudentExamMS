@@ -1,0 +1,24 @@
+{
+  "id": "AT-07",
+  "status": "PASS",
+  "input": "E1=summary-24+ranked-99（去标识结构等价），E2/E3=基于ranked-99 SheetJS调整有效分与排名的合成多考试（不同exam_date且非时间序创建/导入）",
+  "observed": "provenance: E1=DEIDENTIFIED_STRUCTURAL_EQUIVALENT(summary-24+ranked-99)，E2/E3=基于ranked-99 SheetJS调整的合成多考试（创建/导入顺序E1,E3,E2与日期升序不同）。跨3考关联同一批38名学生（ACTIVE=38未重复建档）。学生档案日期严格升序[2026-07-08,2026-09-15,2026-11-20]，档案分数与SQL points_u 核对 34 项全等；数学/语文/历史 POINTS 趋势与SQL一致，相邻差值方向核对 6 项符合 current-baseline；校排(SCHOOL)与班排(CLASS)趋势各自对应 scope_type 且排名差=baselineRank-currentRank（核对 4 项），未指定 rankScope 时返回 ambiguity=true 不混画；RAW 与 ASSIGNED(scoreBasis) 严格分离（E1赋分1230000U不混入RAW趋势）。",
+  "details": {
+    "provenance": "E1去标识结构等价 + E2/E3合成派生多考试",
+    "studentId": "c932de99-3486-4d97-a866-81599c174d61",
+    "activeStudents": 38,
+    "pDates": [
+      "2026-07-08",
+      "2026-09-15",
+      "2026-11-20"
+    ],
+    "profileScoreChecks": 34,
+    "pointCmpChecks": 6,
+    "rankCmpChecks": 4,
+    "rawVsAssignedSeparated": true,
+    "rankAmbiguityWithoutScope": true
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-07.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:03.193Z"
+}

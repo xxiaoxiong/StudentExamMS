@@ -1,0 +1,11 @@
+﻿{
+  "package": "xlsx",
+  "version": "0.20.3",
+  "sourceUrl": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+  "vendoredFile": "xlsx-0.20.3.tgz",
+  "sizeBytes": 2409319,
+  "sha256": "8dc73fc3b00203e72d176e85b50938627c7b086e607c682e8d3c22c02bb99fe8",
+  "npmIntegritySha512": "oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==",
+  "license": "Apache-2.0",
+  "note": "Official SheetJS CE tarball pinned locally so npm ci never uses deprecated npm xlsx 0.18.5 or depends on CDN availability."
+}

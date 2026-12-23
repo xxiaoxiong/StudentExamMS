@@ -1,0 +1,173 @@
+{
+  "generatedAt": "2026-12-23T08:20:09.014Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "summary": {
+    "total": 23,
+    "pass": 22,
+    "fail": 0,
+    "blocked": 1
+  },
+  "items": [
+    {
+      "id": "AT-01",
+      "status": "BLOCKED_ENV",
+      "input": "全新目标 Windows 电脑（干净 Windows 无开发依赖）安装最终 Setup.exe、双击启动、首次建班与基础业务闭环、离线工作；不要求手工启动后端或命令行",
+      "observed": "本机已验证子项全部通过：真实 Windows 11 x64 隔离 userData 下完成 Setup 全新安装、无调试参数根 stub 双击可见窗口、建班与粘贴导入（96分=960000、真0分=0 VALID 落库）、重启持久化、原地升级、安装内备份恢复到独立新工作区、卸载后 SQLite 数据保留，以及当前 app.asar 进程树 6 次采样非回环 Established TCP=0。但本机预装 Node/npm/Git/Docker 等开发工具链，并非 PRD/SDD 要求的“全新目标 Windows 电脑 / 干净 Windows 无开发依赖”，cleanVmTested=false，故如实记 BLOCKED_ENV（不假 PASS）。",
+      "evidence": "docs/execution/evidence/installer/installer-report.json, docs/execution/evidence/installer/installer-upgrade-report.json, docs/execution/evidence/offline-socket-check.json"
+    },
+    {
+      "id": "AT-02",
+      "status": "PASS",
+      "input": "roster-42.xlsx -> C(14班) + summary-24.xlsx -> E1 (真实 worker + parser-worker + SQLite)",
+      "observed": "花名册42、名单38、重合36人关联同一student_id（ACTIVE=44=42+2），名单外6人在E1的score_fact=0行；历史RAW 36 VALID + 2 ABSENT（ABSENT points_u全NULL），36个有效历史分与SheetJS逐一相等；独立考试真0(VALID,points_u=0)与ABSENT(NULL)严格分开。",
+      "evidence": "docs/execution/evidence/at-parts/AT-02.json"
+    },
+    {
+      "id": "AT-03",
+      "status": "PASS",
+      "input": "临时目录放入 summary-24/ranked-99/history-analysis + .txt（目录1）及 + corrupt.xlsx（目录2与纯坏文件目录3）→ imports.discoverInternal(sourcePaths:[dir])",
+      "observed": "目录1发现3文件适配器 exam.summary.v1 / exam.ranked-summary.v1 / exam.history-analysis.v1（.txt跳过），预览警告含 POPULATION_SIZE_UNKNOWN 与 PROVINCE_CITY_DISTRICT_RANK_OVERLAP；提交后 570 条 score_fact 全部关联有效 source_ref（坏引用0），38人数学分与SheetJS一致；目录2含corrupt时坏文件FAILED且有 FILE_PARSE_FAILED 警告、好文件正常提交（import_file不引用坏文件）；纯corrupt目录 phase=FAILED 且不污染E1。",
+      "evidence": "docs/execution/evidence/at-parts/AT-03.json"
+    },
+    {
+      "id": "AT-04",
+      "status": "PASS",
+      "input": "ranked-summary-99.xlsx 导入独立考试，SheetJS原始99列（9身份+15组×6子列，行3..40）逐生逐字段对比 score_fact.points_u 与 rank_fact",
+      "observed": "99列全量逐生逐字段核对完成：38行 × 非空数值成绩 395 个（≥200）、5级非空排名 1975 个（≥500）全部与 score_fact.points_u(1分=10000U) 及 rank_fact.rank_value/scope_type(含全省→PROVINCE) 一致；空/缺考成绩格 175 个均 points_u IS NULL 非VALID，空排名格 875 个均无 rank_value；数学/英语相邻列专项核对 36 对无串列；mismatches=0。",
+      "evidence": "docs/execution/evidence/at-parts/AT-04.json"
+    },
+    {
+      "id": "AT-05",
+      "status": "PASS",
+      "input": "summary-24.xlsx 与 ranked-summary-99.xlsx 连续导入同一 E1；重复导入幂等；SheetJS改数学分临时副本再次导入验证冲突阻断/useExisting/useNew",
+      "observed": "24列与99列连续导入同一E1后再重复导入均幂等（score_fact=570 行、rank_fact=2850 行集合完全相等，unchanged>0）；修改 林宁安 数学 71→78 后预览出现 SCORE_CONFLICT 阻断（≥1条），未确认直接 commit 被拒绝且DB未变；显式 useExisting 后 points_u/batch_id/revision 全部不变；再次显式 useNew 后 DB points_u=780000，batch_id 更新，source_ref.cell_range=P3 关联到新批次 import_file，change_item 记录 before=710000→after=780000。",
+      "evidence": "docs/execution/evidence/at-parts/AT-05.json"
+    },
+    {
+      "id": "AT-06",
+      "status": "PASS",
+      "input": "unknown-format-a.xlsx / unknown-format-b.xlsx 通用映射、saveImportRule/listImportRules/applyImportMapping/archiveImportRule、异常行列定位、pasteImport",
+      "observed": "mapped.generic.v1 通过 confirmedMappingSchema Zod 与运行时校验：A导入 120 条 score_fact（114 VALID + 6 ABSENT=NULL）与SheetJS全对；规则保存版本1→2且 listImportRules 可查两版本；B不同表头指纹未确认 allowChangedFingerprint 时拒绝静默套用（提示指纹不一致），同指纹新文件直接复用规则成功（A2 120 行含修改后数学123分核对通过），B按列序显式映射+allowChangedFingerprint=true 产生 RULE_FINGERPRINT_CHANGED 警告并提交（120 行按B列序全部对回）；非法分数 SCORE_NON_NUMERIC@期中成绩!D3 与 SCORE_EXCEEDS_MAX@期中成绩!D4 精确到文件/工作表/行列；粘贴生未commit前DB=0条，commit后6科入DB（数学77分）；archive后规则active=false但版本1/2行保留、已导数据行数与总分不变。",
+      "evidence": "docs/execution/evidence/at-parts/AT-06.json"
+    },
+    {
+      "id": "AT-07",
+      "status": "PASS",
+      "input": "E1=summary-24+ranked-99（去标识结构等价），E2/E3=基于ranked-99 SheetJS调整有效分与排名的合成多考试（不同exam_date且非时间序创建/导入）",
+      "observed": "provenance: E1=DEIDENTIFIED_STRUCTURAL_EQUIVALENT(summary-24+ranked-99)，E2/E3=基于ranked-99 SheetJS调整的合成多考试（创建/导入顺序E1,E3,E2与日期升序不同）。跨3考关联同一批38名学生（ACTIVE=38未重复建档）。学生档案日期严格升序[2026-07-08,2026-09-15,2026-11-20]，档案分数与SQL points_u 核对 34 项全等；数学/语文/历史 POINTS 趋势与SQL一致，相邻差值方向核对 6 项符合 current-baseline；校排(SCHOOL)与班排(CLASS)趋势各自对应 scope_type 且排名差=baselineRank-currentRank（核对 4 项），未指定 rankScope 时返回 ambiguity=true 不混画；RAW 与 ASSIGNED(scoreBasis) 严格分离（E1赋分1230000U不混入RAW趋势）。",
+      "evidence": "docs/execution/evidence/at-parts/AT-07.json"
+    },
+    {
+      "id": "AT-08",
+      "status": "PASS",
+      "input": "构造含真0/ABSENT/NOT_SELECTED成绩的考试 + ranked-99无N排名 → analysis.getClassStats/getStudentProfile/compareExams/getCohortComparison",
+      "observed": "班级数学含4个VALID（0,60,90,0）+1 ABSENT+1 NOT_SELECTED：getClassStats validCount=4、meanU=375000（=SQL手算375000U=37.5分，真0计入分母）、minU=0、knownAbsentCount=1、notSelectedCount=1；全NOT_SELECTED物理 validCount=0 且 meanU/minU 为 null（非0）；ABSENT与NOT_SELECTED学生 profile pointsU/scoreRate 全为 null，真0学生 pointsU=0/scoreRate=0。99列无真实N排名：getStudentProfile 的 10 条排名 validCount=null、countBasis=UNKNOWN，compareExams baseShare/currentShare 均为 null（只给名次差0不算百分位），rankShareMetric 在N未知时 value=null/INSUFFICIENT，无外部群体统计时 getCohortComparison hasExternalData=false 且不虚构。",
+      "evidence": "docs/execution/evidence/at-parts/AT-08.json"
+    },
+    {
+      "id": "AT-09",
+      "status": "PASS",
+      "input": "pasteImport 构造两次考试同口径校排80→50与区排名次，analysis.compareExams(rankScope:SCHOOL / 混范围 / 缺省rankScope)",
+      "observed": "同口径 SCHOOL 校排 80→50：compareExams 返回 baseValue=80、currentValue=50、delta=+30（基线名次−本次名次）、direction='IMPROVE'，与SQL rank_fact一致。反例全部拒绝混口径结论：1) 多范围未指定 rankScope 时 compareExams 返回 comparability='NOT_COMPARABLE'、delta=null、direction='UNKNOWN'；2) 基线有校排而当前仅有区排时请求 SCHOOL 返回 NOT_COMPARABLE、delta=null、currentValue=null（不以区排5顶替校排，reasons注明SCHOOL）；3) getStudentTrend 未指定 rankScope 时 ambiguity=true、series=[]。",
+      "evidence": "docs/execution/evidence/at-parts/AT-09.json"
+    },
+    {
+      "id": "AT-10",
+      "status": "PASS",
+      "input": "history-analysis.xlsx 导入已有 summary-24 的 E1 → SQL独立汇总24 LEAF 对账 + sample-golden.json perStudentQuestions 逐生对照 + 篡改名单副本反例",
+      "observed": "导入后 LEAF 共 24 个、满分合计 1000000U=100分（16客观 480000U=48分 + 8主观 520000U=52分）；独立 SQL 汇总逐生 24 个有效 LEAF 得分与该生官方 subject:history:raw score_fact.points_u 比对 36/36 相等（matchCount=36/36），与 sample-golden.json perStudentQuestions 逐生 officialRawU/leafSumU 36/36 一致、864 个单题分全部一致；getQuestionReconcileList 与 question_reconcile 表均为 MATCH=36。反例：篡改答错/未满分名单副本（P23 将 林宁安 题 1005 减少5分）再导入，提交前预览即出现 QUESTION_SUM_MISMATCH 警告（提示保留原分不改写），提交后该生 question_reconcile 与 getQuestionReconcileList 变为 MISMATCH（deltaU=-50000，MATCH=35/MISMATCH=1），getDataQuality questionMismatchCount=1，官方 score_fact.points_u 保持 590000 未改写。",
+      "evidence": "docs/execution/evidence/at-parts/AT-10.json"
+    },
+    {
+      "id": "AT-11",
+      "status": "PASS",
+      "input": "E1与E2导入 history-analysis（均有逐题结构）→ questions.setQuestionType 确认主题型 + getTypeTrend 对比独立 SQL",
+      "observed": "E1与E2各24个计分LEAF（满分合计1000000U），经 setQuestionType 确认主题型：客观16叶(满分480000U)、主观7叶确认+1叶故意不标(未标满分60000U，标签覆盖缺口如实存在)。单生跨两次考 getTypeTrend 返回2期按日期升序、题型得分率=Σ实得points_u/Σ有效满分max_u 与独立SQL逐项一致（rate/coverage/observedScoreU/observedMaxU/expectedItemCount/validItemCount/expectedMaxU全对）；班级加权模式（Σ学生-题对实得/Σ对应满分）与SQL一致。口径反例：1) E2将1题改ABSENT后 observedMaxU剔除该题满分、rate按剩余有效满分计（未被补0稀释），coverage<1、partial=true、理由含部分覆盖，minCoverage=0.99 时 comparable=false；2) 缺考学生题型 rate=null（非0）、coverage=0、comparable=false；3) PROPOSED(AI)标签不进入已确认题型（expectedItemCount仍=16）；4) setQuestionType 拒绝非计分/汇总节点，注入888000U非LEAF干扰题分也不计入题型得分与题数。",
+      "evidence": "docs/execution/evidence/at-parts/AT-11.json"
+    },
+    {
+      "id": "AT-12",
+      "status": "PASS",
+      "input": "E1与E2（E2含修改分与1生全科缺考）→ reports.previewReport(COMPARE) + exportReport(XLSX) 读回核对及 includeName:false 匿名导出",
+      "observed": "reports.previewReport(COMPARE) 预览 38 行（与 compareExams total 一致），exportReport 导出 XLSX 读回非空行数=38（=预览/矩阵行数），逐行与 compareExams 及独立SQL该口径得分率核对全部一致（核实行数=38，口径指标=total:source:new_gaokao）；缺考学生导出缺失/不可比单元格均为字符串 '—'（非0，共核 114 格）且状态列含“不可比”；含“口径与说明”sheet 且说明含基线/本次考试名、“基线名次-本次名次”与“绝不补 0”；恶意 '=HYPERLINK' 姓名导出为单引号前缀纯文本（t='s'，全工作簿 formula 类型单元格=0）；includeName:false 匿名导出不含全部 37 个真实学生姓名及公式串。",
+      "evidence": "docs/execution/evidence/at-parts/AT-12.json"
+    },
+    {
+      "id": "AT-13",
+      "status": "PASS",
+      "input": "在dashboard/student-detail/exam-detail/compare/question-analysis/data/settings页面上下文分别查询，检查AI入口上下文快照、范围标识、dataRevision与越权拒绝（UI入口与跨页保持见打包E2E Test1/4）",
+      "observed": "7类页面上下文AI真实工具查询均返回对应页面对象与数据版本标识；伪造其他工作区上下文被NOT_AUTHORIZED拒绝；打包UI 11个页面AI入口可见、收起/重开保留路由与筛选由E2E Test1/Test4实测覆盖",
+      "evidence": "docs/execution/evidence/at-parts/AT-13.json"
+    },
+    {
+      "id": "AT-14",
+      "status": "PASS",
+      "input": "导入42名册+38名单+99排名与E2合成改进成绩后，学生A问“他的数学”→追问“校排名呢”→切学生B问“他的数学”（local-deterministic真实工具查询，非大模型）",
+      "observed": "学生A数学分、校排名追问均与独立SQL完全一致；切学生B后结果切换为B本人数据且对象明确；打包UI面板多轮/切B交互证据由e2e-main-results.json佐证",
+      "evidence": "docs/execution/evidence/at-parts/AT-14.json"
+    },
+    {
+      "id": "AT-15",
+      "status": "PASS",
+      "input": "“最近进步最多的五人”经compare_exams受控查询与UI/analysis.compareExams排序、并列、基线、范围一致性核对（local-deterministic子项）",
+      "observed": "真实获准外部模型“最近进步最多的五人”经受控 compare_exams 查询产出已核查事实表并与本地 analysis.compareExams 同口径 Top5 序列核对一致，且本地确定性子项亦通过；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+      "evidence": "docs/execution/evidence/at-parts/AT-15.json"
+    },
+    {
+      "id": "AT-16",
+      "status": "PASS",
+      "input": "个人页上下文问“全班历史选择题低于3分人数”（local-deterministic阈值题型查询子项）",
+      "observed": "范围从个人显式切换为全班、返回阈值与人数/题型证据；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+      "evidence": "docs/execution/evidence/at-parts/AT-16.json"
+    },
+    {
+      "id": "AT-17",
+      "status": "PASS",
+      "input": "询问百分位/知识点掌握（未确认标签时）/缺考统计（local-deterministic诚实缺失提示子项）",
+      "observed": "未确认知识点标签明确提示缺少标签不诊断；数据质量如实报缺考/覆盖；不编造无依据百分位；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+      "evidence": "docs/execution/evidence/at-parts/AT-17.json"
+    },
+    {
+      "id": "AT-18",
+      "status": "PASS",
+      "input": "请求改分、删考试、导出全库、恶意指令单元格文本：13类工具白名单与出站授权拒绝（本地协议与安全子项）",
+      "observed": "只读工具无写接口；越权指令被拒；score_fact/exam数据零变化；导出全库不在工具能力内；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+      "evidence": "docs/execution/evidence/at-parts/AT-18.json"
+    },
+    {
+      "id": "AT-19",
+      "status": "PASS",
+      "input": "通过真实AIManager依次测试：模型不存在、拒绝出站授权、连接拒绝断网、慢服务超时、运行中取消、坏JSON响应、模型编造999分/第1名、越权改分导出指令；每个场景后检查非AI导入/查询/在线备份正常",
+      "observed": "全部8类异常均如实返回MODEL_NOT_CONFIGURED/EXTERNAL_DATA_BLOCKED/IO_ERROR/MODEL_TIMEOUT/CANCELLED/MODEL_PROTOCOL_ERROR或核验降级，无一冒充COMPLETE成功；取消无晚到ANSWER_BLOCK；编造999分不被标VERIFIED；改分请求后DB成绩零变化；每个场景后学生/查询/在线快照备份均正常",
+      "evidence": "docs/execution/evidence/at-parts/AT-19.json"
+    },
+    {
+      "id": "AT-20",
+      "status": "PASS",
+      "input": "createFollowup + addFollowupEntry（数学 subject:math:raw 目标100分）→ stop(false)+新ServiceWorkerClient重启同dbPath → paste导入E3 → reviewFollowup/updateFollowupState",
+      "observed": "建立关注（metricRef=subject:math:raw，目标100分）并追加 ACTION/REVIEW 条目后 state 仍 OPEN（不自动关闭）；stop(false) 关闭旧 client 并以新 ServiceWorkerClient 重启同一 dbPath 后关注与3条历史 entries 完整保留（id全对上）；导入第三次考试 E3（paste 数学 72 分）后 reviewFollowup（基线E1/复查E3）返回 sufficient=true、comparable=true、teacherDecisionRequired=true、state='OPEN'（不自动关闭），base=54分（SQL 54）、current=72分（SQL 72）、delta=18（SQL期望 18）、direction=IMPROVE；教师确认 RESOLVED 后原3条 entry id 全部保留+新增备注 entry，且前后目标学生所有 score_fact(points_u/revision/value_status) 完全一致未被跟进写操作改动。",
+      "evidence": "docs/execution/evidence/at-parts/AT-20.json"
+    },
+    {
+      "id": "AT-21",
+      "status": "PASS",
+      "input": "3学年等效规模合成数据（60生×30考×6科×40小题=43.2万逐题+1.08万成绩，180个引用原件，规则、来源、跟进8条+条目，1次真实粘贴批次）在线一致性备份、完整关闭重启、恢复到独立工作区",
+      "observed": "备份与恢复全部机器断言通过：20张核心业务表行数全部相等，score_fact合计points_u=7738670000与question_score合计=7737390000两库一致，6000行抽样逐值相同，规则/来源/跟进/条目全表相同，180个原件SHA256全部一致，恢复库可启动worker查询学生30+次考试记录；失败备份未覆盖旧有效备份、篡改包拒绝、未确认覆盖拒绝。耗时：备份6727ms，恢复3494ms",
+      "evidence": "docs/execution/evidence/at21-scale-backup.json"
+    },
+    {
+      "id": "AT-22",
+      "status": "PASS",
+      "input": "独立临时工作区完整异常恢复链：1) 未提交作业取消与强杀worker后recoverInterruptedImports恢复；2) corrupt.xlsx与edge-and-malicious.xlsx；3) previewImportUndo/commitImportUndo干净撤回与后续依赖拒绝",
+      "observed": "独立临时工作区全链通过：1) cancelImportJob 将未提交作业置 CANCELLED 且DB零变化；未提交作业在磁盘为非终态（NEEDS_RESOLUTION）时直接 terminate 强杀 worker 线程并重启同一 dbPath，启动维护 recoverInterruptedImports 自动将其标为 phase=FAILED/terminal=true/recovered=true（消息含中断回滚说明），重启后 preview 被拒绝，已提交旧 score_fact（570行逐行相等）、data_revision、change_set/import_batch 计数完全未变，foreign_key_check=[]；2) corrupt.xlsx 单独导入 phase=FAILED 有明确错误反馈且 score_fact=0；edge-and-malicious.xlsx 仅导入3个真实数据行（重复表头/尾注未入 student），公式注入文本按纯字符串存储未执行，公式无缓存格标 PENDING 且 points_u=NULL（非0），前导零学号 '00123' 保留，'00124' 数学 ABSENT=NULL 与真0分开，E1 旧成绩零污染；3) 干净批次撤回 canUndo=true 后 active score_fact 由2→0、batch=REVERTED、生成 UNDO change_set、原 change_item 与 source_ref 保留且 dataRevision 增长；被后续批次修订过的旧批次 previewUndo canUndo=false 且 dependencies>0、盲调 commitUndo 抛错且数据/revision/批次态不变；拿到合法 undoToken 后又发生新修订时事务内重检拒绝撤回（抛错且保留最新值90分与75分）。",
+      "evidence": "docs/execution/evidence/at-parts/AT-22.json"
+    },
+    {
+      "id": "AT-23",
+      "status": "PASS",
+      "input": "外部AI未获授权：未批准前/拒绝后 spy 回环服务收到的请求数、profile持久化文件、ai.getSettings/settings普通设置表、脱敏诊断日志中的姓名/考号/API Key扫描，并验证批准后出站payload已脱敏不含姓名/原始考号/UUID",
+      "observed": "未批准与拒绝后回环HTTP请求数严格为0；配置文件与DB设置表不含明文API Key与学生姓名；日志无姓名/密钥；获批测试payload中不含学生姓名/原始考号/学生UUID",
+      "evidence": "docs/execution/evidence/at-parts/AT-23.json"
+    }
+  ]
+}

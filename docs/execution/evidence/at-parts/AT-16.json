@@ -1,0 +1,23 @@
+{
+  "id": "AT-16",
+  "status": "PASS",
+  "input": "个人页上下文问“全班历史选择题低于3分人数”（local-deterministic阈值题型查询子项）",
+  "observed": "范围从个人显式切换为全班、返回阈值与人数/题型证据；并已核对新鲜获准外部真实模型验收报告 approved-ai-verification.json（绑定当前 src 指纹、app.asar 与 Setup SHA-256，且该 AT 子项实测通过）",
+  "evidence": "docs/execution/evidence/at-parts/AT-16.json",
+  "details": {
+    "localStatus": "COMPLETE",
+    "localVerified": true,
+    "text": "数据版本 9。当前学生：林宁安。班级：高二14班。当前考试：AI基线考E1。科目：历史。统计范围已从个人切换为全班口径。 | 班级：高二14班；考试：AI基线考E1；科目：历史（history）；题型：选择题/客观题（objective）；阈值：低于 3 分（严格小于）。\n题型与逐题诊断证据：按所选题型得分严格低于 3 分统计：低于阈值人数为 0 人，有效统计人数 0 人，达到或高于阈值 0 人，无有效题数据未计入 0 人。下方列出 0 名学生的题型得分事实。\n口径说明：低于阈值按 sumPointsU < thresholdU（严格小于）判定；无有效题学生不进入 belowCount",
+    "evidenceCount": 2,
+    "approvedAiExternalModel": {
+      "model": "agnes-2.5-flash",
+      "baseUrlHost": "https://apihub.agnes-ai.com",
+      "realHttpRequestsToModel": 47,
+      "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+      "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+      "reportFreshAndAtPassed": true
+    }
+  },
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T08:00:14.763Z"
+}

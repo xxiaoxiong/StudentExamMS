@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-23T03:58:37.447Z",
+  "command": "node %TEMP%/st-negative-verify.mjs（在独立 OS 临时沙箱副本上执行，不修改仓库真账本）",
+  "allMatchedExpectations": true,
+  "results": [
+    {
+      "kind": "sync-ledger",
+      "case": "baseline-sanity",
+      "expectedNonZero": false,
+      "exitCode": 0,
+      "matchedExpectation": true,
+      "sample": "Ledger verified: 83 tasks, 147 requirements; DONE=76"
+    },
+    {
+      "kind": "sync-ledger",
+      "case": "tamper-docs-taskbook-copy",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "docs\\学生学业成长追踪系统_AI开发实施与验收任务清单_V1.0.md not synchronized with ledger"
+    },
+    {
+      "kind": "sync-ledger",
+      "case": "evidence-status-mismatch",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "file:///C:/Users/ADMINI%7E1/AppData/Local/Temp/st-neg-evidence-status-mismatch-SqvQXz/scripts/sync-ledger.mjs:185\r\nif (errors.length) throw new Error(errors.join('\\n'));\r\n                         ^\r\n\r\nError: T01-01 evidence status (BLOCKED_"
+    },
+    {
+      "kind": "sync-ledger",
+      "case": "done-without-waiver-on-blocked-dep",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "file:///C:/Users/ADMINI%7E1/AppData/Local/Temp/st-neg-done-without-waiver-on-blocked-dep-xgD2Ch/scripts/sync-ledger.mjs:185\r\nif (errors.length) throw new Error(errors.join('\\n'));\r\n                         ^\r\n\r\nError: T06-04 DONE but depend"
+    },
+    {
+      "kind": "sync-ledger",
+      "case": "baseline-sha-tamper",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "Baseline hash mismatch: prd"
+    },
+    {
+      "kind": "sync-ledger",
+      "case": "done-without-command-check",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "file:///C:/Users/ADMINI%7E1/AppData/Local/Temp/st-neg-done-without-command-check-LH3IDe/scripts/sync-ledger.mjs:185\r\nif (errors.length) throw new Error(errors.join('\\n'));\r\n                         ^\r\n\r\nError: T01-01 DONE without an executa"
+    },
+    {
+      "kind": "aggregate-at",
+      "case": "sandbox-positive-control",
+      "expectedNonZero": false,
+      "exitCode": 0,
+      "matchedExpectation": true,
+      "sample": "AT aggregated: 18 PASS, 0 FAIL, 5 BLOCKED (total 23)\nS7 aggregated (15 items): {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}"
+    },
+    {
+      "kind": "aggregate-at",
+      "case": "e2e-failedTests-nonempty-rejected",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "Cross-evidence check failed: e2e-main-results.json 存在失败/未通过用例或未记录 failedTests"
+    },
+    {
+      "kind": "aggregate-at",
+      "case": "stale-at-sourceFingerprint-rejected",
+      "expectedNonZero": true,
+      "exitCode": 1,
+      "matchedExpectation": true,
+      "sample": "Cross-evidence check failed: AT-05 原子证据 sourceFingerprint 与当前 src/ 不一致（修改源码后必须重跑 npm run test:at）"
+    }
+  ]
+}

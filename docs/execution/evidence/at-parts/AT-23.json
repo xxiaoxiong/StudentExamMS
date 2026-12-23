@@ -1,0 +1,24 @@
+{
+  "id": "AT-23",
+  "status": "PASS",
+  "input": "外部AI未获授权：未批准前/拒绝后 spy 回环服务收到的请求数、profile持久化文件、ai.getSettings/settings普通设置表、脱敏诊断日志中的姓名/考号/API Key扫描，并验证批准后出站payload已脱敏不含姓名/原始考号/UUID",
+  "observed": "未批准与拒绝后回环HTTP请求数严格为0；配置文件与DB设置表不含明文API Key与学生姓名；日志无姓名/密钥；获批测试payload中不含学生姓名/原始考号/学生UUID",
+  "evidence": "docs/execution/evidence/at-parts/AT-23.json",
+  "details": {
+    "unapprovedHttpRequestCount": 0,
+    "rejectedHttpRequestCount": 0,
+    "dangerousPromptBlockedHttpCount": 0,
+    "credentialPlaintextLeaksInConfigFiles": 0,
+    "credentialOrNameLeaksInSettingsTable": 0,
+    "logLeaks": 0,
+    "approvedLoopbackPayloadChecked": {
+      "requestCount": 2,
+      "containedStudentName": false,
+      "containedStudentUuid": false,
+      "containedApiKey": false
+    },
+    "note": "批准后的回环payload仅用于本地协议验证脱敏规则，目标为127.0.0.1测试桩，并非获准真实模型验证。"
+  },
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T08:00:13.289Z"
+}

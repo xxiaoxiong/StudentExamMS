@@ -1,0 +1,36 @@
+{
+  "id": "AT-10",
+  "status": "PASS",
+  "input": "history-analysis.xlsx 导入已有 summary-24 的 E1 → SQL独立汇总24 LEAF 对账 + sample-golden.json perStudentQuestions 逐生对照 + 篡改名单副本反例",
+  "observed": "导入后 LEAF 共 24 个、满分合计 1000000U=100分（16客观 480000U=48分 + 8主观 520000U=52分）；独立 SQL 汇总逐生 24 个有效 LEAF 得分与该生官方 subject:history:raw score_fact.points_u 比对 36/36 相等（matchCount=36/36），与 sample-golden.json perStudentQuestions 逐生 officialRawU/leafSumU 36/36 一致、864 个单题分全部一致；getQuestionReconcileList 与 question_reconcile 表均为 MATCH=36。反例：篡改答错/未满分名单副本（P23 将 林宁安 题 1005 减少5分）再导入，提交前预览即出现 QUESTION_SUM_MISMATCH 警告（提示保留原分不改写），提交后该生 question_reconcile 与 getQuestionReconcileList 变为 MISMATCH（deltaU=-50000，MATCH=35/MISMATCH=1），getDataQuality questionMismatchCount=1，官方 score_fact.points_u 保持 590000 未改写。",
+  "details": {
+    "leafCount": 24,
+    "leafMaxSumU": 1000000,
+    "objectiveMaxSumU": 480000,
+    "subjectiveMaxSumU": 520000,
+    "sqlMatchCount": 36,
+    "goldenStudentMatches": 36,
+    "goldenItemChecks": 864,
+    "reconcileCountsBefore": {
+      "MATCH": 36,
+      "MISMATCH": 0,
+      "INCOMPLETE": 0,
+      "UNCOMPARABLE": 0
+    },
+    "tamperCase": {
+      "cell": "P23",
+      "name": "林宁安",
+      "externalCode": "1005",
+      "oldItemPoints": 60000,
+      "newItemPoints": 10000,
+      "officialBeforeTamper": 590000,
+      "officialAfterTamper": 590000,
+      "deltaU": -50000,
+      "stateAfter": "MISMATCH",
+      "mismatchCountAfter": 1
+    }
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-10.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:09.203Z"
+}

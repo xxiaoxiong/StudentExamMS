@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-23T08:06:18.233Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+  "failedTests": [],
+  "externalRequests": [],
+  "pageErrors": [],
+  "results": {
+    "improveCardNumber": 19,
+    "compareApiImproveTotal": 19,
+    "autoRefreshRevision": {
+      "before": "数据版本 17（截至当前）",
+      "after": "数据版本 18（截至当前）"
+    },
+    "overrideAndRuleRoundTrip": {
+      "excludedVerified": true,
+      "restored": true,
+      "savedRule": {
+        "id": "e2e-gap-rule-temp",
+        "name": "E2E临时单科原始分规则",
+        "enabled": false,
+        "metricFamily": "SCORE_RATE",
+        "baselineSelector": "PREVIOUS_COMPARABLE",
+        "threshold": 7,
+        "direction": "DECLINE",
+        "minComparables": 2,
+        "requireComparable": true,
+        "scoreBasis": "RAW",
+        "subjectCode": "math"
+      }
+    },
+    "sectionFilter": {
+      "objTotal": 16,
+      "subTotal": 8,
+      "objAllMatch": true,
+      "subAllMatch": true
+    },
+    "followupCreated": [
+      {
+        "id": "d918318c-dcfd-466a-b6fb-94c3fa7114be",
+        "tagId": "f5bad41f-94b6-4c4f-afe9-0774119d5fdf",
+        "kind": "ITEM_RATE",
+        "metricRef": "ITEM_RATE",
+        "studentId": "023c4353-f20c-42a2-9b21-8ea03e907bed"
+      }
+    ],
+    "filteredExport": {
+      "totalRows": 38,
+      "rowCountReadBack": 38,
+      "headers": [
+        "姓名",
+        "本次历史班级",
+        "新高考总分·分数-基线",
+        "新高考总分·分数-本次",
+        "新高考总分·分数-变化",
+        "新高考总分·分数-状态/方向"
+      ],
+      "filterSummary": "人口口径：COMMON_STUDENTS；班级数：1；考试数：2；方向筛选：全部方向；指标列：新高考总分·分数；排序：name_asc",
+      "screenshot": "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\docs\\execution\\evidence\\screenshots\\14-gap-closure-verified.png"
+    }
+  }
+}

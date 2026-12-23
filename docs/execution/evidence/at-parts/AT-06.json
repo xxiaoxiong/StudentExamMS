@@ -1,0 +1,52 @@
+{
+  "id": "AT-06",
+  "status": "PASS",
+  "input": "unknown-format-a.xlsx / unknown-format-b.xlsx 通用映射、saveImportRule/listImportRules/applyImportMapping/archiveImportRule、异常行列定位、pasteImport",
+  "observed": "mapped.generic.v1 通过 confirmedMappingSchema Zod 与运行时校验：A导入 120 条 score_fact（114 VALID + 6 ABSENT=NULL）与SheetJS全对；规则保存版本1→2且 listImportRules 可查两版本；B不同表头指纹未确认 allowChangedFingerprint 时拒绝静默套用（提示指纹不一致），同指纹新文件直接复用规则成功（A2 120 行含修改后数学123分核对通过），B按列序显式映射+allowChangedFingerprint=true 产生 RULE_FINGERPRINT_CHANGED 警告并提交（120 行按B列序全部对回）；非法分数 SCORE_NON_NUMERIC@期中成绩!D3 与 SCORE_EXCEEDS_MAX@期中成绩!D4 精确到文件/工作表/行列；粘贴生未commit前DB=0条，commit后6科入DB（数学77分）；archive后规则active=false但版本1/2行保留、已导数据行数与总分不变。",
+  "details": {
+    "resA": {
+      "validChecked": 114,
+      "absentChecked": 6,
+      "totalFacts": 120
+    },
+    "resA2": {
+      "validChecked": 114,
+      "absentChecked": 6,
+      "totalFacts": 120
+    },
+    "resB": {
+      "validChecked": 114,
+      "absentChecked": 6,
+      "totalFacts": 120
+    },
+    "blindFpRefused": true,
+    "nonNumLocator": {
+      "f": "unknown-format-badscore.xlsx",
+      "s": "期中成绩",
+      "r": 3,
+      "c": "D3"
+    },
+    "exceedsLocator": {
+      "f": "unknown-format-badscore.xlsx",
+      "s": "期中成绩",
+      "r": 4,
+      "c": "D4"
+    },
+    "factsBeforePreview": 0,
+    "factsAfterPreviewBeforeCommit": 0,
+    "pasteFactCountAfterCommit": 6,
+    "archivedVersions": [
+      [
+        2,
+        false
+      ],
+      [
+        1,
+        false
+      ]
+    ]
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-06.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:58:54.811Z"
+}

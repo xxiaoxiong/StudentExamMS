@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-23T08:20:09.016Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "items": [
+    {
+      "key": "S7-10",
+      "title": "教学跟进列表、复查状态、个人/班级/学科报告和已确认AI草稿可用，PDF/打印版打开及排版核查",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "跟进列表与教师状态筛选/复查对比集成断言：passed=true",
+        "STUDENT/CLASS 报告：PDF=128687 字节、独立读回页数=1、文本长度=1142、不含他人姓名=true、HTML 范围隔离=true、班级 XLSX 表数=2",
+        "AI 草稿确认不自动写业务表=true、正式跟进保存=true、成绩不变=true",
+        "模型失败回退来源=LOCAL_DETERMINISTIC、含诚实提示=true、HTTP 200 编造数字降级=true"
+      ],
+      "blockers": [],
+      "metrics": {
+        "pdfBytes": 128687,
+        "pdfNumPages": 1,
+        "fabricated200DraftDegraded": true
+      },
+      "evidence": [
+        "docs/execution/evidence/p1-e2e-results.json",
+        "docs/execution/evidence/screenshots/p1-reports-page.png",
+        "tests/integration/reports-export.test.ts"
+      ]
+    },
+    {
+      "key": "S7-11",
+      "title": "AI会话历史、搜索清理、使用配置、权限、取消和旧revision提示准确",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "会话重命名/搜索/查看/未确认拒绝清理/确认单会话清理且成绩不变：true",
+        "budgetLimitCalls 预算拦截：第 2 次请求本地拦截且回环 HTTP 总命中=1、callsUsed 持久化=1",
+        "取消晚到响应、STALE_REVISION 守卫与出站授权拦截由 AT-19/AT-23/单测/集成测试覆盖（taskChecks T11-04 passed=true）"
+      ],
+      "blockers": [
+        "边界说明：retention.sessionRetentionDays/archiveAfterDays 与 ai.defaults.* 在 settings.ts 仅做白名单校验持久化，运行期无对应自动消费者且 UI 未暴露对应开关；会话清理由教师确认后定向事务删除"
+      ],
+      "metrics": {
+        "sessionSearchRenameReadOk": true,
+        "unconfirmedClearRejected": true,
+        "confirmedClearRemovedSessionOnly": true,
+        "scoresUnchangedAfterClear": true,
+        "firstCall": {
+          "source": "MODEL",
+          "error": null,
+          "httpHits": 1
+        },
+        "secondCallBudgetBlocked": {
+          "source": "UNAVAILABLE",
+          "error": "已达到为该模型配置的调用次数预算上限，未发起模型请求",
+          "httpHitsTotalStill": 1
+        },
+        "callsUsedFromProfileStore": 1
+      },
+      "evidence": [
+        "docs/execution/evidence/p1-e2e-results.json",
+        "docs/execution/evidence/at-parts/AT-19.json",
+        "tests/integration/regressions-from-at.test.ts"
+      ]
+    },
+    {
+      "key": "S7-14",
+      "title": "真实Windows最终安装包验证：干净机、不同分辨率、升级保留、离线、最终AI和数据备份恢复",
+      "status": "PARTIAL",
+      "verifiedSubChecks": [
+        "本机真实 Squirrel 安装/版本核验/96分与真0持久化/根 stub 双击/卸载保留：true，版本匹配=true，安装包 SHA 绑定=true",
+        "历史版本 → 目标版本原地升级数据保留=true、卸载保留数据=true",
+        "多分辨率打包 Playwright 布局采样=18 条（详见 e2e-main-results.json）",
+        "当前 app.asar 离线 TCP 采样通过=true 且与当前包哈希绑定=true（非回环 Established=0）",
+        "数据备份恢复到独立新工作区及进程重启持久化由 E2E 与 AT-21 验证"
+      ],
+      "blockers": [
+        "未在全新干净 OS 虚拟机（clean VM）重复安装/业务/离线/恢复终验（本机为真实 Windows 11 x64 隔离 userData 实测）"
+      ],
+      "metrics": {
+        "installerSuccess": true,
+        "upgradeSuccess": true,
+        "offlineNonLoopback": 0,
+        "cleanVmTested": false,
+        "realApprovedAiTested": true
+      },
+      "evidence": [
+        "docs/execution/evidence/installer/installer-report.json",
+        "docs/execution/evidence/installer/installer-upgrade-report.json",
+        "docs/execution/evidence/offline-socket-check.json",
+        "docs/execution/evidence/e2e-main-results.json"
+      ]
+    },
+    {
+      "key": "S7-15",
+      "title": "147项需求逐项核查；非PASS项不得伪装",
+      "status": "PARTIAL",
+      "verifiedSubChecks": [
+        "requirements-trace.md 由 scripts/sync-ledger.mjs 从 ledger.json 机械生成，共 147 条需求行",
+        "需求状态分布：{\"PASS\":130,\"BLOCKED\":17}（P0 需求 94/106 PASS）；非 PASS 项均如实保留原状态，无手工改写",
+        "83 项任务状态分布：{\"DONE\":79,\"BLOCKED_ENV\":1,\"BLOCKED_DATA\":2,\"BLOCKED_AUTH\":1}"
+      ],
+      "blockers": [
+        "仍有 17 项需求非 PASS（关联外部授权/真实专用格式阻塞），如实保留"
+      ],
+      "metrics": {
+        "requirementRows": 147,
+        "reqByStatus": {
+          "PASS": 130,
+          "BLOCKED": 17
+        },
+        "p0Pass": 94,
+        "p0Total": 106,
+        "nonPassDisguisedCount": 0
+      },
+      "evidence": [
+        "docs/execution/requirements-trace.md",
+        "docs/execution/ledger.json"
+      ]
+    }
+  ],
+  "taskChecks": {}
+}

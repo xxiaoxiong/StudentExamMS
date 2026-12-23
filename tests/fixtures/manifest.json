@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-22T15:18:48.136Z",
+  "generator": "scripts/generate-fixtures.mjs",
+  "privacy": {
+    "realOriginalsCommitted": false,
+    "mappingPersisted": false,
+    "sourceDerivedIdentifierReplacement": "All names, candidate/admission numbers, school-no values and school names replaced in memory; zip XML scanned against every original direct identifier and 10-digit number.",
+    "note": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT files retain score/rank/item numeric patterns from local samples after replacing every direct identifier. They are for authorized local tests and must not be uploaded to external AI services."
+  },
+  "files": [
+    {
+      "file": "roster-42.xlsx",
+      "provenance": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT",
+      "sourceSha256": "f2de2725119e2ffb1b83eb844cfc941e48d7a1328da161ee5d208006d6ad8a8e",
+      "sheet": "Sheet1",
+      "sizeBytes": 10461,
+      "sha256": "3618ac2dec990faaf5d528f8523534fd99ce0aefaa0ab6005cd092277f1b6812"
+    },
+    {
+      "file": "summary-24.xlsx",
+      "provenance": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT",
+      "sourceSha256": "5ca90e484ce0d2f0420055dfb0f4530109f300aaf670a2e3b3a9d51286252ad8",
+      "sheet": "总成绩数据(历史类)",
+      "sizeBytes": 19672,
+      "sha256": "f14eb75588b34670260f381076effda268e0c093a98f360158ce63ba67bc019e"
+    },
+    {
+      "file": "ranked-summary-99.xlsx",
+      "provenance": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT",
+      "sourceSha256": "579dfe287a7f632290c15b935ef75194efef157bb90258299f9637045e345371",
+      "sheet": "总成绩数据(历史类)(含排名)",
+      "sizeBytes": 47026,
+      "sha256": "a7ebb3898d7d191ce7725b0b913f7ce9b5b8befa26dc46cebd753a1ea01bf60c"
+    },
+    {
+      "file": "history-analysis.xlsx",
+      "provenance": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT",
+      "sourceSha256": "c5d5667b96c14d5565c33550222f4a2f900153dda6f5470bf9c26e6efe162369",
+      "sheet": "历史",
+      "sizeBytes": 22187,
+      "sha256": "324b70d9b25c0f8a393433b256854e2f1228c1eaf5361cc29d065460111a840b"
+    },
+    {
+      "file": "exam2-summary.xlsx",
+      "provenance": "SYNTHETIC",
+      "sheet": "总成绩数据(历史类)",
+      "sizeBytes": 20219,
+      "sha256": "8b67e78b25a1a6ca13ce2e6a2f7cd7b31f4548addc556b8b0d7c886bf9b7306a"
+    },
+    {
+      "file": "exam3-summary.xlsx",
+      "provenance": "SYNTHETIC",
+      "sheet": "总成绩数据(历史类)",
+      "sizeBytes": 20183,
+      "sha256": "284d5f930e1075890d5ecea6b2333b11c67c7567a5664750e94161c2be67ee5e"
+    },
+    {
+      "file": "unknown-format-a.xlsx",
+      "provenance": "SYNTHETIC",
+      "sheet": "期中成绩",
+      "sizeBytes": 11460,
+      "sha256": "48f8bbb0b156bbfcb49d812a9f89499ff72477257af556b47c48c22f7aa6bf4f"
+    },
+    {
+      "file": "unknown-format-b.xlsx",
+      "provenance": "SYNTHETIC",
+      "sheet": "Sheet2",
+      "sizeBytes": 11469,
+      "sha256": "953e02da6c1968fc4ee43a3b2fdc2f8e91f392f967b98d312743be9ce48123a7"
+    },
+    {
+      "file": "edge-and-malicious.xlsx",
+      "provenance": "SYNTHETIC_ADVERSARIAL",
+      "sheet": "异常与注入",
+      "sizeBytes": 9324,
+      "sha256": "f89a79ab902bf9373b3ff1ff597682935213514defe93bd3b01fe8654fd4ae1b"
+    },
+    {
+      "file": "corrupt.xlsx",
+      "provenance": "SYNTHETIC_CORRUPT",
+      "expected": "CORRUPT_FILE",
+      "sizeBytes": 26,
+      "sha256": "58c2ce4791be63d1d0024af61edbefc5ee8d5c1aa7cc092f2d344428e9a72960"
+    },
+    {
+      "file": "sample-import.csv",
+      "provenance": "SYNTHETIC",
+      "sizeBytes": 128,
+      "sha256": "379459df43a8406c620d191e06da8facef7f79fc80de7a9a59c42ae68e59397b"
+    }
+  ],
+  "independentExpected": {
+    "headers": [
+      "学校",
+      "行政班",
+      "考生号",
+      "姓名",
+      "准考证号",
+      "考生类型",
+      "学号",
+      "选科组合",
+      "备注",
+      "总分",
+      "新高考总分",
+      "新高考语数外总分",
+      "新高考3+1总分",
+      "新高考原始总分",
+      "语文",
+      "数学",
+      "英语",
+      "政治",
+      "物理",
+      "化学",
+      "历史",
+      "地理",
+      "生物",
+      "日语"
+    ],
+    "count": 38
+  }
+}

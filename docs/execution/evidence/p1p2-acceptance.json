@@ -1,0 +1,501 @@
+{
+  "generatedAt": "2026-12-23T08:20:09.016Z",
+  "summary": {
+    "PARTIAL": 3,
+    "BLOCKED_DATA": 1,
+    "PASS": 11
+  },
+  "items": [
+    {
+      "key": "S7-01",
+      "title": "§7-1 校内期中及已获其他格式导入核对、未提供格式单列缺口（含XLS/CSV通用映射与规则版本）",
+      "status": "PARTIAL",
+      "verifiedSubChecks": [
+        "真实 BIFF8 .xls（OLE2 容器）经 parser-worker 与 mapped.generic.v1 导入：前导零00123/带逗号姓名/真0/缺考精确落库",
+        "带 BOM/引号逗号/双引号转义/=HYPERLINK/+cmd 恶意文本的 .csv 经真实导入按字面文本读回且不执行公式",
+        "reports.exportGenericTable（CSV/XLSX）与 imports.getImportIssuesForExport 导出防公式注入、合法数值仍为数值、00123 前导零保留",
+        "导入规则 v1/v2 版本递增与同格式指纹复用、归档 v1 后历史 score_fact 与批次 rule_versions_json 完全不变"
+      ],
+      "blockers": [
+        "【真实样本子项 BLOCKED_DATA】校内期中真实原件未提供：缺其他五科真实逐题导出、校内期中异构阅卷导出及额外专用统计真实授权原件（BLOCKED_DATA）。本轮重新运行 node scripts/inventory-local-formats.mjs 只读盘点：D:\\Software\\Wechat 下共 115 个 .xlsx/.xls（全深度复核均位于深度 5，无因深度截断漏文件；桌面/文档/下载目录递归 0 个 Excel），其中仅 ROSTER/SUMMARY_24/RANKED_SUMMARY_99/HISTORY_QUESTION_ANALYSIS 各 1 个基线格式，其余 111 个为 NON_BASELINE_UNCONFIRMED_WORKBOOK（无学生身份逐题矩阵表头），hasOtherFiveSubjectRealQuestionFiles=false。通用 XLS/CSV/映射规则已用合成与结构等价夹具验证，不冒充真实专用格式兼容。。本子项绝不伪造，下方仅实测通用容器/映射/规则版本可验证部分。"
+      ],
+      "metrics": {
+        "realSchoolMidtermSample": "BLOCKED_DATA",
+        "ledgerT09_01Status": "BLOCKED_DATA",
+        "realSampleSubItemStatus": "BLOCKED_DATA",
+        "xlsFacts": [
+          {
+            "name": "张甲",
+            "points_u": 880000,
+            "value_status": "VALID"
+          },
+          {
+            "name": "李,四",
+            "points_u": 0,
+            "value_status": "VALID"
+          },
+          {
+            "name": "王五",
+            "points_u": null,
+            "value_status": "ABSENT"
+          }
+        ]
+      },
+      "evidence": [
+        "实测通过: 真实 BIFF8 .xls（OLE2 容器）经 parser-worker 与 mapped.generic.v1 导入：前导零00123/带逗号姓名/真0/缺考精确落库",
+        "实测通过: 带 BOM/引号逗号/双引号转义/=HYPERLINK/+cmd 恶意文本的 .csv 经真实导入按字面文本读回且不执行公式",
+        "实测通过: reports.exportGenericTable（CSV/XLSX）与 imports.getImportIssuesForExport 导出防公式注入、合法数值仍为数值、00123 前导零保留",
+        "实测通过: 导入规则 v1/v2 版本递增与同格式指纹复用、归档 v1 后历史 score_fact 与批次 rule_versions_json 完全不变"
+      ]
+    },
+    {
+      "key": "S7-02",
+      "title": "§7-2 其他五科逐题/分项真实样本核对与缺口单列",
+      "status": "BLOCKED_DATA",
+      "verifiedSubChecks": [
+        "fixtures manifest 明确标注样本 provenance（history-analysis 为去标识化结构等价件而非其他五科原件）",
+        "未知逐题格式文件不被自动盲套 exam.history-analysis.v1 规则，停留在 NEEDS_MAPPING 待确认"
+      ],
+      "blockers": [
+        "【其他五科真实逐题子项 BLOCKED_DATA】缺其他五科真实个人逐题导出专用格式原件（T09-01 本轮重跑盘点确认 hasOtherFiveSubjectRealQuestionFiles=false，无其他授权专用原件输入），真实专用格式兼容验收保持 BLOCKED_DATA。通用 question/questionScore 显式语义映射与陌生格式停留 NEEDS_MAPPING 不盲推满分的防护已通过集成与 AT 子项验证，不据此声称真实五科专用适配已完成。"
+      ],
+      "metrics": {
+        "realFiveSubjectQuestionSamples": "BLOCKED_DATA",
+        "ledgerT09_04Status": "BLOCKED_DATA",
+        "manifestProvenanceCheck": null,
+        "manifestProvenance": {
+          "historyAnalysis": "DEIDENTIFIED_STRUCTURAL_EQUIVALENT",
+          "fiveSubjectDedicatedFilesInFixtures": 0
+        },
+        "unknownFormatProbe": {
+          "phase": "NEEDS_MAPPING",
+          "adapterId": "mapped.generic.v1",
+          "scoreFacts": 0
+        }
+      },
+      "evidence": [
+        "实测通过: fixtures manifest 明确标注样本 provenance（history-analysis 为去标识化结构等价件而非其他五科原件）",
+        "实测通过: 未知逐题格式文件不被自动盲套 exam.history-analysis.v1 规则，停留在 NEEDS_MAPPING 待确认"
+      ]
+    },
+    {
+      "key": "S7-03",
+      "title": "§7-3 班级和学校、年级等横向来源区分、指标人数口径一致、不伪造外部统计",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "history-analysis.xlsx 学校109群体只进 group_metric/SCHOOL cohort，个人 score_fact 与 participant 零新增，36×24逐题对账",
+        "imports 多区域显式选择器解析合成班级区+年级/区级群体区：群体人数进 group_metric 而不进个人表",
+        "analysis.getCohortComparison（worker op）：同口径精确差=班均-校均精确手算一致，sourceType 区分来源与本地计算",
+        "异口径（ratio 比例单位 / 非精确均分）不冒充精确班校均分差；不同 scoreBasis 来源不混入",
+        "无学校来源统计时显式降级、不虚构外部统计",
+        "【缺口核实】mapped.generic.v1 的 groupStat 绑定与 GROUP_STATS 区域 scope 标记实测"
+      ],
+      "blockers": [],
+      "metrics": {
+        "historyAnalysisSeparation": {
+          "participants": 38,
+          "personalScoreFacts": 570,
+          "school109GroupMetricRows": 280,
+          "class36GroupMetricRows": 280,
+          "leafScores36x24": 864
+        },
+        "multiRegionCohorts": [
+          {
+            "scope_type": "CLASS",
+            "valid_count": 20,
+            "c": 16
+          },
+          {
+            "scope_type": "DISTRICT",
+            "valid_count": 520,
+            "c": 16
+          }
+        ],
+        "cohortExact": {
+          "localMeanU": 750000,
+          "schoolMeanU": 1002500,
+          "gapU": -252500
+        },
+        "gradeRegionObservedScopes": [
+          "DISTRICT"
+        ],
+        "genericGroupStatBindingObservedCount": 2,
+        "genericGroupStatBindingPersonalScoresCount": 2,
+        "groupStatGapDetails": []
+      },
+      "evidence": [
+        "实测通过: history-analysis.xlsx 学校109群体只进 group_metric/SCHOOL cohort，个人 score_fact 与 participant 零新增，36×24逐题对账",
+        "实测通过: imports 多区域显式选择器解析合成班级区+年级/区级群体区：群体人数进 group_metric 而不进个人表",
+        "实测通过: analysis.getCohortComparison（worker op）：同口径精确差=班均-校均精确手算一致，sourceType 区分来源与本地计算",
+        "实测通过: 异口径（ratio 比例单位 / 非精确均分）不冒充精确班校均分差；不同 scoreBasis 来源不混入",
+        "实测通过: 无学校来源统计时显式降级、不虚构外部统计",
+        "实测通过: 【缺口核实】mapped.generic.v1 的 groupStat 绑定与 GROUP_STATS 区域 scope 标记实测"
+      ]
+    },
+    {
+      "key": "S7-04",
+      "title": "§7-4 多层题型、选项统计克制、班级热力图、持续薄弱与改善分析",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "多层 QUESTION_TYPE 树建立与循环/跨学科/跨版本/跨 namespace/重复 code 阻断",
+        "questions.setQuestionType 唯一主分类（旧标签转 REJECTED 留痕）、非计分父节点/跨 namespace/跨学科拒绝",
+        "跨考同题号异类型不误比（G-14）：external_code=7 在 E1 为 FILL、E2 为 SUBJECTIVE 各自独立",
+        "热力图 questions.getQuestionHeatmap 与 getTypeTrend 行列一致、SQL聚合一致、父题分数不重复计入",
+        "部分覆盖覆盖度提示（sPart E3 coverage=0.5、comparable=false）与未确认标签提示、无标签学科提示",
+        "持续薄弱信号与改善趋势（ITEM_RATE 连续低于阈值 vs 逐考提升），非人格评价提示",
+        "选项统计克制：无来源时 optionStats=null 不推测错选；有来源时仅展示来源提供的选项（不补 C/D）与答错下钻"
+      ],
+      "blockers": [],
+      "metrics": {},
+      "evidence": [
+        "实测通过: 多层 QUESTION_TYPE 树建立与循环/跨学科/跨版本/跨 namespace/重复 code 阻断",
+        "实测通过: questions.setQuestionType 唯一主分类（旧标签转 REJECTED 留痕）、非计分父节点/跨 namespace/跨学科拒绝",
+        "实测通过: 跨考同题号异类型不误比（G-14）：external_code=7 在 E1 为 FILL、E2 为 SUBJECTIVE 各自独立",
+        "实测通过: 热力图 questions.getQuestionHeatmap 与 getTypeTrend 行列一致、SQL聚合一致、父题分数不重复计入",
+        "实测通过: 部分覆盖覆盖度提示（sPart E3 coverage=0.5、comparable=false）与未确认标签提示、无标签学科提示",
+        "实测通过: 持续薄弱信号与改善趋势（ITEM_RATE 连续低于阈值 vs 逐考提升），非人格评价提示",
+        "实测通过: 选项统计克制：无来源时 optionStats=null 不推测错选；有来源时仅展示来源提供的选项（不补 C/D）与答错下钻"
+      ]
+    },
+    {
+      "key": "S7-05",
+      "title": "§7-5 身份档案合并、误关联修复、历史重算与版本说明",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "同考试冲突 previewMerge 检出冲突，commitMerge 默认/ABORT 拒绝自动合并且分值与 revision 不变",
+        "无冲突确认合并：preview→commit 后历史 participant 连续归目标、MERGED 状态与审计记录生成、分值未变",
+        "误合并拆解 unmergeStudent：恢复各自档案与 participant 归属、分值不变、审计完整",
+        "reassignParticipantStudent / reassignIdentifier 修复误关联并留审计，目标冲突拒绝",
+        "教师备注 students.addStudentNote 增删不影响任何 score_fact 分值且留审计"
+      ],
+      "blockers": [],
+      "metrics": {
+        "mergeRecordId": "e33aad7b-5695-4593-bc1e-dd249c22ba45"
+      },
+      "evidence": [
+        "实测通过: 同考试冲突 previewMerge 检出冲突，commitMerge 默认/ABORT 拒绝自动合并且分值与 revision 不变",
+        "实测通过: 无冲突确认合并：preview→commit 后历史 participant 连续归目标、MERGED 状态与审计记录生成、分值未变",
+        "实测通过: 误合并拆解 unmergeStudent：恢复各自档案与 participant 归属、分值不变、审计完整",
+        "实测通过: reassignParticipantStudent / reassignIdentifier 修复误关联并留审计，目标冲突拒绝",
+        "实测通过: 教师备注 students.addStudentNote 增删不影响任何 score_fact 分值且留审计"
+      ]
+    },
+    {
+      "key": "S7-06",
+      "title": "§7-6 试卷、答案和知识点树/标签/版本可追溯（附件与备份恢复）",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "PDF/TXT/DOCX/扫描PDF 关联到 exam+examSubject：listExamAttachments 可查、SHA-256 对象落盘、不泄露绝对路径、危险扩展拒绝",
+        "extractAttachmentText：带文字 PDF/TXT/DOCX 提取真实文本，无文字层扫描 PDF 明确提示不编造",
+        "knowledge.saveQuestionText 保存题干/答案片段与附件定位（跨考附件拒绝），getQuestionText 读回一致",
+        "createStudyBackup → previewStudyBackup → executeRestoreToNewWorkspace 后附件原件与哈希、题干定位完全一致且可提取文本"
+      ],
+      "blockers": [],
+      "metrics": {},
+      "evidence": [
+        "实测通过: PDF/TXT/DOCX/扫描PDF 关联到 exam+examSubject：listExamAttachments 可查、SHA-256 对象落盘、不泄露绝对路径、危险扩展拒绝",
+        "实测通过: extractAttachmentText：带文字 PDF/TXT/DOCX 提取真实文本，无文字层扫描 PDF 明确提示不编造",
+        "实测通过: knowledge.saveQuestionText 保存题干/答案片段与附件定位（跨考附件拒绝），getQuestionText 读回一致",
+        "实测通过: createStudyBackup → previewStudyBackup → executeRestoreToNewWorkspace 后附件原件与哈希、题干定位完全一致且可提取文本"
+      ]
+    },
+    {
+      "key": "S7-07",
+      "title": "§7-7 AI辅助标注建议需教师确认，标签错误/未确认不进入正式统计",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "KNOWLEDGE namespace 父子层级树建立、循环父子/跨学科父/跨namespace父拒绝",
+        "真实 AIManager.suggestKnowledgeTags：未获出站同意 0 请求，授权后丢弃未知 tagId 且模型本身不写库，AI 直接传 CONFIRMED 被拒",
+        "AI PROPOSED 不进正式统计 → 教师 REJECT 仍不统计 → 教师 CONFIRM 后才计入；自动发现只选 CONFIRMED",
+        "Main runtime knowledge.suggestTags 路径过滤既有 CONFIRMED 标签不被 AI 覆盖",
+        "【服务层防护核实】直接调用 knowledge.mapQuestionTags(origin=AI,status=PROPOSED) 不应把已 CONFIRMED 映射降级覆盖"
+      ],
+      "blockers": [],
+      "metrics": {
+        "directAiProposedOnConfirmedStatusAfter": "CONFIRMED"
+      },
+      "evidence": [
+        "实测通过: KNOWLEDGE namespace 父子层级树建立、循环父子/跨学科父/跨namespace父拒绝",
+        "实测通过: 真实 AIManager.suggestKnowledgeTags：未获出站同意 0 请求，授权后丢弃未知 tagId 且模型本身不写库，AI 直接传 CONFIRMED 被拒",
+        "实测通过: AI PROPOSED 不进正式统计 → 教师 REJECT 仍不统计 → 教师 CONFIRM 后才计入；自动发现只选 CONFIRMED",
+        "实测通过: Main runtime knowledge.suggestTags 路径过滤既有 CONFIRMED 标签不被 AI 覆盖",
+        "实测通过: 【服务层防护核实】直接调用 knowledge.mapQuestionTags(origin=AI,status=PROPOSED) 不应把已 CONFIRMED 映射降级覆盖"
+      ]
+    },
+    {
+      "key": "S7-08",
+      "title": "§7-8 知识点统计显示考查次数、覆盖、题目数、得分率，多标签重叠不重复计丢分",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "建立 KNOWLEDGE 多标签体系并对题目做 CONFIRMED 多标签映射（同一题2个知识点）",
+        "getKnowledgeTrend 单标签考查次数/题目数/得分/满分/得分率/覆盖率与独立 SQL 精确一致",
+        "多标签重叠 G-11：totalLossU 按题目去重不跨标签累加、全卷未映射题数如实提示、非掌握概率表述",
+        "样本不足阈值降级（默认 minItems=5 标待验证）与跨考试 seriesByTag 趋势精确"
+      ],
+      "blockers": [],
+      "metrics": {},
+      "evidence": [
+        "实测通过: 建立 KNOWLEDGE 多标签体系并对题目做 CONFIRMED 多标签映射（同一题2个知识点）",
+        "实测通过: getKnowledgeTrend 单标签考查次数/题目数/得分/满分/得分率/覆盖率与独立 SQL 精确一致",
+        "实测通过: 多标签重叠 G-11：totalLossU 按题目去重不跨标签累加、全卷未映射题数如实提示、非掌握概率表述",
+        "实测通过: 样本不足阈值降级（默认 minItems=5 标待验证）与跨考试 seriesByTag 趋势精确"
+      ]
+    },
+    {
+      "key": "S7-09",
+      "title": "§7-9 知识点AI问答与真实查询、页面结果一致；证据不足时合理降级",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "准备 CONFIRMED 与仅 PROPOSED 知识点标签映射",
+        "ai.toolQuery(get_knowledge_trend)（worker 内 executeDomainToolQuery）返回行与页面 getKnowledgeTrend 逐字段一致且不泄露学生姓名",
+        "证据不足降级：未知 code、无标签学科、仅 PROPOSED 标签均返回 NO_DATA/空且不输出伪诊断",
+        "AI 工具查询权限与 revision 守卫：旧 revision STALE_REVISION、跨工作区/超授权班级 NOT_AUTHORIZED"
+      ],
+      "blockers": [],
+      "metrics": {},
+      "evidence": [
+        "实测通过: 准备 CONFIRMED 与仅 PROPOSED 知识点标签映射",
+        "实测通过: ai.toolQuery(get_knowledge_trend)（worker 内 executeDomainToolQuery）返回行与页面 getKnowledgeTrend 逐字段一致且不泄露学生姓名",
+        "实测通过: 证据不足降级：未知 code、无标签学科、仅 PROPOSED 标签均返回 NO_DATA/空且不输出伪诊断",
+        "实测通过: AI 工具查询权限与 revision 守卫：旧 revision STALE_REVISION、跨工作区/超授权班级 NOT_AUTHORIZED"
+      ]
+    },
+    {
+      "key": "S7-10",
+      "title": "教学跟进列表、复查状态、个人/班级/学科报告和已确认AI草稿可用，PDF/打印版打开及排版核查",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "跟进列表与教师状态筛选/复查对比集成断言：passed=true",
+        "STUDENT/CLASS 报告：PDF=128687 字节、独立读回页数=1、文本长度=1142、不含他人姓名=true、HTML 范围隔离=true、班级 XLSX 表数=2",
+        "AI 草稿确认不自动写业务表=true、正式跟进保存=true、成绩不变=true",
+        "模型失败回退来源=LOCAL_DETERMINISTIC、含诚实提示=true、HTTP 200 编造数字降级=true"
+      ],
+      "blockers": [],
+      "metrics": {
+        "pdfBytes": 128687,
+        "pdfNumPages": 1,
+        "fabricated200DraftDegraded": true
+      },
+      "evidence": [
+        "docs/execution/evidence/p1-e2e-results.json",
+        "docs/execution/evidence/screenshots/p1-reports-page.png",
+        "tests/integration/reports-export.test.ts"
+      ]
+    },
+    {
+      "key": "S7-11",
+      "title": "AI会话历史、搜索清理、使用配置、权限、取消和旧revision提示准确",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "会话重命名/搜索/查看/未确认拒绝清理/确认单会话清理且成绩不变：true",
+        "budgetLimitCalls 预算拦截：第 2 次请求本地拦截且回环 HTTP 总命中=1、callsUsed 持久化=1",
+        "取消晚到响应、STALE_REVISION 守卫与出站授权拦截由 AT-19/AT-23/单测/集成测试覆盖（taskChecks T11-04 passed=true）"
+      ],
+      "blockers": [
+        "边界说明：retention.sessionRetentionDays/archiveAfterDays 与 ai.defaults.* 在 settings.ts 仅做白名单校验持久化，运行期无对应自动消费者且 UI 未暴露对应开关；会话清理由教师确认后定向事务删除"
+      ],
+      "metrics": {
+        "sessionSearchRenameReadOk": true,
+        "unconfirmedClearRejected": true,
+        "confirmedClearRemovedSessionOnly": true,
+        "scoresUnchangedAfterClear": true,
+        "firstCall": {
+          "source": "MODEL",
+          "error": null,
+          "httpHits": 1
+        },
+        "secondCallBudgetBlocked": {
+          "source": "UNAVAILABLE",
+          "error": "已达到为该模型配置的调用次数预算上限，未发起模型请求",
+          "httpHitsTotalStill": 1
+        },
+        "callsUsedFromProfileStore": 1
+      },
+      "evidence": [
+        "docs/execution/evidence/p1-e2e-results.json",
+        "docs/execution/evidence/at-parts/AT-19.json",
+        "tests/integration/regressions-from-at.test.ts"
+      ]
+    },
+    {
+      "key": "S7-12",
+      "title": "§7-12 定期备份、保留期与敏感备份保护落实并验证恢复",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "settings.scheduledBackup 更新持久化并驱动 BackupScheduler 间隔/保留份数（与 Main runtime 缓存同步逻辑一致）",
+        "定期触发（tick 到期/未到期/定时器 start/stop）与保留期2份只删超额自动备份、手动备份不动、备份清单一致且每份可验证",
+        "模拟新备份失败（failBeforeRename / corruptTempAfterBuild / verified:false / DISK_FULL）：旧2份有效备份一份不少且哈希不变、状态记 FAILED 不误报成功",
+        "AES-256-GCM 敏感备份保护：<8位口令拒绝、密文搜不到明文姓名/学号/SQLite头、无口令或错口令拒绝预览、正确口令恢复完整",
+        "AccessController 共享电脑入口锁：不明文存口令、5次错误锁30秒、锁定期拒正确口令、声明非数据库加密且重置不动业务库"
+      ],
+      "blockers": [],
+      "metrics": {},
+      "evidence": [
+        "实测通过: settings.scheduledBackup 更新持久化并驱动 BackupScheduler 间隔/保留份数（与 Main runtime 缓存同步逻辑一致）",
+        "实测通过: 定期触发（tick 到期/未到期/定时器 start/stop）与保留期2份只删超额自动备份、手动备份不动、备份清单一致且每份可验证",
+        "实测通过: 模拟新备份失败（failBeforeRename / corruptTempAfterBuild / verified:false / DISK_FULL）：旧2份有效备份一份不少且哈希不变、状态记 FAILED 不误报成功",
+        "实测通过: AES-256-GCM 敏感备份保护：<8位口令拒绝、密文搜不到明文姓名/学号/SQLite头、无口令或错口令拒绝预览、正确口令恢复完整",
+        "实测通过: AccessController 共享电脑入口锁：不明文存口令、5次错误锁30秒、锁定期拒正确口令、声明非数据库加密且重置不动业务库"
+      ]
+    },
+    {
+      "key": "S7-13",
+      "title": "§7-13 P2知识体系导入/维护（合成非版权知识体系实测）",
+      "status": "PASS",
+      "verifiedSubChecks": [
+        "建立旧版本 v1 标签（合成）并确认映射到既有考试题目",
+        "previewCurriculumImport v1 diff 准确（新增/移除/变更分明）并以 CREATE_TAGS_DRAFT 提交为新 taxonomyVersion",
+        "旧考试已确认旧标签与历史统计在导入新版本后完全不变（SQL逐行对照）",
+        "v2 版本差异预览（修改标签+新增节点）与冲突版本号保护、旧标签持续稳定",
+        "错误树拦截：环引用/未知 parentCode/重复 code 预览 invalid 且 commit 拒绝；预览后 revision 变化令 token 失效",
+        "REGISTER_PACKAGE_ONLY 模式仅登记课程包不建标签，保留登记可追溯"
+      ],
+      "blockers": [],
+      "metrics": {
+        "pkgV1Id": "62e3a523-82a3-4ce0-935d-25b068ca3e30"
+      },
+      "evidence": [
+        "实测通过: 建立旧版本 v1 标签（合成）并确认映射到既有考试题目",
+        "实测通过: previewCurriculumImport v1 diff 准确（新增/移除/变更分明）并以 CREATE_TAGS_DRAFT 提交为新 taxonomyVersion",
+        "实测通过: 旧考试已确认旧标签与历史统计在导入新版本后完全不变（SQL逐行对照）",
+        "实测通过: v2 版本差异预览（修改标签+新增节点）与冲突版本号保护、旧标签持续稳定",
+        "实测通过: 错误树拦截：环引用/未知 parentCode/重复 code 预览 invalid 且 commit 拒绝；预览后 revision 变化令 token 失效",
+        "实测通过: REGISTER_PACKAGE_ONLY 模式仅登记课程包不建标签，保留登记可追溯"
+      ]
+    },
+    {
+      "key": "S7-14",
+      "title": "真实Windows最终安装包验证：干净机、不同分辨率、升级保留、离线、最终AI和数据备份恢复",
+      "status": "PARTIAL",
+      "verifiedSubChecks": [
+        "本机真实 Squirrel 安装/版本核验/96分与真0持久化/根 stub 双击/卸载保留：true，版本匹配=true，安装包 SHA 绑定=true",
+        "历史版本 → 目标版本原地升级数据保留=true、卸载保留数据=true",
+        "多分辨率打包 Playwright 布局采样=18 条（详见 e2e-main-results.json）",
+        "当前 app.asar 离线 TCP 采样通过=true 且与当前包哈希绑定=true（非回环 Established=0）",
+        "数据备份恢复到独立新工作区及进程重启持久化由 E2E 与 AT-21 验证"
+      ],
+      "blockers": [
+        "未在全新干净 OS 虚拟机（clean VM）重复安装/业务/离线/恢复终验（本机为真实 Windows 11 x64 隔离 userData 实测）"
+      ],
+      "metrics": {
+        "installerSuccess": true,
+        "upgradeSuccess": true,
+        "offlineNonLoopback": 0,
+        "cleanVmTested": false,
+        "realApprovedAiTested": true
+      },
+      "evidence": [
+        "docs/execution/evidence/installer/installer-report.json",
+        "docs/execution/evidence/installer/installer-upgrade-report.json",
+        "docs/execution/evidence/offline-socket-check.json",
+        "docs/execution/evidence/e2e-main-results.json"
+      ]
+    },
+    {
+      "key": "S7-15",
+      "title": "147项需求逐项核查；非PASS项不得伪装",
+      "status": "PARTIAL",
+      "verifiedSubChecks": [
+        "requirements-trace.md 由 scripts/sync-ledger.mjs 从 ledger.json 机械生成，共 147 条需求行",
+        "需求状态分布：{\"PASS\":130,\"BLOCKED\":17}（P0 需求 94/106 PASS）；非 PASS 项均如实保留原状态，无手工改写",
+        "83 项任务状态分布：{\"DONE\":79,\"BLOCKED_ENV\":1,\"BLOCKED_DATA\":2,\"BLOCKED_AUTH\":1}"
+      ],
+      "blockers": [
+        "仍有 17 项需求非 PASS（关联外部授权/真实专用格式阻塞），如实保留"
+      ],
+      "metrics": {
+        "requirementRows": 147,
+        "reqByStatus": {
+          "PASS": 130,
+          "BLOCKED": 17
+        },
+        "p0Pass": 94,
+        "p0Total": 106,
+        "nonPassDisguisedCount": 0
+      },
+      "evidence": [
+        "docs/execution/requirements-trace.md",
+        "docs/execution/ledger.json"
+      ]
+    }
+  ],
+  "taskChecks": {
+    "T09-02": {
+      "passed": true,
+      "notes": "BIFF8 .xls（OLE2头校验）与 UTF-8 BOM CSV 真实经 parser-worker+mapped.generic.v1 导入对账通过；CSV/XLSX 通用导出与异常导出防公式注入（=HYPERLINK、+cmd 前缀转义为文本、合法数值仍数值、00123 前导零保留）；规则 v1/v2 版本递增、指纹复用、archiveImportRule 归档后历史 score_fact 与批次 rule_versions_json 不变。"
+    },
+    "T09-01": {
+      "passed": false,
+      "notes": "真实校内期中表原件缺失，按规则记 BLOCKED_DATA（账本状态 BLOCKED_DATA）：缺其他五科真实逐题导出、校内期中异构阅卷导出及额外专用统计真实授权原件（BLOCKED_DATA）。本轮重新运行 node scripts/inventory-local-formats.mjs 只读盘点：D:\\Software\\Wechat 下共 115 个 .xlsx/.xls（全深度复核均位于深度 5，无因深度截断漏文件；桌面/文档/下载目录递归 0 个 Excel），其中仅 ROSTER/SUMMARY_24/RANKED_SUMMARY_99/HISTORY_QUESTION_ANALYSIS 各 1 个基线格式，其余 111 个为 NON_BASELINE_UNCONFIRMED_WORKBOOK（无学生身份逐题矩阵表头），hasOtherFiveSubjectRealQuestionFiles=false。通用 XLS/CSV/映射规则已用合成与结构等价夹具验证，不冒充真实专用格式兼容。。可并行的 .xls/.csv 通用映射与规则版本管理已实测通过，未用合成件冒充真实校内期中原件。"
+    },
+    "T09-04": {
+      "passed": false,
+      "notes": "真实其他五科专用逐题原件缺失，保持 BLOCKED_DATA（账本 BLOCKED_DATA）：缺其他五科真实个人逐题导出专用格式原件（T09-01 本轮重跑盘点确认 hasOtherFiveSubjectRealQuestionFiles=false，无其他授权专用原件输入），真实专用格式兼容验收保持 BLOCKED_DATA。通用 question/questionScore 显式语义映射与陌生格式停留 NEEDS_MAPPING 不盲推满分的防护已通过集成与 AT 子项验证，不据此声称真实五科专用适配已完成。。已实测陌生未知格式不被盲套历史分析规则（NEEDS_MAPPING 且 0 个人分落库）；未将合成/历史结构件冒充五科真实原件验收。"
+    },
+    "T09-03": {
+      "passed": true,
+      "notes": "已验证：history-analysis.xlsx 学校109（SCHOOL group_metric）与班级36（CLASS cohort / 36×24逐题）严格分离、个人 score_fact/participant 零新增；同口径精确班校均分差（point/point_u）SQL手算精确一致且 sourceType 区分 SOURCE_GROUP_METRIC/LOCAL_COMPUTED；ratio 比例单位不外推精确分差；无外部统计明确降级不虚构。补充说明：通用 groupStat 绑定、非首统计区范围识别（SCHOOL/DISTRICT/CITY/PROVINCE）与服务层边界均已复测通过（独立回归测试同步覆盖）；getCohortComparison 对 question_id IS NULL 的学科均分 MEAN 行给出精确班校差。"
+    },
+    "T10-01": {
+      "passed": true,
+      "notes": "多层 QUESTION_TYPE 父子树建立成功；循环/跨学科/跨版本/跨namespace/重复code 全部拒绝；setQuestionType 保证唯一确认 PRIMARY 且旧标签转 REJECTED 留痕；同 code 跨 taxonomy_version 默认不混比、equivalentTagIds 显式确认后等价合并；G-14 同题号异类型（external_code=7）独立统计。"
+    },
+    "T10-02": {
+      "passed": true,
+      "notes": "getQuestionHeatmap 与 getTypeTrend 行列一一对应且 observedScoreU/observedMaxU 与 SQL 完全一致；父题 GROUP 分数不重复计入；部分覆盖 coverage=0.5 标 comparable=false 并提示部分覆盖；选项统计无来源为 null（不推测错选），有来源仅展示来源 A/B 不补 C/D；ITEM_RATE 连续3次<50% 触发持续薄弱信号且标注非人格评价，改善生 16.7%→50%→100% 无持续薄弱信号。"
+    },
+    "T09-05": {
+      "passed": true,
+      "notes": "全部经生产 worker RPC 实测：同考冲突 preview 检出且默认/ABORT 拒绝合并（CONFLICT、revision与score_fact不变）；无冲突合并且 participant/followup 连续归目标、MERGED 状态与 change_set/change_item/app_setting 审计落库；unmergeStudent 完整拆解恢复各自身份与考试归属；reassignParticipantStudent/reassignIdentifier 修复误关联（目标已有该考 participant 拒绝）；增删教师备注前后 score_fact 分值快照逐行完全相等。"
+    },
+    "T10-03": {
+      "passed": true,
+      "notes": "PDF（pdf-parse 文本层提取含 Hello StudyTrack Paper、pages=1）、TXT、DOCX（mammoth 提取）与无字层扫描PDF（warning含扫描件、text为空不编造）均经生产 worker 实测；.exe 与跨考试 examSubjectId 拒绝；saveQuestionText 定位片段与附件ID关联保存/读回一致且跨考附件引用拒绝；createStudyBackup→previewStudyBackup→executeRestoreToNewWorkspace 后4个附件原件哈希逐字节一致、question_text 定位保留、恢复库中重新提取 PDF 文本成功。"
+    },
+    "T10-04": {
+      "passed": true,
+      "notes": "KNOWLEDGE namespace 父子树与 getTagCatalog 层级返回正常；循环父子/跨学科父/跨namespace父均 INVALID_ARGUMENT 拒绝；标签学科与题目学科不一致拒绝；未确认/REJECTED 标签不进入 getKnowledgeTrend 与自动发现。"
+    },
+    "T10-05": {
+      "passed": true,
+      "notes": "AI 标签建议仅写 PROPOSED（origin='AI',status='CONFIRMED' 被 INVALID_ARGUMENT 拒绝），未知 tagId 在模型返回层被 droppedUnknownTagCount 丢弃且服务层 NOT_FOUND 拒绝不自动建标签；Main runtime knowledge.suggestTags 过滤既有 CONFIRMED 有效。补充：服务层 mapQuestionTags 已加防护并有回归测试，AI/PROPOSED 不会覆盖已 CONFIRMED 映射，映射 SECONDARY 不误退役已确认 PRIMARY 题型。"
+    },
+    "T10-06": {
+      "passed": true,
+      "notes": "多标签 CONFIRMED 单标签得分/满分/题数/考次/得分率/覆盖率/sourceRefIds 与 SQL 完全一致；重叠题（q1属kA和kB）union totalLossU=13分按题去重，而各标签 lossU 求和=19分（sumAcrossTagsIsMeaningful=false 且提示不可跨标签累加）；未映射题 unmappedQuestionCount=1 单独计数（全卷失分18U与totalLossU差5U精确吻合）；statusLabel 为“得分表现（非掌握概率）”，样本不足标“待验证（样本不足）”。"
+    },
+    "T10-07": {
+      "passed": true,
+      "notes": "通过生产 worker 的 ai.toolQuery → bridgeToolQuery → executeDomainToolQuery 实测 get_knowledge_trend：CONFIRMED 标签查询返回行与页面 knowledge.getKnowledgeTrend 逐字段一致（得分/满分/得分率/题数/考次/覆盖率/totalLossU），rows 不含学生姓名且标记 egressClass=INDIVIDUAL_DETAIL；knowledgeCodes 精确解析一致；未知code/无标签学科/仅PROPOSED标签均 NO_DATA 空结果+明确提示不输出伪诊断；STALE_REVISION/跨工作区/超授权班级均拒绝。"
+    },
+    "T11-05": {
+      "passed": true,
+      "notes": "真实 BackupScheduler + createStudyBackup 实测：tick 到期触发/NOT_DUE/定时器 start(60ms) 实际触发；retentionCount=2 仅在新备份 verified 且非空后清理超额 auto-backup，手动 .studybackup 绝不动，listBackups 与磁盘文件一致且留存备份均通过 previewStudyBackup；failBeforeRename/corruptTempAfterBuild/verified:false/DISK_FULL 失败全部抛错或 tick ok:false、lastStatus=FAILED、lastSuccessAt 不变、旧2份备份 sha256 一个不少，错误文本脱敏<=120字符。scheduledBackup.enabled/intervalHours/retentionCount 经 Main runtime.ts aiSettingsCache 被调度器消费（注：scheduledBackup.directory 与 includeConversations 在 Main runtime 中被硬编码 workspaceDir/backups 与 false，未消费）。"
+    },
+    "T11-06": {
+      "passed": true,
+      "notes": "AES-256-GCM(scrypt N=16384) 加密备份实测：<8位口令拒绝；原始包字节搜不到明文姓名(UTF-8/UTF-16LE)、学号与 SQLite header；无口令/错口令/篡改包 previewStudyBackup 均拒绝；正确口令恢复到独立工作区后学生与 score_fact 分值完整。AccessController 不明文存口令、5次错锁30秒且锁定期拒正确口令、声明“不是数据库加密”、管理员重置不动业务库 sha256（如实不夸称同账户进程隔离）。"
+    },
+    "T10-08": {
+      "passed": true,
+      "notes": "使用明确标注“非版权教材原件”的合成知识体系实测（不声称已获版权/授权）：previewCurriculumImport diff 准确给出 addedCodes/removedCodes/changed(baseVersion)；CREATE_TAGS_DRAFT 按新 taxonomyVersion 独立建标签并正确回填 parent_id；v2 修改+新增 diff 准确；同版本号不同内容 CONFLICT 拒绝且无部分写入；环/未知parentCode/重复code 预览 invalid 且 commit 拒绝；CREATE_TAGS_DRAFT 预览后 revision 变化 STALE_REVISION；导入 v2026.1/v2026.2 后旧考试 question_tag 仍指向原 v1 tagId 且 getKnowledgeTrend 统计不变；REGISTER_PACKAGE_ONLY 只登记包不建标签。"
+    },
+    "T09-06": {
+      "passed": true,
+      "notes": "人工可手算样本（0,40,60,85,100分，满分100）经 worker analysis.getClassStats 验证：及格(>=60)=60%、优秀(>=85)=40%、低分(<30)=20%（边界60/85含、low严格<）；真0计入分母(validCount=5)，ABSENT/NOT_SELECTED/MISSING 不进分母（8名 participant 分别计数）；stddevU 为总体标准差÷N（非样本N-1）；分桶 [0,60),[60,70),... 末桶闭 -> [2,1,0,1,1]（60归60-70%）；thresholds 设置经 updateSafeSettings 持久化后被 getClassStats 运行期消费；仅缺考 validCount=0 时各率/均值为 null 不补0。"
+    },
+    "T09-07": {
+      "passed": true,
+      "notes": "SQL种子+worker服务精确断言：sMulti 5考得分率 80%→70%→55%→40%→33.33% 四段连续 DECLINE（跨满分150→100的 SCORE_RATE 可比，POINTS 在满分变化时 NOT_COMPARABLE 且 delta=null）；compareExams RANK delta=基线名次-本次名次；sRev 得分率+10pp IMPROVE 而名次10→40 DECLINE（分排反向独立不混）；sAbs E2 缺考为 ABSENT/null 且 comparisons 仅1条 E3→E4（不跨缺考桥接），真0 sZero 为0分且正常比较；getAttentionList 缺考打断段连续，BELOW minComparables=3 在断段不足3考时不触发、连续3考达标时触发“连续 3 次低于”信号。"
+    },
+    "T11-01": {
+      "passed": true,
+      "notes": "真实 worker followups.* 构造 OPEN/REVIEW/RESOLVED/ARCHIVED 与复查考已出分/过去reviewBy/未来未到期/复查考仅缺考场景：state 各值与 SQL 精确一致，studentId/classId 筛选准确（跨班隔离），overdueOnly 精确命中 [已到复查考有有效分, 过期reviewBy, REVIEW过期] 3 项且组合 state 正确，排除未到期/仅缺考/RESOLVED/ARCHIVED；reviewFollowup 与 addFollowupEntry 不改 state（teacherDecisionRequired=true），状态仅由教师 updateFollowupState 控制并留 change_item，非法迁移 ARCHIVED→RESOLVED 拒绝，全程 score_fact 完全未变。"
+    },
+    "T11-04": {
+      "passed": true,
+      "notes": "额度硬限制通过：budgetLimitCalls=2 时第1、2次 suggestKnowledgeTags 正常发起模型请求（fetch=2），第3次在本地被 checkAndConsumeBudget 拦截，fetch 仍为2（不多发请求）、返回 UNAVAILABLE 并明确提示预算上限、callsUsed 保持2不虚增；未获出站同意时0 fetch。\n额度计数持久化通过：新 AIManager 实例从本地状态文件恢复 callsUsed=2，继续调用 checkAndConsumeBudget 抛 LIMIT_EXCEEDED。\n【已修复并复测】testProfile 连接测试已接入 checkAndConsumeBudget 与调用后持久化：budgetLimitCalls=2 时前2次通过，第3次及重启后均返回 LIMIT_EXCEEDED 且0额外HTTP请求、callsUsed准确持久化（实测 pingFetches=2、callsUsed=2）。\n未知模型费用诚实性通过：对未知型号 unknown-price-model-xyz 不计算也不虚构任何金额（无 cost/costUsd/price 字段）；provider.requestChatCompletion 如实解析响应 usage.prompt_tokens/completion_tokens（40/20），但 AIResult 契约不含 cost/usage 字段（费用金额未展示而非虚报；token用量未向AIResult/用量界面透出）。\n设置项运行期消费者核查——有消费者：thresholds（被 analysis.getClassStats readThresholds 实时消费）；attention.rules（被 analysis.getAttentionRules 消费）；scheduledBackup.enabled/intervalHours/retentionCount（Main runtime.ts:118-123,350-356 同步到 aiSettingsCache 供 BackupScheduler.getConfig 消费）。仅持久化/部分未消费：scheduledBackup.directory 与 scheduledBackup.includeConversations（Main runtime.ts:105/108 硬编码 currentWorkspaceDir/backups 与 includeConversations:false，忽略这两项）；retention.sessionRetentionDays / retention.archiveAfterDays（已持久化到 app_setting 且 getSafeSettings 可读回，但全 src/ 无任何运行期读取者，不驱动会话或归档自动清理）；ai.defaults.*（defaultProfileId/defaultMaxOutputTokens/defaultTimeoutMs/disabled/baseUrl 仅持久化到 app_setting，AIManager 使用自身 ProfileStore 与 ai-state.json，不读取 ai.defaults；实测设 ai.defaults.disabled=true 后 AIManager.getStatus().disabled 仍为 false）；ModelProfile.purpose（CHAT/TAGGING/REPORT 已持久化在 profiles.json 并展示，但 src/main/ai 内无按 purpose 自动选模型路由的代码：send 用 request.providerProfileId，suggestKnowledgeTags 用 input.profileId）。\n裁决说明：budgetLimitCalls 对模型调用与 testProfile 连接测试均有硬限制且重启后持久化有效、purpose 用途选择已接入、未知模型费用不虚报；仅 retention.sessionRetentionDays/archiveAfterDays 与 ai.defaults.* 等历史持久化字段未做自动清理消费（UI 未暴露假开关），scheduledBackup 固定使用工作区 backups 目录且不包含会话（界面已明示）。"
+    }
+  },
+  "notes": []
+}

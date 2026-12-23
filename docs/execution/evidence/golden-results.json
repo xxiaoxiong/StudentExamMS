@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-23T08:07:05.303Z",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "allPassed": true,
+  "runs": [
+    {
+      "label": "golden-unit-g01-g11",
+      "command": "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\87964_1797995948895\\node.exe D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\node_modules\\vitest\\vitest.mjs run --config config/vitest/vitest.config.ts tests/unit/g01-g11-verification.test.ts tests/unit/analysis-advanced.test.ts",
+      "exitCode": 0,
+      "durationMs": 761
+    },
+    {
+      "label": "golden-master-g01-g23",
+      "command": "D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\node_modules\\electron\\dist\\electron.exe D:\\MyPersonalFile\\MyStudyFile\\AI\\MyCode\\StudentExamMS\\node_modules\\vitest\\vitest.mjs run --config config/vitest/vitest.integration.config.ts tests/golden/",
+      "exitCode": 0,
+      "durationMs": 5920
+    }
+  ]
+}

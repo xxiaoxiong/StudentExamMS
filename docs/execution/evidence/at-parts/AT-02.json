@@ -1,0 +1,31 @@
+{
+  "id": "AT-02",
+  "status": "PASS",
+  "input": "roster-42.xlsx -> C(14班) + summary-24.xlsx -> E1 (真实 worker + parser-worker + SQLite)",
+  "observed": "花名册42、名单38、重合36人关联同一student_id（ACTIVE=44=42+2），名单外6人在E1的score_fact=0行；历史RAW 36 VALID + 2 ABSENT（ABSENT points_u全NULL），36个有效历史分与SheetJS逐一相等；独立考试真0(VALID,points_u=0)与ABSENT(NULL)严格分开。",
+  "details": {
+    "adapterRoster": "roster.v1",
+    "adapterSummary": "exam.summary.v1",
+    "activeAfterRoster": 42,
+    "activeAfterSummary": 44,
+    "overlapLinkedSameStudentId": 36,
+    "rosterOnlyNoFact": 6,
+    "historyValid": 36,
+    "historyAbsent": 2,
+    "historyMatchedToSheet": 36,
+    "rosterIntersectEffectiveHistory": 34,
+    "trueZeroRow": {
+      "name": "真零甲",
+      "value_status": "VALID",
+      "points_u": 0
+    },
+    "absentRow": {
+      "name": "缺考乙",
+      "value_status": "ABSENT",
+      "points_u": null
+    }
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-02.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:58:29.516Z"
+}

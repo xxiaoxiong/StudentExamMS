@@ -1,0 +1,20 @@
+{
+  "id": "AT-12",
+  "status": "PASS",
+  "input": "E1与E2（E2含修改分与1生全科缺考）→ reports.previewReport(COMPARE) + exportReport(XLSX) 读回核对及 includeName:false 匿名导出",
+  "observed": "reports.previewReport(COMPARE) 预览 38 行（与 compareExams total 一致），exportReport 导出 XLSX 读回非空行数=38（=预览/矩阵行数），逐行与 compareExams 及独立SQL该口径得分率核对全部一致（核实行数=38，口径指标=total:source:new_gaokao）；缺考学生导出缺失/不可比单元格均为字符串 '—'（非0，共核 114 格）且状态列含“不可比”；含“口径与说明”sheet 且说明含基线/本次考试名、“基线名次-本次名次”与“绝不补 0”；恶意 '=HYPERLINK' 姓名导出为单引号前缀纯文本（t='s'，全工作簿 formula 类型单元格=0）；includeName:false 匿名导出不含全部 37 个真实学生姓名及公式串。",
+  "details": {
+    "totalRows": 38,
+    "nonEmptyDataRows": 38,
+    "resolvedMetricCode": "total:source:new_gaokao",
+    "exportedCheckedRows": 38,
+    "notComparableExportedCellsChecked": 114,
+    "formulaTypeCellsCount": 0,
+    "escapedNameCellType": "s",
+    "anonRows": 38,
+    "realNamesCheckedInAnon": 37
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-12.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:13.433Z"
+}

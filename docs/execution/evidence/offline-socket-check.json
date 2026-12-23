@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-12-23T08:06:19.012Z",
+  "exe": "out/study-track-win32-x64/study-track.exe",
+  "appAsarSha256": "acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "userDataIsolated": true,
+  "workResult": {
+    "wsId": "e14de623-e498-411d-9043-1315fcef2294",
+    "batchId": "052c5f21-7f0a-4b3f-87fb-487a7059d20f",
+    "batchReady": true,
+    "examId": "d4d5c25a-7f97-4e8c-ae81-85984584bf32",
+    "classId": "2a9502c5-84f8-428d-982b-57b62b2de754",
+    "foundStudentA": true
+  },
+  "passed": true,
+  "nonLoopbackEstablishedTotal": 0,
+  "samples": [
+    {
+      "index": 0,
+      "at": "2026-12-23T08:06:25.956Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "index": 1,
+      "at": "2026-12-23T08:06:31.884Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "index": 2,
+      "at": "2026-12-23T08:06:37.797Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "index": 3,
+      "at": "2026-12-23T08:06:43.694Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "index": 4,
+      "at": "2026-12-23T08:06:49.551Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "index": 5,
+      "at": "2026-12-23T08:06:55.421Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    }
+  ],
+  "userDataCleaned": true,
+  "appAsarUnchangedDuringTest": true,
+  "note": "在真实打包 Electron 主进程+Renderer+Worker 启动、建班/建考试/粘贴导入提交/档案查询与页面切换期间，对本实例全部进程树连续 6 次采样 Windows TCP 连接表，检查 Established 非回环外连。未物理断开宿主机网卡（隔离 userData + CSP connect-src self + 会话出站拦截下实测 0 非回环连接），并绑定当前 app.asar SHA-256。"
+}

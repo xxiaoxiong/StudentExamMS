@@ -1,0 +1,143 @@
+{
+  "mode": "fresh-install",
+  "startedAt": "2026-12-23T07:42:23.301Z",
+  "os": "Microsoft Windows 11 家庭中文版 10.0.26200",
+  "arch": "x64",
+  "installDir": "C:\\Users\\Administrator\\AppData\\Local\\study-track",
+  "note": "在真实 Windows 11 x64 设备上以隔离 userData 执行真实 Squirrel Setup 安装、粘贴成绩提交、重启持久化与卸载数据保留测试；非全新干净 OS 虚拟机。",
+  "runs": [
+    {
+      "label": "install-initial-and-restart",
+      "expectedVersion": "1.0.1",
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
+      "coldStartMs": 817,
+      "appVersionFromElectron": "1.0.1",
+      "security": {
+        "hasStudyApi": true,
+        "nodeRequire": "undefined",
+        "nodeProcess": "undefined"
+      },
+      "seeded": {
+        "batchId": "55392cda-d9ea-43f6-8632-0ec16a83d560",
+        "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+        "classId": "d3ce9dee-9714-4e9f-bf21-f2721b741065",
+        "pasteJobId": "02166109-4b5d-4f08-97b9-a07d288b700c"
+      },
+      "facts": {
+        "foundA": 1,
+        "foundB": 1,
+        "mathA": [
+          {
+            "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+            "pointsU": 960000,
+            "valueStatus": "VALID"
+          }
+        ],
+        "mathB": [
+          {
+            "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+            "pointsU": 0,
+            "valueStatus": "VALID"
+          }
+        ]
+      },
+      "uiRendered": true,
+      "screenshot": "docs/execution/evidence/installer/installed-install-initial-and-restart.png",
+      "screenshotBytes": 448844
+    },
+    {
+      "label": "restart-persistence",
+      "expectedVersion": "1.0.1",
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
+      "coldStartMs": 630,
+      "appVersionFromElectron": "1.0.1",
+      "security": {
+        "hasStudyApi": true,
+        "nodeRequire": "undefined",
+        "nodeProcess": "undefined"
+      },
+      "facts": {
+        "foundA": 1,
+        "foundB": 1,
+        "mathA": [
+          {
+            "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+            "pointsU": 960000,
+            "valueStatus": "VALID"
+          }
+        ],
+        "mathB": [
+          {
+            "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+            "pointsU": 0,
+            "valueStatus": "VALID"
+          }
+        ]
+      },
+      "uiRendered": true,
+      "screenshot": "docs/execution/evidence/installer/installed-restart-persistence.png",
+      "screenshotBytes": 448844
+    }
+  ],
+  "artifacts": [
+    {
+      "version": "1.0.1",
+      "path": "out/make/squirrel.windows/x64/StudyTrack-1.0.1-Setup.exe",
+      "sha256": "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+      "sizeBytes": 166571520
+    }
+  ],
+  "success": true,
+  "testedFinalVersion": "1.0.1",
+  "stubDoubleClick": {
+    "stubExe": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\study-track.exe",
+    "doubleClickVisibleWindow": true,
+    "launchMs": 3924
+  },
+  "backupRestore": {
+    "passed": true,
+    "backupFileBytes": 27000,
+    "backupFileSha256": "45504bd8510541dfcfdb9db27c1e25338cf9071a557dfe5f545f0b7e7776e0bc",
+    "previousWorkspaceId": "45344d85-1b59-4286-ae27-7686d2360f4f",
+    "restoredWorkspaceId": "f37b7f61-12d4-495b-9769-5f482d41854d",
+    "switched": true,
+    "originalWorkspacePreservedOnDisk": true,
+    "factsAfterRestore": {
+      "foundA": 1,
+      "foundB": 1,
+      "mathA": [
+        {
+          "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+          "pointsU": 960000,
+          "valueStatus": "VALID"
+        }
+      ],
+      "mathB": [
+        {
+          "examId": "2e86f677-70eb-43cd-aaf2-ef1ccff8c14a",
+          "pointsU": 0,
+          "valueStatus": "VALID"
+        }
+      ]
+    }
+  },
+  "uninstall": {
+    "exitCode": 0,
+    "rootStubStillPresent": false,
+    "updateExeStillPresent": true,
+    "userDataDirectoryPreserved": true,
+    "databaseFilePreserved": true,
+    "preservedFacts": {
+      "students": 2,
+      "valid96": 1,
+      "validZero": 1
+    },
+    "preservedFactsBeforeCleanup": {
+      "students": 2,
+      "valid96": 1,
+      "validZero": 1
+    }
+  },
+  "userDataDirRemovedAfterTestByScript": true,
+  "finishedAt": "2026-12-23T07:42:57.193Z"
+}

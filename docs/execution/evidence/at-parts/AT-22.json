@@ -1,0 +1,37 @@
+{
+  "id": "AT-22",
+  "status": "PASS",
+  "input": "独立临时工作区完整异常恢复链：1) 未提交作业取消与强杀worker后recoverInterruptedImports恢复；2) corrupt.xlsx与edge-and-malicious.xlsx；3) previewImportUndo/commitImportUndo干净撤回与后续依赖拒绝",
+  "observed": "独立临时工作区全链通过：1) cancelImportJob 将未提交作业置 CANCELLED 且DB零变化；未提交作业在磁盘为非终态（NEEDS_RESOLUTION）时直接 terminate 强杀 worker 线程并重启同一 dbPath，启动维护 recoverInterruptedImports 自动将其标为 phase=FAILED/terminal=true/recovered=true（消息含中断回滚说明），重启后 preview 被拒绝，已提交旧 score_fact（570行逐行相等）、data_revision、change_set/import_batch 计数完全未变，foreign_key_check=[]；2) corrupt.xlsx 单独导入 phase=FAILED 有明确错误反馈且 score_fact=0；edge-and-malicious.xlsx 仅导入3个真实数据行（重复表头/尾注未入 student），公式注入文本按纯字符串存储未执行，公式无缓存格标 PENDING 且 points_u=NULL（非0），前导零学号 '00123' 保留，'00124' 数学 ABSENT=NULL 与真0分开，E1 旧成绩零污染；3) 干净批次撤回 canUndo=true 后 active score_fact 由2→0、batch=REVERTED、生成 UNDO change_set、原 change_item 与 source_ref 保留且 dataRevision 增长；被后续批次修订过的旧批次 previewUndo canUndo=false 且 dependencies>0、盲调 commitUndo 抛错且数据/revision/批次态不变；拿到合法 undoToken 后又发生新修订时事务内重检拒绝撤回（抛错且保留最新值90分与75分）。",
+  "details": {
+    "cancelPhase": "CANCELLED",
+    "interruptedJobBeforeKill": "NEEDS_RESOLUTION",
+    "interruptedJobRecoveredPhase": "FAILED",
+    "recoveredFlagOnDisk": true,
+    "e1CommittedFactsPreserved": 570,
+    "foreignKeyViolations": 0,
+    "corruptPhase": "FAILED",
+    "corruptMessageSample": "xlsx 压缩包结构不完整或已损坏",
+    "edgePartsCount": 3,
+    "noCacheStatus": "PENDING",
+    "leadingZeroId": "00123",
+    "cleanUndo": {
+      "activeBeforeUndo": 2,
+      "activeAfterUndo": 0,
+      "batchState": "REVERTED"
+    },
+    "dependentUndoBlocked": {
+      "canUndo": false,
+      "dependenciesCount": 2,
+      "commitThrew": true,
+      "keptPointsU": 900000
+    },
+    "toctouUndoBlocked": {
+      "commitThrew": true,
+      "keptPointsU": 750000
+    }
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-22.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:16.870Z"
+}

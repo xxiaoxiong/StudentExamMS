@@ -1,0 +1,63 @@
+{
+  "id": "AT-13",
+  "status": "PASS",
+  "input": "在dashboard/student-detail/exam-detail/compare/question-analysis/data/settings页面上下文分别查询，检查AI入口上下文快照、范围标识、dataRevision与越权拒绝（UI入口与跨页保持见打包E2E Test1/4）",
+  "observed": "7类页面上下文AI真实工具查询均返回对应页面对象与数据版本标识；伪造其他工作区上下文被NOT_AUTHORIZED拒绝；打包UI 11个页面AI入口可见、收起/重开保留路由与筛选由E2E Test1/Test4实测覆盖",
+  "evidence": "docs/execution/evidence/at-parts/AT-13.json",
+  "details": {
+    "pageResults": [
+      {
+        "pageId": "dashboard",
+        "status": "COMPLETE",
+        "answerBlockCount": 2,
+        "evidenceCount": 2,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "student-detail",
+        "status": "COMPLETE",
+        "answerBlockCount": 2,
+        "evidenceCount": 1,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "exam-detail",
+        "status": "COMPLETE",
+        "answerBlockCount": 2,
+        "evidenceCount": 2,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "compare",
+        "status": "PARTIAL",
+        "answerBlockCount": 2,
+        "evidenceCount": 2,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "question-analysis",
+        "status": "PARTIAL",
+        "answerBlockCount": 2,
+        "evidenceCount": 0,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "data",
+        "status": "COMPLETE",
+        "answerBlockCount": 2,
+        "evidenceCount": 2,
+        "dataRevision": 8
+      },
+      {
+        "pageId": "settings",
+        "status": "PARTIAL",
+        "answerBlockCount": 2,
+        "evidenceCount": 2,
+        "dataRevision": 8
+      }
+    ],
+    "externalRequestsFromLocalDeterministic": 0
+  },
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T08:00:09.165Z"
+}

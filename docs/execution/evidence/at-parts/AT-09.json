@@ -1,0 +1,34 @@
+{
+  "id": "AT-09",
+  "status": "PASS",
+  "input": "pasteImport 构造两次考试同口径校排80→50与区排名次，analysis.compareExams(rankScope:SCHOOL / 混范围 / 缺省rankScope)",
+  "observed": "同口径 SCHOOL 校排 80→50：compareExams 返回 baseValue=80、currentValue=50、delta=+30（基线名次−本次名次）、direction='IMPROVE'，与SQL rank_fact一致。反例全部拒绝混口径结论：1) 多范围未指定 rankScope 时 compareExams 返回 comparability='NOT_COMPARABLE'、delta=null、direction='UNKNOWN'；2) 基线有校排而当前仅有区排时请求 SCHOOL 返回 NOT_COMPARABLE、delta=null、currentValue=null（不以区排5顶替校排，reasons注明SCHOOL）；3) getStudentTrend 未指定 rankScope 时 ambiguity=true、series=[]。",
+  "details": {
+    "sqlSchoolRanks": [
+      80,
+      50
+    ],
+    "schoolCell": {
+      "baseValue": 80,
+      "currentValue": 50,
+      "delta": 30,
+      "direction": "IMPROVE"
+    },
+    "unspecifiedScope": {
+      "comparability": "NOT_COMPARABLE",
+      "delta": null
+    },
+    "missingSchoolOnlyDistrict": {
+      "comparability": "NOT_COMPARABLE",
+      "delta": null,
+      "reasons": [
+        "参考人数未知，名次不可换算百分位",
+        "该指标在 SCHOOL 范围无有效排名（绝不以其他范围名次代替）",
+        "名次缺失或不适用"
+      ]
+    }
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-09.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:07.392Z"
+}

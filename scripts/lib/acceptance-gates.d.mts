@@ -1,0 +1,10 @@
+export declare function computeSourceFingerprint(root?: string): string;
+export declare function sha256File(filePath?: string | null): string | null;
+export declare function computeInstallerChecks(input: Record<string, any>): Record<string, any>;
+export declare function buildAt01Card(input: Record<string, any>): Record<string, any>;
+export declare function verifyCrossEvidence(input: Record<string, any>): { ok: boolean; problems: string[] };
+export declare function buildS7ExtraItems(input: Record<string, any>): Array<Record<string, any>>;
+export declare function computeReleaseManifest(input: Record<string, any>): Record<string, any>;
+export declare function computeStageGates(input: Record<string, any>): Array<Record<string, any>>;
+export declare function isApprovedAiReportFresh(report: unknown, hashes: { sourceFingerprint: string | null; appAsarSha256: string | null; setupSha256?: string | null }): boolean;
+export declare function isApprovedAiAtPassed(report: unknown, atId: string, hashes: { sourceFingerprint: string | null; appAsarSha256: string | null; setupSha256?: string | null }): boolean;

@@ -1,0 +1,27 @@
+{
+  "id": "AT-11",
+  "status": "PASS",
+  "input": "E1与E2导入 history-analysis（均有逐题结构）→ questions.setQuestionType 确认主题型 + getTypeTrend 对比独立 SQL",
+  "observed": "E1与E2各24个计分LEAF（满分合计1000000U），经 setQuestionType 确认主题型：客观16叶(满分480000U)、主观7叶确认+1叶故意不标(未标满分60000U，标签覆盖缺口如实存在)。单生跨两次考 getTypeTrend 返回2期按日期升序、题型得分率=Σ实得points_u/Σ有效满分max_u 与独立SQL逐项一致（rate/coverage/observedScoreU/observedMaxU/expectedItemCount/validItemCount/expectedMaxU全对）；班级加权模式（Σ学生-题对实得/Σ对应满分）与SQL一致。口径反例：1) E2将1题改ABSENT后 observedMaxU剔除该题满分、rate按剩余有效满分计（未被补0稀释），coverage<1、partial=true、理由含部分覆盖，minCoverage=0.99 时 comparable=false；2) 缺考学生题型 rate=null（非0）、coverage=0、comparable=false；3) PROPOSED(AI)标签不进入已确认题型（expectedItemCount仍=16）；4) setQuestionType 拒绝非计分/汇总节点，注入888000U非LEAF干扰题分也不计入题型得分与题数。",
+  "details": {
+    "objMaxPerStudentU": 480000,
+    "confirmedSubMaxPerStudentU": 460000,
+    "untaggedLeafMaxU": 60000,
+    "untaggedLeafCount": 1,
+    "summarySetTypeRejected": true,
+    "nonLeafDistractorExcluded": true,
+    "partialCase": {
+      "observedScoreU": 260000,
+      "observedMaxU": 450000,
+      "expectedPerStudentMaxU": 480000,
+      "coverage": 0.9375,
+      "rate": 57.77777777777777,
+      "zeroFilledRateIfBug": 54.166666666666664,
+      "comparableAtMinCoverage099": false
+    },
+    "proposedExcludedExpectedCount": 16
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-11.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:11.892Z"
+}

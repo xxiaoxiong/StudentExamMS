@@ -1,0 +1,166 @@
+{
+  "mode": "upgrade",
+  "startedAt": "2026-12-23T07:43:02.173Z",
+  "os": "Microsoft Windows 11 家庭中文版 10.0.26200",
+  "arch": "x64",
+  "installDir": "C:\\Users\\Administrator\\AppData\\Local\\study-track",
+  "note": "在真实 Windows 11 x64 设备上以隔离 userData 执行真实 Squirrel Setup 安装、粘贴成绩提交、重启持久化与卸载数据保留测试；非全新干净 OS 虚拟机。",
+  "runs": [
+    {
+      "label": "install-initial-and-restart",
+      "expectedVersion": "1.0.0",
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.0\\study-track.exe",
+      "coldStartMs": 739,
+      "appVersionFromElectron": "1.0.0",
+      "security": {
+        "hasStudyApi": true,
+        "nodeRequire": "undefined",
+        "nodeProcess": "undefined"
+      },
+      "seeded": {
+        "batchId": "ddb22797-e8fe-4060-914e-5f8130a6f2a6",
+        "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+        "classId": "796f5195-253f-4149-80f2-43464c80f13a",
+        "pasteJobId": "b07af2af-ff8a-4684-95ca-76753380f020"
+      },
+      "facts": {
+        "foundA": 1,
+        "foundB": 1,
+        "mathA": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 960000,
+            "valueStatus": "VALID"
+          }
+        ],
+        "mathB": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 0,
+            "valueStatus": "VALID"
+          }
+        ]
+      },
+      "uiRendered": true,
+      "screenshot": "docs/execution/evidence/installer/installed-install-initial-and-restart.png",
+      "screenshotBytes": 427338
+    },
+    {
+      "label": "restart-persistence",
+      "expectedVersion": "1.0.0",
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.0\\study-track.exe",
+      "coldStartMs": 593,
+      "appVersionFromElectron": "1.0.0",
+      "security": {
+        "hasStudyApi": true,
+        "nodeRequire": "undefined",
+        "nodeProcess": "undefined"
+      },
+      "facts": {
+        "foundA": 1,
+        "foundB": 1,
+        "mathA": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 960000,
+            "valueStatus": "VALID"
+          }
+        ],
+        "mathB": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 0,
+            "valueStatus": "VALID"
+          }
+        ]
+      },
+      "uiRendered": true,
+      "screenshot": "docs/execution/evidence/installer/installed-restart-persistence.png",
+      "screenshotBytes": 427338
+    },
+    {
+      "label": "after-upgrade-1.0.1",
+      "expectedVersion": "1.0.1",
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
+      "coldStartMs": 738,
+      "appVersionFromElectron": "1.0.1",
+      "security": {
+        "hasStudyApi": true,
+        "nodeRequire": "undefined",
+        "nodeProcess": "undefined"
+      },
+      "facts": {
+        "foundA": 1,
+        "foundB": 1,
+        "mathA": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 960000,
+            "valueStatus": "VALID"
+          }
+        ],
+        "mathB": [
+          {
+            "examId": "447fbe19-07ac-4353-b5fd-741a6571b884",
+            "pointsU": 0,
+            "valueStatus": "VALID"
+          }
+        ]
+      },
+      "uiRendered": true,
+      "screenshot": "docs/execution/evidence/installer/installed-after-upgrade-1.0.1.png",
+      "screenshotBytes": 448844
+    }
+  ],
+  "artifacts": [
+    {
+      "version": "1.0.0",
+      "path": "out/tmp/installers/StudyTrack-1.0.0-Setup.exe",
+      "sha256": "f146ba435f0f70077319504f6599601f9ac1fd10a57090d2a6e624e1dd93c743",
+      "sizeBytes": 166564864
+    },
+    {
+      "version": "1.0.1",
+      "path": "out/make/squirrel.windows/x64/StudyTrack-1.0.1-Setup.exe",
+      "sha256": "c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e",
+      "sizeBytes": 166571520
+    }
+  ],
+  "success": true,
+  "fromVersion": "1.0.0",
+  "toVersion": "1.0.1",
+  "testedFinalVersion": "1.0.1",
+  "upgrade": {
+    "fromVersion": "1.0.0",
+    "toVersion": "1.0.1",
+    "versionDirs": [
+      "app-1.0.1"
+    ],
+    "setupExitCode": 0,
+    "dataPreserved": true
+  },
+  "stubDoubleClick": {
+    "stubExe": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\study-track.exe",
+    "doubleClickVisibleWindow": true,
+    "launchMs": 4012
+  },
+  "uninstall": {
+    "exitCode": 0,
+    "rootStubStillPresent": false,
+    "updateExeStillPresent": true,
+    "userDataDirectoryPreserved": true,
+    "databaseFilePreserved": true,
+    "preservedFacts": {
+      "students": 2,
+      "valid96": 1,
+      "validZero": 1
+    },
+    "preservedFactsBeforeCleanup": {
+      "students": 2,
+      "valid96": 1,
+      "validZero": 1
+    }
+  },
+  "userDataDirRemovedAfterTestByScript": true,
+  "finishedAt": "2026-12-23T07:43:45.804Z"
+}

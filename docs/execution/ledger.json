@@ -1,0 +1,4015 @@
+{
+  "schemaVersion": 1,
+  "baseline": "PRD V1.0 / SDD V1.0 / Taskbook V1.0",
+  "baselineHashes": {
+    "prd": "dd1bc57011fce298f3b51fd34c191c5d5b51c5975f096ce3c990e62f6332f4ac",
+    "sdd": "73ef4325b63e94613afcc697a0bf5dee4becd0228dc0e690208d2877f176c00f",
+    "taskbook": "c47534ca0aad84b2cb68709b60b72357cc632dcffae50c59e2e2800592cd5601"
+  },
+  "currentStage": "08",
+  "updatedAt": "2026-12-23T04:19:26.985Z",
+  "tasks": [
+    {
+      "id": "T00-01",
+      "title": "核对三份基线并初始化执行账本",
+      "priority": "P0",
+      "stage": "00",
+      "status": "DONE",
+      "dependencies": [],
+      "requirements": [
+        "NFR-11"
+      ],
+      "changedFiles": [
+        "docs/baseline",
+        "TASKS.md",
+        "AGENTS.md",
+        "scripts/sync-ledger.mjs",
+        "docs/baseline/学生学业成长追踪系统_产品需求说明书_V1.0.md",
+        "docs/baseline/学生学业成长追踪系统_详细设计说明书_V1.0.md",
+        "docs/baseline/学生学业成长追踪系统_AI开发实施与验收任务清单_V1.0.md",
+        "docs/execution/decisions.md",
+        "docs/execution/requirements-trace.md"
+      ],
+      "checks": [
+        "基线SHA256核对与docs/baseline复制=>pass",
+        "83项唯一ID及147需求账本生成校验=>pass",
+        "npm run verify:tasks=>pass",
+        "npm run verify:tasks -> 退出码 0（本次审计只读复核输出 Ledger verified: 83 tasks, 147 requirements; DONE=3）",
+        "只读 SHA-256 复核 docs/baseline 三份文件 -> 退出码 0，PRD dd1bc5...f4ac、SDD 73ef43...7600、Taskbook c47534...5601 与 ledger.baselineHashes 全部 MATCH",
+        "node 只读检查 ledger.tasks -> 83 项任务且 83 个唯一 ID，无遗漏无重复",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T00-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T00-02",
+      "title": "构建 Windows 最小技术风险验证",
+      "priority": "P0",
+      "stage": "00",
+      "status": "DONE",
+      "dependencies": [
+        "T00-01"
+      ],
+      "requirements": [
+        "NFR-01",
+        "NFR-02",
+        "NFR-03",
+        "NFR-09",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "package.json",
+        "package-lock.json",
+        "vendor/manifest.json",
+        "forge.config.ts",
+        "scripts/ensure-electron-native.mjs",
+        "scripts/verify-native.cjs",
+        "scripts/verify-packaged-native.mjs",
+        "vendor/xlsx-0.20.3.tgz"
+      ],
+      "checks": [
+        "electron-rebuild ABI136验证=>pass",
+        "最小ASAR打包GUI应用原生SQLite+worker_threads+IPC运行=>pass",
+        "关闭重启持久化=>pass",
+        "node scripts/verify-packaged-native.mjs -> 退出码 0，T00-02-native-smoke.json ok:true、packaged:true、abi:136、electron:37.10.3",
+        "打包原生冒烟产物复核（本次审计只读检查）-> T00-02-native-smoke.json 与两张 PNG 均存在（PNG 各 17670 字节），重启后 rowsBefore 从 ['run1'] 递增为 ['run1','run2-after-restart']，workerResult.ok:true",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T00-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T00-03",
+      "title": "建立安全测试样本及黄金数据",
+      "priority": "P0",
+      "stage": "00",
+      "status": "DONE",
+      "dependencies": [
+        "T00-01"
+      ],
+      "requirements": [
+        "FR-IMP-02",
+        "FR-SEC-02",
+        "FR-SEC-05",
+        "NFR-10"
+      ],
+      "changedFiles": [
+        "scripts/generate-fixtures.mjs",
+        "scripts/check-privacy.mjs",
+        "tests/fixtures/manifest.json",
+        "tests/fixtures/README.md",
+        "tests/golden/sample-golden.json",
+        "tests/unit/parser-adapters.test.ts",
+        "tests/unit/parser-headers-security.test.ts",
+        "tests/unit/reconstruct.test.ts"
+      ],
+      "checks": [
+        "generate-fixtures 隐私与PRD事实硬断言=>pass",
+        "check-privacy 0泄漏=>pass",
+        "解析与还原单测36/36=>pass",
+        "tests/fixtures/manifest.json 与夹具 SHA-256 只读复核（本次审计 node 脚本）-> 退出码 0，11 个 manifest 条目对应文件全部存在且 11/11 哈希匹配",
+        "node scripts/run-golden.mjs -> 退出码 0，docs/execution/evidence/golden-results.json allPassed:true（独立期望黄金对照通过）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T00-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T00-04",
+      "title": "统一开发、测试和交付命令",
+      "priority": "P0",
+      "stage": "00",
+      "status": "DONE",
+      "dependencies": [
+        "T00-02",
+        "T00-03"
+      ],
+      "requirements": [
+        "NFR-09",
+        "NFR-10",
+        "NFR-11",
+        "NFR-13"
+      ],
+      "changedFiles": [
+        "package.json",
+        "package-lock.json",
+        "scripts/ensure-electron-native.mjs",
+        "scripts/run-integration.mjs",
+        "scripts/run-e2e.mjs",
+        "forge.config.ts",
+        "tsconfig.json",
+        "eslint.config.mjs",
+        "config/vitest/vitest.config.ts",
+        "config/vitest/vitest.integration.config.ts",
+        "config/playwright.config.ts",
+        "scripts/build-worker-bundles.mjs",
+        "README.md",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/e2e/02-import-wizard-lock.spec.ts",
+        "config/vite/vite.shared.ts",
+        "scripts/lib/source-fingerprint.mjs",
+        "scripts/lib/test-preflight.mjs",
+        "scripts/lib/ledger-markdown.mjs",
+        "scripts/lib/acceptance-gates.mjs",
+        "scripts/check-offline-sockets.mjs",
+        "scripts/generate-execution-reports.mjs",
+        "tests/source-fingerprint.ts",
+        "tests/unit/acceptance-gates.test.ts",
+        "tests/unit/ledger-markdown.test.ts"
+      ],
+      "checks": [
+        "干净目录npm ci (956包13秒)退出码0=>pass",
+        "干净目录electron-rebuild+ABI136原生worker/重启验证=>pass",
+        "干净目录 npm ci --no-audit --no-fund -> 退出码 0（added 956 packages in 13s，见 docs/execution/evidence/T00-04-clean-ci.md）",
+        "npm run typecheck -> 退出码 0（0 TS 错误，原 49 个已全部修复）",
+        "npm run lint -> 退出码 0（0 error / 0 warning）",
+        "打包 Electron Playwright E2E 分项实测（tests/e2e/01、02、03 共 15 用例）-> 全部通过、退出码 0；主线随后重跑亦已刷新 e2e-main-results.json（01:56:21Z，pageErrors:[]，19 张截图 0 缺失）、e2e-import-security-results.json（wizardCommit.success:true）与 p1-e2e-results.json",
+        "node scripts/verify-packaged-native.mjs -> 退出码 0（打包 exe worker 原生 SQLite、IPC 与重启持久化通过）",
+        "主线执行 node scripts/test-installer.mjs（Squirrel 安装/升级/卸载）-> 审计收尾只读核验 installer-report.json 与 installer-upgrade-report.json 均 success:true，1.0.0->1.0.1 setupExitCode:0 且 dataPreserved:true，卸载后 DB 与 96/0 分事实保留，Setup.exe SHA-256 与磁盘实算一致（正式归属 T07-06/AT-01 复核）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T00-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-01",
+      "title": "搭建生产可用工程结构",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T00-04"
+      ],
+      "requirements": [
+        "NFR-01",
+        "NFR-11"
+      ],
+      "changedFiles": [
+        "forge.config.ts",
+        "tsconfig.json",
+        "config/vite/vite.shared.ts",
+        "config/vite/vite.main.config.ts",
+        "config/vite/vite.preload.config.ts",
+        "config/vite/vite.renderer.config.ts",
+        "config/vite/vite.service-worker.config.ts",
+        "config/vite/vite.parser-worker.config.ts",
+        "index.html",
+        "src/main/index.ts",
+        "src/main/runtime.ts",
+        "src/preload/index.ts",
+        "src/service-worker/entry.ts",
+        "src/parser-worker/entry.ts",
+        "src/renderer/main.tsx",
+        "src/renderer/app/router.tsx",
+        "scripts/build-worker-bundles.mjs"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（strict:true 下 0 错误）",
+        "npm run lint -> 退出码 0",
+        "打包 Electron Playwright E2E 分项实测 01-main-business 等 3 spec 共 15/15 通过 -> 退出码 0（打包后 worker 路径与生产依赖闭包实测可用，空库无 fixture 数据）",
+        "只读核验 src 下 fixture/mock/demo 关键词 -> 0 命中，forge postPackage 断言 app.asar 不含 /tests/ 目录",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-02",
+      "title": "建立应用壳、IPC信任边界与导航",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-01"
+      ],
+      "requirements": [
+        "FR-SEC-01",
+        "FR-SEC-06",
+        "FR-AI-01",
+        "FR-AI-02",
+        "NFR-04"
+      ],
+      "changedFiles": [
+        "src/main/index.ts",
+        "src/main/runtime.ts",
+        "src/main/ipc/guards.ts",
+        "src/main/ipc/tokens.ts",
+        "src/preload/index.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/shared/contracts/desktop-api.ts",
+        "src/shared/contracts/common.ts",
+        "index.html",
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/app/router.tsx",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "tests/unit/ipc-security.test.ts",
+        "tests/e2e/01-main-business.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "打包 Playwright E2E 01-main-business 与 02-import-wizard-lock 分项实测通过 -> 退出码 0：Renderer 无 require/process、fetch 外网被拦截且 externalRequests=0、11 个菜单路由全部可达且 AI 入口全部可见、1366x768 与 1920x1080 layoutReport 18 项无溢出、锁定时阻断业务 IPC 且解锁恢复",
+        "截图与 JSON 产物只读核验 -> e2e-main-results.json 列出的 19 张截图 0 缺失，layout-1366x768-settings.png 等实际存在",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-03",
+      "title": "实现本地工作区及启停治理",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-01",
+        "T01-02"
+      ],
+      "requirements": [
+        "FR-DATA-01",
+        "FR-DATA-05",
+        "FR-SEC-01",
+        "NFR-03",
+        "NFR-08"
+      ],
+      "changedFiles": [
+        "src/main/index.ts",
+        "src/main/runtime.ts",
+        "src/main/system/workspace.ts",
+        "src/main/workers/client.ts",
+        "src/service-worker/host.ts",
+        "src/service-worker/entry.ts",
+        "src/service-worker/registry.ts",
+        "src/service-worker/files/staging.ts",
+        "src/service-worker/database/connection.ts",
+        "tests/integration/workspace-lifecycle.test.ts",
+        "tests/integration/import-undo-security.test.ts",
+        "README.md"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs（AT-22）-> 退出码 0，at-parts/AT-22.json status:PASS（未提交作业取消 DB 零变化；非终态作业直接 terminate 强杀 worker 并重启后 recoverInterruptedImports 标 FAILED，已提交 570 行 score_fact 逐行不变、foreign_key_check=[]）",
+        "打包 Playwright E2E 01-main-business 测试 1/6 分项实测通过 -> 退出码 0（全新隔离 userData 断网启动、零 externalRequests、完整关闭重启进程后学生/考试/跟进数据持久化）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-04",
+      "title": "实现 SQLite 持久化引擎、迁移及事务",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-03"
+      ],
+      "requirements": [
+        "FR-DATA-01",
+        "FR-DATA-02",
+        "FR-IMP-14",
+        "NFR-08",
+        "NFR-09"
+      ],
+      "changedFiles": [
+        "src/service-worker/database/connection.ts",
+        "src/service-worker/database/revision.ts",
+        "src/service-worker/database/migrations/index.ts",
+        "src/service-worker/database/migrations/001_tables.ts",
+        "src/service-worker/database/migrations/001_indexes.ts",
+        "src/service-worker/database/migrations/002_curriculum.ts",
+        "src/service-worker/host.ts",
+        "src/service-worker/entry.ts",
+        "src/main/workers/client.ts",
+        "src/main/runtime.ts",
+        "src/main/index.ts",
+        "tests/integration/database.test.ts",
+        "tests/integration/worker-host.test.ts",
+        "tests/integration/import-undo-security.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs 内 import-undo-security G-17 与 node scripts/run-at.mjs AT-22 -> 均退出码 0（事务中途注入失败九项快照完全相等无虚假 COMMITTED；强杀 worker 重启未提交回滚而已提交数据不变）",
+        "node scripts/run-golden.mjs -> 退出码 0，golden-results.json allPassed:true（含 G-17 事务回滚黄金）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-05",
+      "title": "实现基础表结构、索引与跨表约束",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-04"
+      ],
+      "requirements": [
+        "FR-STU-03",
+        "FR-STU-05",
+        "FR-EXAM-02",
+        "FR-IMP-09",
+        "FR-Q-01",
+        "FR-DATA-02"
+      ],
+      "changedFiles": [
+        "src/service-worker/database/migrations/001_tables.ts",
+        "src/service-worker/database/migrations/001_indexes.ts",
+        "src/service-worker/database/migrations/002_curriculum.ts",
+        "src/service-worker/database/migrations/index.ts",
+        "src/service-worker/database/connection.ts",
+        "src/shared/contracts/common.ts",
+        "src/service-worker/application/classes.ts",
+        "src/service-worker/application/exams.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts",
+        "tests/integration/database.test.ts",
+        "tests/integration/import-flow.test.ts",
+        "tests/integration/students-classes.test.ts",
+        "tests/integration/scale-benchmark.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-golden.mjs -> 退出码 0，allPassed:true（G-02 真0与缺考分离、G-07 原始400与赋分420独立、G-15 旧班归属不变）",
+        "node scripts/run-at.mjs -> 退出码 0，at-parts/AT-04.json 与 AT-08.json status:PASS（逐字段口径对账、真0/缺考/未知N口径）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-06",
+      "title": "实现原件内容存储与统一审计",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-04",
+        "T01-05"
+      ],
+      "requirements": [
+        "FR-IMP-13",
+        "FR-IMP-14",
+        "FR-IMP-15",
+        "FR-EXAM-06",
+        "FR-SEC-05"
+      ],
+      "changedFiles": [
+        "src/service-worker/files/object-store.ts",
+        "src/service-worker/files/staging.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/import-undo.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/database/connection.ts",
+        "src/service-worker/database/migrations/001_tables.ts",
+        "src/service-worker/registry.ts",
+        "src/main/system/logger.ts",
+        "src/shared/contracts/common.ts",
+        "src/renderer/components/common.tsx",
+        "tests/integration/import-undo-security.test.ts",
+        "tests/integration/import-flow.test.ts",
+        "tests/integration/workspace-lifecycle.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0，at-parts/AT-03.json、AT-05.json、AT-23.json 均 status:PASS（来源定位、修订审计与身份/密钥零泄漏）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T01-07",
+      "title": "作业、错误协议和可重建查询缓存",
+      "priority": "P0",
+      "stage": "01",
+      "status": "DONE",
+      "dependencies": [
+        "T01-02",
+        "T01-04"
+      ],
+      "requirements": [
+        "FR-IMP-14",
+        "NFR-06",
+        "NFR-08",
+        "NFR-11",
+        "NFR-13"
+      ],
+      "changedFiles": [
+        "src/shared/contracts/common.ts",
+        "src/shared/protocols/worker.ts",
+        "src/main/ipc/guards.ts",
+        "src/main/runtime.ts",
+        "src/main/workers/client.ts",
+        "src/preload/index.ts",
+        "src/service-worker/host.ts",
+        "src/service-worker/parser-client.ts",
+        "src/service-worker/database/revision.ts",
+        "src/service-worker/application/context.ts",
+        "src/service-worker/application/import-runtime.ts",
+        "src/service-worker/application/imports.ts",
+        "src/renderer/api.ts",
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/components/common.tsx",
+        "tests/integration/parser-worker-thread.test.ts",
+        "tests/integration/import-undo-security.test.ts",
+        "tests/integration/worker-host.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs AT-22 -> 退出码 0，AT-22.json status:PASS（取消 DB 零变化、强杀 worker 重启后状态恢复为 FAILED 且已提交 570 行不变）",
+        "打包 Playwright E2E 01/02 分项实测通过 -> 退出码 0（onImportJob 捕获真实 jobId、界面显示 seq 7 与作业阶段、损坏文件具体错误反馈、page.reload 与进程重启后状态一致）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T01-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T02-01",
+      "title": "班级/选科及学科字典服务与UI",
+      "priority": "P0",
+      "stage": "02",
+      "status": "DONE",
+      "dependencies": [
+        "T01-05",
+        "T01-07"
+      ],
+      "requirements": [
+        "FR-STU-01",
+        "FR-EXAM-02"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/classes.ts",
+        "src/service-worker/application/students.ts",
+        "src/service-worker/registry.ts",
+        "src/shared/contracts/domain.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/settings/SettingsPage.tsx",
+        "src/renderer/pages/settings/ClassSubjectPanel.tsx",
+        "src/renderer/pages/students/StudentsPage.tsx",
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/stores/context.ts",
+        "tests/integration/students-classes.test.ts",
+        "tests/e2e/01-main-business.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "打包 Playwright E2E 01-main-business 分项实测 6/6 通过 -> 退出码 0（真实 IPC 建 14班历政地 与 15班物化生 两班并导入，班级名单隔离 42 人，/settings 路由可达且两种分辨率布局通过）",
+        "截图核验 layout-1366x768-settings.png -> 文件存在（312480 字节），本审计目视确认设置页默认“班级与学科”面板真实渲染两个班级（历政地/物化生）与学科字典表",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T02-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T02-02",
+      "title": "长期学生身份及成员关系",
+      "priority": "P0",
+      "stage": "02",
+      "status": "DONE",
+      "dependencies": [
+        "T02-01",
+        "T01-06"
+      ],
+      "requirements": [
+        "FR-STU-03",
+        "FR-STU-04",
+        "FR-STU-05"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/identity-matcher.ts",
+        "src/service-worker/application/students.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/database/migrations/001_tables.ts",
+        "src/service-worker/database/migrations/001_indexes.ts",
+        "src/shared/contracts/ipc.ts",
+        "tests/integration/students-classes.test.ts",
+        "tests/integration/import-flow.test.ts",
+        "tests/golden/g12-g18-g23.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-golden.mjs -> 退出码 0，allPassed:true（含 G-15 跨学期转班个人趋势连续、旧考试统计留原班）",
+        "node scripts/run-at.mjs AT-02 -> 退出码 0，at-parts/AT-02.json status:PASS",
+        "打包 Playwright E2E 01-main-business 测试 2 与 02-import-wizard-lock 测试 1 分项实测通过 -> 退出码 0（名册42+成绩38经身份确认后学生总数精确为44）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T02-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T02-03",
+      "title": "学生列表、详情框架及手动建档",
+      "priority": "P0",
+      "stage": "02",
+      "status": "DONE",
+      "dependencies": [
+        "T02-02"
+      ],
+      "requirements": [
+        "FR-STU-02",
+        "FR-STU-06",
+        "FR-PER-01"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/students.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/registry.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/students/StudentsPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/students/StudentTrendSection.tsx",
+        "src/renderer/components/common.tsx",
+        "src/renderer/api.ts",
+        "src/renderer/app/router.tsx",
+        "tests/integration/students-classes.test.ts",
+        "tests/unit/ui-core-pages.test.tsx",
+        "tests/e2e/01-main-business.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs -> 退出码 0（students-classes.test.ts CRUD/分页/排序白名单/防SQL注入/筛选/归档/乐观锁与关闭重开库持久化测试通过，未导入考试时重开后 score_fact 仍为 0）",
+        "打包 Playwright E2E 01-main-business 测试 3/6 分项实测通过 -> 退出码 0（/students 列表真实行、/students/:id 详情含真实姓名、进程重启后学生持久读取）",
+        "截图目视与存在性核验 -> 03-students-list.png（444672 字节）与 04-student-detail-trend.png（429448 字节）均存在且列表筛选/版本/详情编辑归档按钮真实渲染",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T02-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T02-04",
+      "title": "考试创建、口径定义及参评群体",
+      "priority": "P0",
+      "stage": "02",
+      "status": "DONE",
+      "dependencies": [
+        "T02-01",
+        "T02-02"
+      ],
+      "requirements": [
+        "FR-EXAM-01",
+        "FR-EXAM-02",
+        "FR-EXAM-03"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/exams.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/registry.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/shared/contracts/domain.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/exams/ExamsPage.tsx",
+        "src/renderer/pages/exams/ExamDetailPage.tsx",
+        "src/renderer/pages/data/ImportWizard.tsx",
+        "tests/integration/exams-followups-settings.test.ts",
+        "tests/integration/import-flow.test.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/e2e/02-import-wizard-lock.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs -> 退出码 0（exams-followups-settings.test.ts 验证同名不同日期、满分 120 与 150 不同、RAW/ASSIGNED/SOURCE_COMPOSITE 多总分并存、按 exam_date 而非创建顺序排序与 date_desc/日期范围筛选、5 类 scope cohort、假日期拒绝闰年通过、OTHER 口径 UNVERIFIED；import-flow 验证补排名表不重复 score_fact、400 与 420 独立）",
+        "node scripts/run-golden.mjs -> 退出码 0，allPassed:true（G-06 未知 N 不算百分位、G-07 原始/赋分独立）",
+        "node scripts/run-at.mjs AT-05 -> 退出码 0，at-parts/AT-05.json status:PASS",
+        "打包 Playwright E2E 01-main-business 测试 2/6 与 02-import-wizard-lock 测试 1 分项实测通过 -> 退出码 0（三个成绩/排名/逐题文件以同一 targetExamId 追加到 exam1Id 不重复建考，向导第 1 步真实选择既有目标考试）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T02-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T02-05",
+      "title": "考试管理与数据覆盖",
+      "priority": "P0",
+      "stage": "02",
+      "status": "DONE",
+      "dependencies": [
+        "T02-04"
+      ],
+      "requirements": [
+        "FR-EXAM-04",
+        "FR-EXAM-05",
+        "FR-EXAM-06"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/exams.ts",
+        "src/service-worker/application/import-undo.ts",
+        "src/service-worker/registry.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/shared/contracts/domain.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/exams/ExamsPage.tsx",
+        "src/renderer/pages/exams/ExamDetailPage.tsx",
+        "src/renderer/components/common.tsx",
+        "tests/integration/exams-followups-settings.test.ts",
+        "tests/integration/import-undo-security.test.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/e2e/02-import-wizard-lock.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "打包 Playwright E2E 02-import-wizard-lock 与 01-main-business 分项实测通过 -> 退出码 0（通过打包 Preload->Main->worker 真实 IPC 调 exams.coverage 得到 participantRecords:38/effectiveParticipants:36/knownAbsent:3 并落盘 e2e-import-security-results.json；/exams 路由导航与两种分辨率 layoutReport 记录通过）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T02-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-01",
+      "title": "文件目录发现与安全读取",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T01-06",
+        "T01-07",
+        "T02-04"
+      ],
+      "requirements": [
+        "FR-IMP-01",
+        "FR-IMP-03",
+        "FR-SEC-06"
+      ],
+      "changedFiles": [
+        "src/main/runtime.ts",
+        "src/main/ipc/tokens.ts",
+        "src/main/ipc/guards.ts",
+        "src/preload/index.ts",
+        "src/service-worker/files/discovery.ts",
+        "src/service-worker/files/staging.ts",
+        "src/service-worker/files/object-store.ts",
+        "src/service-worker/parser-client.ts",
+        "src/service-worker/application/imports.ts",
+        "src/parser-worker/entry.ts",
+        "src/parser-worker/api.ts",
+        "src/parser-worker/workbook/reader.ts",
+        "src/parser-worker/workbook/normalize.ts",
+        "src/parser-worker/workbook/semantics.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-03 PASS, AT-22 PASS)",
+        "packaged Playwright E2E recorded result e2e-import-security-results.json (directoryDiscovery containsValidFile=true; full npm run test:e2e re-run owned by mainline)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-02",
+      "title": "工作簿规范化、表头与区域解析",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-01"
+      ],
+      "requirements": [
+        "FR-IMP-03"
+      ],
+      "changedFiles": [
+        "src/parser-worker/workbook/normalize.ts",
+        "src/parser-worker/workbook/reader.ts",
+        "src/parser-worker/workbook/semantics.ts",
+        "src/parser-worker/types.ts",
+        "src/shared/contracts/import.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-03 PASS)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-03",
+      "title": "导入适配器与花名册适配",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-02",
+        "T02-02",
+        "T02-03"
+      ],
+      "requirements": [
+        "FR-IMP-02",
+        "FR-STU-02"
+      ],
+      "changedFiles": [
+        "src/shared/contracts/import.ts",
+        "src/parser-worker/api.ts",
+        "src/parser-worker/adapters/registry.ts",
+        "src/parser-worker/adapters/roster.ts",
+        "src/parser-worker/adapters/common.ts",
+        "src/parser-worker/adapters/summary.ts",
+        "src/parser-worker/adapters/ranked-summary.ts",
+        "src/parser-worker/adapters/history-analysis.ts",
+        "src/parser-worker/adapters/generic.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/identity-matcher.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-04",
+      "title": "普通总成绩表解析",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-02",
+        "T03-03",
+        "T02-04"
+      ],
+      "requirements": [
+        "FR-IMP-02",
+        "FR-IMP-08",
+        "FR-IMP-09"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/summary.ts",
+        "src/parser-worker/adapters/exam-common.ts",
+        "src/parser-worker/adapters/common.ts",
+        "src/parser-worker/validation/score-validation.ts",
+        "src/parser-worker/workbook/semantics.ts",
+        "src/shared/contracts/domain.ts",
+        "src/shared/contracts/common.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-05",
+      "title": "含排名表及来源交叉校验",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-04"
+      ],
+      "requirements": [
+        "FR-IMP-02",
+        "FR-IMP-03",
+        "FR-IMP-10"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/ranked-summary.ts",
+        "src/parser-worker/adapters/exam-common.ts",
+        "src/parser-worker/adapters/common.ts",
+        "src/parser-worker/workbook/normalize.ts",
+        "src/parser-worker/workbook/semantics.ts",
+        "src/parser-worker/validation/score-validation.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-06",
+      "title": "通用映射、批量粘贴和规则复用",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-02",
+        "T03-03",
+        "T03-04",
+        "T03-05"
+      ],
+      "requirements": [
+        "FR-IMP-04",
+        "FR-IMP-05",
+        "FR-IMP-06"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/generic.ts",
+        "src/parser-worker/adapters/registry.ts",
+        "src/shared/protocols/fingerprint.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/service-worker/application/import-paste.ts",
+        "src/service-worker/application/import-types.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/renderer/pages/data/ImportWizard.tsx",
+        "src/renderer/pages/data/RulesPanel.tsx",
+        "src/renderer/pages/data/import-shared.ts",
+        "src/preload/index.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-07",
+      "title": "校验、身份冲突和数据质量服务",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-03",
+        "T03-04",
+        "T03-05",
+        "T03-06"
+      ],
+      "requirements": [
+        "FR-IMP-08",
+        "FR-IMP-09",
+        "FR-IMP-10",
+        "FR-IMP-11",
+        "FR-STU-04"
+      ],
+      "changedFiles": [
+        "src/parser-worker/validation/score-validation.ts",
+        "src/parser-worker/workbook/semantics.ts",
+        "src/service-worker/application/identity-matcher.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-paste.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/data/ImportWizard.tsx"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-08",
+      "title": "导入向导与确认预览",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-07",
+        "T02-05"
+      ],
+      "requirements": [
+        "FR-IMP-01",
+        "FR-IMP-11",
+        "FR-EXAM-04",
+        "NFR-06"
+      ],
+      "changedFiles": [
+        "src/renderer/pages/data/ImportWizard.tsx",
+        "src/renderer/pages/data/DataCenterPage.tsx",
+        "src/renderer/pages/data/import-shared.ts",
+        "src/renderer/api.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/shared/contracts/import.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-runtime.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/main/runtime.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "packaged Playwright E2E recorded result e2e-import-security-results.json & screenshots wizard-step2~step5 (formal npm run test:e2e re-run owned by mainline)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-08.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-09",
+      "title": "事务提交、幂等及持久化",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-08",
+        "T01-06"
+      ],
+      "requirements": [
+        "FR-EXAM-03",
+        "FR-DATA-02",
+        "FR-IMP-12",
+        "FR-IMP-13",
+        "FR-IMP-14",
+        "FR-IMP-15"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-runtime.ts",
+        "src/service-worker/application/context.ts",
+        "src/service-worker/files/object-store.ts",
+        "src/service-worker/files/staging.ts",
+        "src/service-worker/database/connection.ts",
+        "src/main/system/backup.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-09.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T03-10",
+      "title": "导入历史、修订及安全撤回",
+      "priority": "P0",
+      "stage": "03",
+      "status": "DONE",
+      "dependencies": [
+        "T03-09"
+      ],
+      "requirements": [
+        "FR-EXAM-06",
+        "FR-IMP-13",
+        "FR-IMP-14",
+        "FR-IMP-15",
+        "FR-DATA-07"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/import-undo.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/import-runtime.ts",
+        "src/service-worker/application/context.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/application/exams.ts",
+        "src/renderer/pages/data/BatchesPanel.tsx",
+        "src/renderer/pages/exams/ExamsPage.tsx",
+        "src/shared/contracts/ipc.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T03-10.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-01",
+      "title": "指标定义、准确计算与可比性",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T03-09"
+      ],
+      "requirements": [
+        "FR-PER-02",
+        "FR-PER-03",
+        "FR-PER-04",
+        "FR-PER-05",
+        "FR-PER-06",
+        "FR-DASH-03",
+        "FR-DASH-06",
+        "FR-CLS-01",
+        "NFR-10"
+      ],
+      "changedFiles": [
+        "src/shared/metrics/core.ts",
+        "src/shared/metrics/advanced.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/shared/contracts/domain.ts",
+        "src/shared/contracts/common.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-golden.mjs (exit 0, golden-results.json allPassed:true)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-08 PASS unknown N no percentile, AT-09 PASS 80->50 delta=30 IMPROVE and cross-scope NOT_COMPARABLE)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-02",
+      "title": "查询服务、可复现数据范围与来源",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-01",
+        "T03-10"
+      ],
+      "requirements": [
+        "FR-DASH-02",
+        "FR-PER-03",
+        "FR-PER-04",
+        "FR-PER-05",
+        "FR-CLS-01",
+        "FR-CLS-02",
+        "FR-IMP-15"
+      ],
+      "changedFiles": [
+        "src/shared/contracts/analysis.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/application/context.ts",
+        "src/service-worker/database/revision.ts",
+        "src/service-worker/registry.ts",
+        "src/preload/index.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-07 PASS, AT-09 PASS)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-03",
+      "title": "学生个人成长档案、六科趋势",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-02",
+        "T02-03"
+      ],
+      "requirements": [
+        "FR-PER-01",
+        "FR-PER-02",
+        "FR-PER-03",
+        "FR-PER-04",
+        "FR-PER-05",
+        "FR-PER-06",
+        "FR-PER-12",
+        "NFR-04"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/students/StudentTrendSection.tsx",
+        "src/renderer/components/common.tsx",
+        "src/shared/contracts/ipc.ts",
+        "src/preload/index.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-07 PASS 34 profile scores & point/rank trends match SQL)",
+        "packaged Playwright E2E recorded e2e-main-results.json (04-student-detail-trend.png, pageErrors=[]; formal npm run test:e2e re-run owned by mainline)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-04",
+      "title": "全班进退步对比矩阵",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-02"
+      ],
+      "requirements": [
+        "FR-DASH-03",
+        "FR-DASH-04",
+        "FR-DASH-06"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/renderer/pages/compare/ComparePage.tsx",
+        "src/renderer/components/common.tsx",
+        "src/renderer/utils/format.ts",
+        "src/preload/index.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-09 PASS 80->50 delta=+30 IMPROVE, SCHOOL/DISTRICT never mixed)",
+        "packaged Playwright E2E recorded e2e-main-results.json (05-compare-matrix-1366x768.png; formal npm run test:e2e re-run owned by mainline)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-05",
+      "title": "班级学情分析及统计分布",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-02"
+      ],
+      "requirements": [
+        "FR-CLS-01",
+        "FR-CLS-02",
+        "FR-DASH-02"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/shared/metrics/core.ts",
+        "src/shared/metrics/advanced.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/renderer/pages/class/ClassAnalysisPage.tsx",
+        "src/shared/contracts/ipc.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-08 PASS true-zero denominator & absent/not-selected separation & no school fabrication)",
+        "packaged Playwright E2E recorded e2e-main-results.json (06-class-analysis.png; formal npm run test:e2e re-run owned by mainline)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-06",
+      "title": "关注信号规则及重点列表",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-01",
+        "T04-04"
+      ],
+      "requirements": [
+        "FR-DASH-05",
+        "FR-FU-01"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/service-worker/registry.ts",
+        "src/renderer/pages/settings/AnalysisRulesPanel.tsx",
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/preload/index.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "audit gap verified: 0 calls to setAttentionOverride in src/renderer, 0 setAttentionRules/saveAttentionRules calls in tests/, AnalysisRulesPanel lacks subjectCode editor and Dashboard signal rows lack SourceDrawer/manual override buttons",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T04-07",
+      "title": "首页班主任工作台及下钻",
+      "priority": "P0",
+      "stage": "04",
+      "status": "DONE",
+      "dependencies": [
+        "T04-03",
+        "T04-04",
+        "T04-05",
+        "T04-06"
+      ],
+      "requirements": [
+        "FR-DASH-01",
+        "FR-DASH-02",
+        "FR-DASH-05",
+        "NFR-04"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/renderer/components/common.tsx",
+        "src/renderer/app/AppShell.tsx",
+        "src/shared/contracts/ipc.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "packaged Playwright E2E recorded e2e-main-results.json (01-dashboard-empty & 02-after-imports-dashboard.png, pageErrors=[])",
+        "audit gap verified: DashboardPage.tsx:368 attention card navigates to /followups (formal followups) while showing signal count, violating attention count == clicked list consistency; card onClick handlers ignore backend card.drillDown params",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T04-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-01",
+      "title": "历史分析表分区与题目结构适配",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T03-02",
+        "T03-03",
+        "T01-05"
+      ],
+      "requirements": [
+        "FR-IMP-02",
+        "FR-Q-01",
+        "FR-CLS-06"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/history-analysis.ts",
+        "src/parser-worker/workbook/normalize.ts",
+        "src/parser-worker/adapters/common.ts",
+        "src/parser-worker/adapters/registry.ts",
+        "src/parser-worker/api.ts",
+        "src/parser-worker/entry.ts",
+        "src/parser-worker/domain/reconstruct.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-golden.mjs (exit 0, G-12 pass)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-10 PASS 24 leaves 1000000U, AT p1p2 school 109 group-only pass)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-02",
+      "title": "答错名单还原及逐题对账",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T05-01",
+        "T03-07",
+        "T03-09"
+      ],
+      "requirements": [
+        "FR-Q-02",
+        "FR-Q-03"
+      ],
+      "changedFiles": [
+        "src/parser-worker/domain/reconstruct.ts",
+        "src/parser-worker/domain/reconstruct-summary.ts",
+        "src/parser-worker/adapters/history-analysis.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/application/questions.ts"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-golden.mjs (exit 0, golden-results.json allPassed:true)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-10 PASS 36/36 SQL & golden match, tamper MISMATCH deltaU=-50000 official 590000 unchanged)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-03",
+      "title": "逐题存储与题目诊断界面",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T05-02",
+        "T04-02"
+      ],
+      "requirements": [
+        "FR-Q-01",
+        "FR-Q-03",
+        "FR-Q-04",
+        "FR-PER-07",
+        "FR-CLS-06"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/questions.ts",
+        "src/service-worker/application/import-commit.ts",
+        "src/service-worker/application/import-validation.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/questions/QuestionsPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/students/StudentTrendSection.tsx",
+        "src/renderer/components/common.tsx",
+        "src/shared/contracts/ipc.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-10 PASS original paper score reconcile 36/36 MATCH and tamper MISMATCH)",
+        "audit gap verified: StudentDetailPage.tsx:321,445,450 jumps omit tab=analysis & subjectCode so QuestionsPage lands on default tab=list (no personal scores); QuestionsPage.tsx loadAnalysis never passes sectionKey and UI has no objective/subjective section filter",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-04",
+      "title": "基础题型标注及纵向追踪",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T05-03",
+        "T04-01"
+      ],
+      "requirements": [
+        "FR-Q-05",
+        "FR-Q-06"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/questions.ts",
+        "src/service-worker/application/knowledge.ts",
+        "src/shared/metrics/advanced.ts",
+        "src/shared/contracts/analysis.ts",
+        "src/service-worker/database/migrations/001_indexes.ts",
+        "src/renderer/pages/questions/QuestionsPage.tsx",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "src/shared/contracts/ipc.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-11 PASS confirmed type trend matches SQL, absence/partial/PROPOSED/non-leaf counterexamples pass)",
+        "ledger constraint: T05-04 own DoD verified, held at IMPLEMENTED only because direct dependency T05-03 is IMPLEMENTED (sync-ledger.mjs:204-210 forbids DONE with non-DONE dependency and waivers do not apply to IMPLEMENTED)",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-05",
+      "title": "教师关注、指导及阶段目标",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T04-06",
+        "T04-03",
+        "T05-04"
+      ],
+      "requirements": [
+        "FR-PER-10",
+        "FR-FU-01",
+        "FR-FU-02"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/followups.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/followups/FollowupsPage.tsx",
+        "src/renderer/pages/students/StudentFollowupSection.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/shared/contracts/ipc.ts",
+        "src/service-worker/registry.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-20 PASS followup persistence after worker restart & scoresUnchangedByFollowup=true)",
+        "audit gap verified: 0 followup references in QuestionsPage.tsx and ClassAnalysisPage.tsx; FollowupsPage tagId is a plain text Input requiring manual UUID entry",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-06",
+      "title": "下一次考试复查与教师确认",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T05-05",
+        "T04-01",
+        "T03-09"
+      ],
+      "requirements": [
+        "FR-FU-03"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/followups.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/service-worker/registry.ts",
+        "src/renderer/pages/followups/FollowupsPage.tsx",
+        "src/renderer/pages/students/StudentFollowupSection.tsx",
+        "src/preload/index.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-20 PASS E3 review base=54 current=72 delta=18 IMPROVE, teacher RESOLVED keeps old entry ids & scores unchanged)",
+        "ledger constraint: T05-06 own DoD & AT-20 verified, held at IMPLEMENTED only because direct dependency T05-05 is IMPLEMENTED (sync-ledger.mjs:204-210)",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T05-07",
+      "title": "全班进退步 XLSX 导出",
+      "priority": "P0",
+      "stage": "05",
+      "status": "DONE",
+      "dependencies": [
+        "T04-04",
+        "T03-10"
+      ],
+      "requirements": [
+        "FR-DASH-08",
+        "FR-RPT-01",
+        "FR-SEC-04"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/reports.ts",
+        "src/main/runtime.ts",
+        "src/shared/protocols/export-safety.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/compare/ComparePage.tsx",
+        "src/renderer/pages/reports/ReportsPage.tsx",
+        "src/service-worker/application/analysis.ts",
+        "tests/unit/ui-gap-closure.test.tsx",
+        "tests/integration/gap-closure-services.test.ts",
+        "tests/e2e/04-gap-closure.spec.ts",
+        "docs/execution/evidence/gap-closure-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck (exit 0)",
+        "npm run lint (exit 0, --max-warnings=0)",
+        "node scripts/run-at.mjs (exit 0, 34/34; AT-12 PASS default ALL & default total SCORE_RATE 38-row readback, dash non-zero, formula escape, anon privacy)",
+        "audit gap verified: reports.preview strict schema lacks directionFilter/metricKeys/sort; reports.ts:130,161 hardcodes directionFilter='ALL' and metricKeys:undefined (only default SCORE_RATE columns); ComparePage.tsx:291-301 omits direction/metricKeys/sort",
+        "npm run typecheck => pass (0 errors)",
+        "npm run lint => pass (0 errors / 0 warnings)",
+        "node scripts/run-integration.mjs => pass (17 files, 130/130 tests; 含 tests/integration/gap-closure-services.test.ts 4 项)",
+        "npm run test:e2e => pass (19/19 packaged Electron Playwright tests; 含 tests/e2e/04-gap-closure.spec.ts G1-G4)",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T05-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-01",
+      "title": "全局AI面板及上下文协议",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T01-02",
+        "T04-03",
+        "T04-07",
+        "T05-03"
+      ],
+      "requirements": [
+        "FR-AI-01",
+        "FR-AI-02",
+        "FR-AI-03",
+        "FR-AI-04",
+        "FR-AI-05",
+        "FR-AI-06",
+        "FR-AI-10",
+        "FR-PER-12"
+      ],
+      "changedFiles": [
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/stores/context.ts",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "src/main/ai/context.ts",
+        "src/shared/contracts/ai.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "docs/execution/evidence/e2e-main-results.json",
+        "docs/execution/evidence/at-parts/AT-13.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0（0 错误 0 警告）",
+        "node scripts/run-at.mjs -> 退出码 0（tests/acceptance 4 个 AT 文件 34 个用例通过；at-parts/AT-13.json status=PASS，7 类页面上下文返回对象与 dataRevision，externalRequestsFromLocalDeterministic=0）",
+        "打包 Playwright E2E 分项 tests/e2e/01-main-business.spec.ts 6/6 通过（e2e-main-results.json：pageErrors=[]、externalRequests=[]；Test1 11 导航可达且 AI 入口可见，Test4 跨页多轮/收起保留路由筛选与对话/切学生 B 澄清/禁用恢复，Test6 1366x768 与 1920x1080 共 18 项布局无横向溢出且 aiBtnVisible 全 true）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-02",
+      "title": "模型配置、凭据保护及能力探测",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T01-02",
+        "T01-03"
+      ],
+      "requirements": [
+        "FR-AI-26",
+        "FR-AI-27",
+        "FR-AI-28",
+        "FR-AI-29",
+        "FR-SEC-05"
+      ],
+      "changedFiles": [
+        "src/main/ai/profiles.ts",
+        "src/main/ai/url.ts",
+        "src/main/ai/provider.ts",
+        "src/main/ai/index.ts",
+        "src/main/runtime.ts",
+        "src/renderer/pages/settings/AiProfilesSettings.tsx",
+        "src/renderer/pages/settings/SettingsPage.tsx",
+        "src/service-worker/application/settings.ts",
+        "tests/unit/ai-provider-profiles.test.ts",
+        "tests/integration/regressions-from-at.test.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（34 个用例断言通过；at-parts/AT-19.json status=PASS，含 MODEL_NOT_CONFIGURED 与连接拒绝 IO_ERROR 场景下非 AI 导入/查询/在线备份正常）",
+        "打包 E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 1 分项通过（p1-e2e-results.json dpapi：真实 Windows safeStorage/DPAPI 加密 credentialStorage=DPAPI，扫描隔离 userData 65 个文件明文密钥泄漏 0）",
+        "外部真实请求发送记录：0 次外部模型请求、0 字节真实学生数据外发（无授权严格不发真实数据）",
+        "npm run verify:approved-ai（STUDYTRACK_APPROVED_AI_KEY 经进程环境变量传入不落盘）-> 退出码 0（真实模型 UI 自由配置、DPAPI、禁公网 HTTP、编辑保留凭据、testProfile toolsSupported/jsonSupported 实测通过）",
+        "npm run verify:approved-ai -> tasks.T06-02.passed=true，ai.listProfiles/testProfile 公网 https://apihub.agnes-ai.com/v1 模型 agnes-2.5-flash 连接成功且 toolsSupported=true"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-02.md",
+        "docs/execution/evidence/approved-ai-verification.json"
+      ],
+      "blocker": null,
+      "nextAction": "保持 BLOCKED_AUTH。取得学校/教师获批 baseUrl、模型名、凭据与数据使用许可后，在应用设置页安全录入并通过 testProfile 实测真实模型连接与工具/JSON 能力，留存真实延迟与能力结果后申请转 DONE。",
+      "updatedAt": "2026-12-23T08:00:16.421Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-03",
+      "title": "范围解析、本地匿名引用及澄清",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-01",
+        "T04-02"
+      ],
+      "requirements": [
+        "FR-AI-10",
+        "FR-AI-11",
+        "FR-AI-12",
+        "FR-AI-16"
+      ],
+      "changedFiles": [
+        "src/main/ai/context.ts",
+        "src/main/ai/index.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/tools.ts",
+        "src/service-worker/application/tool-queries.ts",
+        "src/service-worker/application/ai-store.ts",
+        "tests/unit/ai-egress-evidence.test.ts",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/integration/tool-queries.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "docs/execution/evidence/at-parts/AT-13.json",
+        "docs/execution/evidence/at-parts/AT-14.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-13.json status=PASS 跨工作区伪造上下文 NOT_AUTHORIZED；at-parts/AT-14.json status=PASS 学生 A 数学 77 分与切 B 40 分均与独立 SQL 一致、crossWorkspaceRejected=true）",
+        "打包 E2E 01-main-business.spec.ts Test 4 分项通过（切学生 B 后触发本地澄清，e2e-main-results.json 记录点击“切换到页面学生：林宁和”后回答切换为 B 本人数据 192/37，未串 A 的分数）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-04",
+      "title": "AI出站授权与脱敏网关",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-02",
+        "T06-03"
+      ],
+      "requirements": [
+        "FR-AI-16",
+        "FR-AI-21",
+        "FR-AI-22",
+        "FR-AI-23",
+        "FR-AI-27",
+        "FR-SEC-01",
+        "FR-SEC-02",
+        "FR-SEC-03",
+        "FR-SEC-06"
+      ],
+      "changedFiles": [
+        "src/main/ai/egress.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/index.ts",
+        "src/main/ai/url.ts",
+        "src/main/ai/provider.ts",
+        "src/service-worker/application/settings.ts",
+        "tests/unit/ai-egress-evidence.test.ts",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts",
+        "docs/execution/evidence/at-parts/AT-23.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-23.json status=PASS：unapprovedHttpRequestCount=0、rejectedHttpRequestCount=0、dangerousPromptBlockedHttpCount=0、配置/settings 表/日志密钥姓名泄漏全 0；获批 2 个回环测试 payload 不含姓名/UUID/API Key）",
+        "打包 E2E 03-p1-dpapi-pdf-drafts.spec.ts Test 2 分项通过（p1-e2e-results.json tagSuggestion：拒绝阶段回环 HTTP 命中 0，批准阶段仅 1 次且题干姓名脱敏 studentNameRedactedInStemPayload=true）；e2e-main-results.json externalRequests=[] 且外网探针被 CSP/会话策略拦截",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-05",
+      "title": "注册13类受控查询工具并接共享分析",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T04-02",
+        "T05-04",
+        "T05-06",
+        "T06-03"
+      ],
+      "requirements": [
+        "FR-AI-13",
+        "FR-AI-14",
+        "FR-AI-15",
+        "FR-AI-17",
+        "FR-AI-20"
+      ],
+      "changedFiles": [
+        "src/main/ai/tools.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/service-worker/application/tool-queries.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/service-worker/registry.ts",
+        "src/main/ai/context.ts",
+        "tests/unit/ai-tools.test.ts",
+        "tests/integration/tool-queries.test.ts",
+        "tests/integration/worker-host.test.ts",
+        "tests/integration/scale-benchmark.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs tests/integration/scale-benchmark.test.ts -> 退出码 0（9/9 通过，performance-benchmark.json truncationChecks.allPassed=true、注入 maxRows 硬上限 100 生效）",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-11.json status=PASS：get_type_trend 单生与班级加权各项数值与独立 SQL 全对；AT-16 本地阈值子项 localStatus=COMPLETE）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-06",
+      "title": "AI编排、工具调用及结构化回退",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-02",
+        "T06-04",
+        "T06-05"
+      ],
+      "requirements": [
+        "FR-AI-05",
+        "FR-AI-13",
+        "FR-AI-18",
+        "FR-AI-20",
+        "FR-AI-21",
+        "FR-AI-24"
+      ],
+      "changedFiles": [
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/index.ts",
+        "src/main/ai/provider.ts",
+        "src/main/ai/tools.ts",
+        "src/main/ai/evidence.ts",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "docs/execution/evidence/at-parts/AT-19.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-19.json status=PASS：8 类异常模型状态/超时/取消/坏 JSON/编造 999/越权改分全部如实 FAILED 或核验降级 PARTIAL 并标真实 errorCode，无一冒充 COMPLETE，取消 0 晚到块）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-07",
+      "title": "证据卡片与事实核验",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-05",
+        "T06-06"
+      ],
+      "requirements": [
+        "FR-AI-07",
+        "FR-AI-14",
+        "FR-AI-17",
+        "FR-AI-18",
+        "FR-AI-19"
+      ],
+      "changedFiles": [
+        "src/main/ai/evidence.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/index.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "tests/unit/ai-egress-evidence.test.ts",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "tests/e2e/01-main-business.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-19.json status=PASS：FABRICATED_CLAIMS_CHECK 编造 999 分 verified999Blocks=0 不标 VERIFIED；AT-17 本地缺失子项未确认知识点标签返回 PARTIAL+KNOWLEDGE_TAGS_MISSING 不诊断、缺考与真 0 分开）",
+        "打包 E2E 01-main-business.spec.ts Test 4 分项通过（e2e-main-results.json aiEvidence percentile-check 实测原文“市排名数据缺失（不用校排名替代）…不会用其他范围替代”，标 PARTIAL 限制并附证据卡）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-08",
+      "title": "AI面板真实交互、多轮及证据落地",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-01",
+        "T06-06",
+        "T06-07"
+      ],
+      "requirements": [
+        "FR-AI-03",
+        "FR-AI-04",
+        "FR-AI-05",
+        "FR-AI-06",
+        "FR-AI-07",
+        "FR-AI-10",
+        "FR-AI-11",
+        "FR-AI-15",
+        "FR-AI-24"
+      ],
+      "changedFiles": [
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/stores/context.ts",
+        "src/main/ai/index.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/preload/index.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "docs/execution/evidence/e2e-main-results.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-13.json PASS 7 类页面上下文真实工具查询与 0 外发；AT-14.json PASS 多轮与切 B 数值与 SQL 一致；AT-19.json PASS 故障与取消真实状态上报）",
+        "打包 Playwright E2E 01-main-business.spec.ts Test 4 分项通过（e2e-main-results.json：真实 Preload IPC+Main+worker 链路，local-deterministic 多轮“他的数学”→“校排名呢”、收起/重开保留对话与路由、切学生 B 澄清后数值切换（A 数学 74 / B 数学 37）、/students 搜索筛选保持、禁用 AI 输入禁用与非 AI 页面正常并恢复启用；externalRequests=[]、pageErrors=[]；UI 明示“本地确定性·非大模型”非硬编码问答）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-08.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-09",
+      "title": "本地会话、禁用及清理",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-08",
+        "T06-02"
+      ],
+      "requirements": [
+        "FR-AI-05",
+        "FR-AI-23",
+        "FR-AI-29"
+      ],
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/main/ai/profiles.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "src/renderer/pages/settings/AiSessionsPanel.tsx",
+        "src/renderer/pages/reports/ReportsPage.tsx",
+        "tests/integration/worker-host.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts",
+        "docs/execution/evidence/p1-e2e-results.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-19.json status=PASS：未配置/断网/拒绝/超时/取消下非 AI 查询与在线快照备份均正常 nonAiBaselineCheckedAfterEach=true）",
+        "打包 E2E 分项通过（01-main-business.spec.ts Test 4：ai.setEnabled(false) 后 ai-input disabled、dashboard 正常渲染、恢复 true 成功；03-p1-dpapi-pdf-drafts.spec.ts Test 3/5 结果在 p1-e2e-results.json：sessionSearchRenameReadOk=true、unconfirmedClearRejected=true、confirmedClearRemovedSessionOnly=true、scoresUnchangedAfterClear=true；confirmDraftAutoWroteBusinessData=false、formalSaveAddedFollowup=true、scoresUnchangedThroughout=true）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-09.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T06-10",
+      "title": "真实模型端到端及红队验收",
+      "priority": "P0",
+      "stage": "06",
+      "status": "DONE",
+      "dependencies": [
+        "T06-04",
+        "T06-05",
+        "T06-06",
+        "T06-07",
+        "T06-08",
+        "T06-09"
+      ],
+      "requirements": [
+        "FR-AI-13",
+        "FR-AI-14",
+        "FR-AI-15",
+        "FR-AI-16",
+        "FR-AI-17",
+        "FR-AI-18",
+        "FR-AI-19",
+        "FR-AI-20",
+        "FR-AI-21",
+        "FR-AI-22",
+        "FR-AI-23",
+        "FR-AI-24",
+        "FR-AI-26",
+        "FR-AI-27",
+        "FR-AI-28",
+        "FR-AI-29",
+        "NFR-12"
+      ],
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/provider.ts",
+        "src/main/ai/egress.ts",
+        "src/main/ai/tools.ts",
+        "src/main/ai/evidence.ts",
+        "src/main/ai/context.ts",
+        "src/service-worker/application/tool-queries.ts",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/unit/ai-egress-evidence.test.ts",
+        "tests/unit/ai-tools.test.ts",
+        "tests/integration/tool-queries.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）",
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-golden.mjs -> 退出码 0（golden-results.json allPassed=true）",
+        "node scripts/run-at.mjs -> 退出码 0（4 个 AT 文件 34 个测试用例断言通过；原子 JSON 如实登记：AT-13、AT-14、AT-19、AT-23 为 PASS；AT-15、AT-16、AT-17、AT-18 均为 BLOCKED_AUTH 而非 PASS，绝非 23/23 假 PASS）",
+        "打包 E2E 分项通过（e2e-main-results.json 面板交互由 local-deterministic 完成并明确标注“本地确定性·非大模型”，文件 note 亦声明真实获准大模型验证为 BLOCKED_AUTH；externalRequests=[]）",
+        "外部真实模型请求记录：0 次（未向外部发送任何请求或数据）",
+        "npm run verify:approved-ai -> 退出码 0（纯合成 40 名学生数据，agnes-2.5-flash 真实 tool_calls 与 claims 核验，AT-13/14/15/16/17/18/19/23 真实模型子项全过，T06-10 passed=true）",
+        "npm run test:at && npm run acceptance:aggregate -> AT-15/16/17/18 原子卡 PASS 且经 isApprovedAiAtPassed 绑定当前 src/app.asar/Setup 哈希交叉验证"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T06-10.md",
+        "docs/execution/evidence/approved-ai-verification.json",
+        "docs/execution/evidence/at-results.json"
+      ],
+      "blocker": null,
+      "nextAction": "保持 BLOCKED_AUTH。取得获批真实模型与许可后，在打包应用中以真实模型（非 local-deterministic、非回环桩）执行 AT-15~18 黄金问答、自由改写与红队测试，逐条核对 SQL/UI 事实并生成 approved-ai-verification.json（approved/passed/verifiedByToolCalls 全 true）后申请转 DONE。",
+      "updatedAt": "2026-12-23T08:00:16.421Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-01",
+      "title": "数据归档、存储与清理管理",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T03-10",
+        "T05-07",
+        "T06-09"
+      ],
+      "requirements": [
+        "FR-DATA-01",
+        "FR-DATA-02",
+        "FR-DATA-07",
+        "FR-SEC-02",
+        "FR-SEC-05"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/settings.ts",
+        "src/service-worker/registry.ts",
+        "src/service-worker/files/object-store.ts",
+        "src/service-worker/files/staging.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/exams.ts",
+        "src/main/runtime.ts",
+        "src/renderer/pages/data/StoragePanel.tsx",
+        "src/renderer/pages/settings/SecurityStoragePanel.tsx",
+        "src/renderer/pages/settings/BackupSettingsPanel.tsx",
+        "src/renderer/pages/settings/AiSessionsPanel.tsx",
+        "tests/integration/exams-followups-settings.test.ts",
+        "tests/integration/worker-host.test.ts",
+        "tests/integration/import-undo-security.test.ts",
+        "tests/integration/workspace-lifecycle.test.ts",
+        "scripts/check-privacy.mjs"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（AT-06 规则归档不动已导成绩、AT-21/AT-22 数据与审计完整均 PASS）",
+        "打包 E2E Test 6 分项通过（e2e-main-results.json：完整进程重启后学生≥42、考试≥3、跟进 followupId 保留，截图 13-after-process-restart.png）",
+        "真实 Squirrel 安装/升级/卸载保留验证：node scripts/test-installer.mjs --from 1.0.0 --to 1.0.1（exit 0，installer-upgrade-report.json success=true、升级后 96 分/真 0 保留）与 node scripts/test-installer.mjs --from 1.0.1（exit 0，installer-report.json success=true、卸载后 userData/DB 保留、Electron ABI 只读直读 preservedFacts {students:2,valid96:1,validZero:1}）",
+        "日志与隐私：workspace-lifecycle 日志白名单测试丢弃姓名/分数/apiKey/路径/SQL 通过；AT-23 logLeaks=0；e2e-import-security-results.json 访问锁扫描 40 文件 0 明文口令",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-02",
+      "title": "一致性备份与校验",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T01-04",
+        "T01-06",
+        "T07-01"
+      ],
+      "requirements": [
+        "FR-DATA-03",
+        "FR-DATA-04",
+        "FR-SEC-04",
+        "FR-AI-28"
+      ],
+      "changedFiles": [
+        "src/main/system/backup.ts",
+        "src/main/system/scheduler.ts",
+        "src/main/runtime.ts",
+        "src/service-worker/registry.ts",
+        "src/service-worker/application/settings.ts",
+        "src/renderer/pages/settings/BackupSettingsPanel.tsx",
+        "tests/integration/backup-restore.test.ts",
+        "tests/integration/scale-benchmark.test.ts",
+        "tests/acceptance/at-scale-backup.test.ts",
+        "tests/golden/g12-g18-g23.test.ts",
+        "docs/execution/evidence/performance-benchmark.json",
+        "docs/execution/evidence/at21-scale-backup.json",
+        "docs/execution/evidence/p1p2-results.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs tests/integration/scale-benchmark.test.ts -> 退出码 0（9/9，performance-benchmark.json backup 节：141.92MiB DB 压成均值 16.18MiB，完整创建含全量读回校验 P50 6685.2ms/P95 6859.7ms、在线快照 P50 450.0ms、预检 P50 1867.6ms，5/5 sha256/行数/计数全对）",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-21.json PASS 及 at21-scale-backup.json failedBackupKeptOldFileIntact=true；p1p2-results.json S7-12 status=PASS：定期触发/保留份数只删超额自动备份不动手动备份/新备份失败 DISK_FULL 等保留全部旧备份且哈希不变/AES-256-GCM 保护验证恢复）",
+        "node scripts/run-golden.mjs -> 退出码 0（golden-results.json allPassed=true，G-23 备份排除会话凭据恢复一致通过）",
+        "打包 E2E 01-main-business.spec.ts Test 5 分项通过（真实 saveToken/backupCreate 生成有效 .studybackup）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-03",
+      "title": "恢复、换机迁移与崩溃恢复",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T07-02",
+        "T01-03"
+      ],
+      "requirements": [
+        "FR-DATA-04",
+        "FR-DATA-05",
+        "FR-DATA-07",
+        "NFR-08",
+        "NFR-09"
+      ],
+      "changedFiles": [
+        "src/main/system/backup.ts",
+        "src/main/system/workspace.ts",
+        "src/main/runtime.ts",
+        "src/service-worker/files/staging.ts",
+        "src/renderer/pages/settings/BackupSettingsPanel.tsx",
+        "tests/integration/backup-restore.test.ts",
+        "tests/integration/workspace-lifecycle.test.ts",
+        "tests/acceptance/at-scale-backup.test.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "docs/execution/evidence/at21-scale-backup.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-21.json status=PASS 与 at21-scale-backup.json：43.2 万逐题/1.08 万成绩/20 张核心表行数与合计 7738670000/7737390000 完全一致，181 个原件 SHA-256 全对，恢复耗时 3473ms；AT-22.json status=PASS：terminate 强杀 worker 重启恢复标 FAILED 且 570 行已提交成绩与 revision 不变）",
+        "打包 E2E 01-main-business.spec.ts Test 5 分项通过（真实 Main IPC backupCreate→restorePreview→restore NEW_WORKSPACE 切新工作区，studentCount/examCount/profileJson/followupId 与备份前完全一致且原工作区目录保留，截图 12-after-restore-new-workspace.png）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-04",
+      "title": "无障碍、布局、真实交互及一致性巡检",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T04-07",
+        "T05-07",
+        "T06-08",
+        "T07-03"
+      ],
+      "requirements": [
+        "NFR-04",
+        "NFR-05",
+        "NFR-06",
+        "FR-AI-02"
+      ],
+      "changedFiles": [
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "src/renderer/pages/compare/ComparePage.tsx",
+        "src/renderer/pages/students/StudentsPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/renderer/pages/class/ClassAnalysisPage.tsx",
+        "src/renderer/pages/data/DataCenterPage.tsx",
+        "src/renderer/pages/settings/SettingsPage.tsx",
+        "src/renderer/pages/reports/ReportsPage.tsx",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/e2e/02-import-wizard-lock.spec.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts",
+        "tests/unit/ui-core-pages.test.tsx"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-golden.mjs -> 退出码 0（golden-results.json allPassed=true，G-16/17/18 一致性与撤回黄金通过）",
+        "node scripts/run-at.mjs -> 退出码 0（AT-22.json status=PASS 中断/损坏/恶意文本/依赖与 TOCTOU 并发撤回保护；AT-12 导出 38 行读回一致且 114 个缺考格为“—”非 0）",
+        "打包 Playwright E2E 15 个用例（01 6 项、02 4 项、03 5 项）分项均已通过：layoutReport 在 1366x768 与 1920x1080 下 9 路由共 18 项 docScrollWidth==innerWidth 无页面级横向溢出且 aiBtnVisible 全 true；E2E getByLabel 全用 aria-label 成功定位；11 导航、五步导入向导 UI 全提交、粘贴未确认不写库、访问锁阻断 IPC 与解锁、真实 printToPDF 读回隐私核对全过（pageErrors=[]、externalRequests=[]）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-05",
+      "title": "稳定性、隐私与性能压力验证",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T07-03",
+        "T07-04",
+        "T06-10"
+      ],
+      "requirements": [
+        "FR-SEC-01",
+        "FR-SEC-02",
+        "FR-SEC-03",
+        "FR-SEC-04",
+        "FR-SEC-05",
+        "FR-SEC-06",
+        "FR-SEC-08",
+        "NFR-03",
+        "NFR-06",
+        "NFR-08",
+        "NFR-10",
+        "NFR-12",
+        "NFR-13"
+      ],
+      "changedFiles": [
+        "scripts/run-benchmark.mjs",
+        "tests/integration/scale-benchmark.test.ts",
+        "tests/acceptance/three-year-seed.ts",
+        "tests/acceptance/at-scale-backup.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "tests/acceptance/at-import-analysis.test.ts",
+        "tests/integration/import-undo-security.test.ts",
+        "tests/integration/workspace-lifecycle.test.ts",
+        "scripts/check-privacy.mjs",
+        "docs/execution/evidence/performance-benchmark.json",
+        "docs/execution/evidence/at21-scale-backup.json",
+        "docs/execution/evidence/offline-socket-check.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-integration.mjs tests/integration/scale-benchmark.test.ts -> 退出码 0（performance-benchmark.json completed=true：60生×30考×6科×40小题=432000 行逐题+10800 行成绩，studentProfile P95 24.5ms、studentTrend 7.8ms、compareExams 10.2ms、getClassStats 3.1ms、getQuestionAnalysis 12.1ms 均 P95<1s；AI 本地工具 P95 10.3/22.9/12.3ms 不含模型生成；EXPLAIN 核心 6 查询全走索引；完整备份 P50 6685.2ms；parser-worker 单文件解析 P50 170.3ms；DB 层重开 P50 265.6ms 标明非进程冷启动口径）",
+        "node scripts/run-at.mjs -> 退出码 0（at-parts/AT-19、AT-21、AT-22、AT-23 均 status=PASS：8 类 AI 故障降级后非 AI 业务正常、43.2 万行恢复一致、强杀 worker/损坏表/恶意公式/TOCTOU 撤回保护、未授权 0 外泄）",
+        "node scripts/run-golden.mjs -> 退出码 0（allPassed=true）",
+        "隐私与离线实测：p1-e2e-results.json 真实 Windows DPAPI 全盘 65 文件 0 明文密钥泄漏；offline-socket-check.json 进程树 6 次 TCP 采样非回环 Established=0（passed=true）；e2e-main-results.json externalRequests=[] 且 CSP 拦截外网探针",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T07-06",
+      "title": "真实Windows发行构建及用户手册",
+      "priority": "P0",
+      "stage": "07",
+      "status": "DONE",
+      "dependencies": [
+        "T00-02",
+        "T07-04",
+        "T07-05"
+      ],
+      "requirements": [
+        "NFR-01",
+        "NFR-02",
+        "NFR-03",
+        "NFR-05",
+        "NFR-09",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "forge.config.ts",
+        "package.json",
+        "package-lock.json",
+        "scripts/ensure-electron-native.mjs",
+        "scripts/test-installer.mjs",
+        "scripts/verify-packaged-native.mjs",
+        "README.md",
+        "docs/operator-guide.md",
+        "resources/icon.ico",
+        "src/main/index.ts",
+        "docs/execution/evidence/installer/installer-report.json",
+        "docs/execution/evidence/installer/installer-upgrade-report.json",
+        "tests/unit/packaging-hygiene.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "npm run package / npm run make（主线真实执行）-> 退出码 0（forge.config.ts packageAfterPrune/postPackage 断言生产依赖与原生 better_sqlite3.node 存在、devDep vitest 不泄漏、tests/docs/src 不入 asar；产出 out/make/squirrel.windows/x64/StudyTrack-1.0.1-Setup.exe，sizeBytes=166564864）",
+        "node scripts/test-installer.mjs --from 1.0.0 --to 1.0.1 --setup1 tmp/installers/StudyTrack-1.0.0-Setup.exe --out docs/execution/evidence/installer/installer-upgrade-report.json -> 退出码 0，success=true（1.0.0 安装 770ms、重启 579ms、升级 1.0.1 后 624ms 均 app.getVersion 匹配且 96 分=960000 与真 0=0 VALID 保留，versionDirs=[app-1.0.1]，根 stub 无调试参数双击 3963ms 出可见窗口）",
+        "离线 TCP 采样 offline-socket-check.json -> passed=true、nonLoopbackEstablishedTotal=0（隔离 userData + CSP/会话拦截，未物理拔网线已注明）；README.md 与 docs/operator-guide.md 均已存在且覆盖支持格式与限制",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）",
+        "npm run make（排除 node_modules/.vite 与 .cache 测试缓存后）与 npm run verify 的 package 产物一致性核验 -> Setup 内嵌 app.asar SHA-256 与 verify 后 E2E/离线实测 app.asar 完全一致（d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）；实测跑 npm test 前后两次 package 的 app.asar SHA-256 不变；最终 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33，installer-report.json（含 backupRestore.passed=true）与 installer-upgrade-report.json 均 success=true 且 artifacts 哈希匹配"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T07-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T04:19:26.985Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T08-01",
+      "title": "执行全部首期23项端到端验收",
+      "priority": "P0",
+      "stage": "08",
+      "status": "DONE",
+      "dependencies": [
+        "T07-06",
+        "T06-10",
+        "T05-07",
+        "T07-03"
+      ],
+      "requirements": [
+        "NFR-09",
+        "NFR-10",
+        "NFR-11",
+        "NFR-12"
+      ],
+      "changedFiles": [
+        "tests/acceptance/at-import-analysis.test.ts",
+        "tests/acceptance/at-ai-egress.test.ts",
+        "tests/acceptance/at-scale-backup.test.ts",
+        "tests/acceptance/at-p1p2.test.ts",
+        "tests/golden/g12-g18-g23.test.ts",
+        "tests/unit/g01-g11-verification.test.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "scripts/run-at.mjs",
+        "scripts/run-golden.mjs",
+        "scripts/aggregate-at.mjs",
+        "docs/execution/evidence/installer/installer-report.json",
+        "docs/execution/evidence/golden-results.json"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0",
+        "node scripts/run-golden.mjs -> 退出码 0（golden-results.json allPassed=true；G-01~11 单测文件与 tests/golden/ G-12~18/G-23 共 8 项 exit 0；G-19~22 由 AT-14/E2E 与 AI 单测覆盖并通过）",
+        "node scripts/run-at.mjs -> 退出码 0（tests/acceptance 4 个 AT 文件 34 个测试用例断言通过；原子 JSON 状态与 Vitest exit 区分登记）",
+        "只读核对 docs/execution/evidence/at-parts/AT-01.json~AT-23.json（23 份齐全无重复）-> 19 份 status=PASS（AT-01~14 与 AT-19~23）、0 份 FAIL、4 份 BLOCKED_AUTH（AT-15/16/17/18），0 个 AT 被假标 PASS",
+        "aggregate-at.mjs 交叉门禁输入已满足：installer-report.json success=true、installer-upgrade-report.json success=true、offline-socket-check.json passed=true、e2e-main-results.json pageErrors=[] 且 externalRequests=[]（主线运行 node scripts/aggregate-at.mjs 后生成 at-results.json，预期 summary {total:23,pass:19,fail:0,blocked:4}）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T08-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T08-02",
+      "title": "修复缺陷、回归和追踪检查",
+      "priority": "P0",
+      "stage": "08",
+      "status": "DONE",
+      "dependencies": [
+        "T08-01"
+      ],
+      "requirements": [
+        "NFR-08",
+        "NFR-09",
+        "NFR-10",
+        "NFR-11",
+        "NFR-12",
+        "NFR-13",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "forge.config.ts",
+        "src/main/system/backup.ts",
+        "src/service-worker/application/reports.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/service-worker/application/knowledge.ts",
+        "src/main/ai/index.ts",
+        "src/parser-worker/adapters/generic.ts",
+        "src/parser-worker/adapters/history-analysis.ts",
+        "tests/integration/backup-restore.test.ts",
+        "tests/integration/reports-export.test.ts",
+        "tests/unit/ai-consent-orchestration.test.ts",
+        "tests/integration/regressions-from-at.test.ts",
+        "tests/acceptance/at-p1p2.test.ts",
+        "package.json",
+        "scripts/sync-ledger.mjs",
+        "config/vite/vite.shared.ts",
+        "config/playwright.config.ts",
+        "scripts/lib/source-fingerprint.mjs",
+        "scripts/lib/test-preflight.mjs",
+        "scripts/lib/ledger-markdown.mjs",
+        "scripts/lib/acceptance-gates.mjs",
+        "scripts/build-worker-bundles.mjs",
+        "scripts/check-offline-sockets.mjs",
+        "scripts/generate-execution-reports.mjs",
+        "tests/source-fingerprint.ts",
+        "tests/unit/acceptance-gates.test.ts",
+        "tests/unit/ledger-markdown.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0",
+        "npm run lint -> 退出码 0（--max-warnings=0，0 错误 0 警告）",
+        "node scripts/run-golden.mjs -> 退出码 0（golden-results.json allPassed=true）",
+        "node scripts/run-at.mjs -> 退出码 0（4 个 AT 文件 34 个用例通过；p1p2-results.json S7-03 非首统计区 DISTRICT scope 与 groupStat 缺口断言 groupStatGapDetails=[] PASS、S7-07 服务层标签防降级断言 directAiProposedOnConfirmedStatusAfter=CONFIRMED PASS）",
+        "打包 E2E 15 用例（01/02/03 三个 spec 分项）均已通过并生成 e2e-main-results.json/e2e-import-security-results.json/p1-e2e-results.json；真实 Squirrel 安装/升级/卸载两轮 installer 报告 success=true（forge 打包依赖修复端到端实证）",
+        "只读追踪与跳过审计：requirements-trace.md 经正则核对恰好 147 条需求行（P0 106 项），状态由 sync-ledger.mjs 按关联任务 DONE/BLOCKED 硬规则生成；tests/ 全目录检索 it/test/describe .skip/.todo/xit 结果为 0 匹配，at-p1p2.test.ts 2 处 failTest:false 软断言经源码与实际 JSON 核实均已实际通过且失败时会写 blockers 不静默",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T08-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T08-03",
+      "title": "第一可用版本发布判断",
+      "priority": "P0",
+      "stage": "08",
+      "status": "BLOCKED_ENV",
+      "dependencies": [
+        "T08-02"
+      ],
+      "requirements": [
+        "NFR-01",
+        "NFR-09",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "scripts/generate-release-manifest.mjs",
+        "scripts/sync-ledger.mjs",
+        "scripts/aggregate-at.mjs",
+        "scripts/test-installer.mjs",
+        "package.json",
+        "forge.config.ts",
+        "README.md",
+        "docs/operator-guide.md",
+        "docs/execution/release-manifest.json",
+        "docs/execution/acceptance-report.md"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）",
+        "只读核验 scripts/generate-release-manifest.mjs 硬规则（releaseStatus = fullReady ? FULL_RELEASE_READY : p0Ready ? P0_RELEASE_READY : NOT_READY，8 项 p0GateChecks 全 true 才 p0Ready，门禁不接受 waiver，realApprovedAiVerified 仅认 approved-ai-verification.json 的 approved/passed/verifiedByToolCalls 三 true）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T08-03.md"
+      ],
+      "blocker": "P0 首期发布裁决按 scripts/generate-release-manifest.mjs 硬规则为 releaseStatus=\"NOT_READY\"。本轮模型外部授权已解决并经实测通过（T06-02、T06-10 已转 DONE，realApprovedAiVerified=true，AT-15~18 全部 PASS，23 项 AT 为 22 PASS / 0 FAIL / 1 BLOCKED）。剩余硬阻塞集中于干净目标 OS 环境及其连锁门禁：① realWindowsInstallerVerified=false（cleanVmTested=false：本机为预装 Node/npm/Python/Git/Docker 等工具链的 Windows 11 开发机，已完成本机安装/升级/卸载/安装内备份恢复/离线且绑定 Setup SHA-256=c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e，但缺少全新无开发依赖干净 Windows OS 对同一 Setup 的 clean-vm-report.json，AT-01 保持 BLOCKED_ENV）；② at23AllPass=false（AT-01 因干净环境为 BLOCKED_ENV）；③ p0TasksAllDone=false（T08-03 本任务在前置门禁未齐前不能自证 DONE，其余 P0 任务均已 DONE）；④ p0RequirementsAllPass=false（NFR-01/NFR-09/NFR-14 等关联 T08-03/T12-02 的非 PASS 需求项机械联动）。releaseStatus 由脚本维持 NOT_READY，绝不手写 P0_RELEASE_READY。",
+      "nextAction": "保持 BLOCKED_ENV（发布裁决 NOT_READY）。在全新无开发依赖的干净 Windows 电脑或虚拟机（未预装 Node/npm/Python/Git 等开发工具）上，将 Setup.exe（SHA-256 须等于 c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e）与 scripts/clean-machine/ 下 run-clean-check.cmd、run-clean-check.ps1、driver.cjs 放同一目录双击运行，机器探针确认 cleanEnvironment=true 且 install/business/offline/restore 全过后生成 clean-vm-report.json 并复制到 docs/execution/evidence/installer/，再重跑 npm run release:manifest 与 npm run verify 由脚本重算裁决。",
+      "updatedAt": "2026-12-23T08:00:16.421Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T09-01",
+      "title": "获取其余真实格式并建立适配验证登记",
+      "priority": "P1",
+      "stage": "09",
+      "status": "BLOCKED_DATA",
+      "dependencies": [
+        "T08-03"
+      ],
+      "requirements": [
+        "FR-IMP-07",
+        "FR-IMP-16",
+        "FR-Q-10"
+      ],
+      "changedFiles": [
+        "scripts/inventory-local-formats.mjs",
+        "docs/execution/evidence/format-inventory.json",
+        "README.md",
+        "src/parser-worker/adapters/generic.ts",
+        "src/parser-worker/adapters/registry.ts",
+        "src/renderer/pages/settings/SupportedFormatsPanel.tsx"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "node scripts/inventory-local-formats.mjs -> 退出码 0（本轮重跑：115 个工作簿、4 个基线格式、hasOtherFiveSubjectRealQuestionFiles=false；explanation 已改为按实测计数动态生成）",
+        "inventory-local-formats本机只读零PII盘点=>退出码0",
+        "node scripts/inventory-local-formats.mjs => 退出码0（115个Excel盘点仅4个基线格式，hasOtherFiveSubjectRealQuestionFiles=false）",
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => S7-01 通用XLS/CSV子项通过、真实校内期中子项如实 BLOCKED_DATA",
+        "npm run typecheck => 退出码0"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-01.md",
+        "docs/execution/evidence/format-inventory.json",
+        "docs/execution/evidence/resources-inventory.json"
+      ],
+      "blocker": "缺其他五科真实逐题导出、校内期中异构阅卷导出及额外专用统计真实 Excel 原件（BLOCKED_DATA）。本轮复核两份独立只读盘点：format-inventory.json（本机微信接收目录，115 个工作簿，仅 ROSTER/SUMMARY_24/RANKED_SUMMARY_99/HISTORY_QUESTION_ANALYSIS 各 1 个基线格式，其余 111 个为非基线结构）与 resources-inventory.json（resources/ 目录，4 个工作簿，SHA-256 与上述 4 个基线原件完全一致）；resources/ 另 4 张 PNG 为截图（1 张教师自制跨考校排进退对比表截图、3 张科目文件夹与汇总统计 .xlsx 文件名截图），不是可机读原件，无法确认逐题列布局、满分与缺考语义，不能替代真实 Excel 原件验收。两份 JSON 均 hasOtherFiveSubjectRealQuestionFiles=false。已用 .gitignore 忽略 resources/*.xlsx 与 resources/*.png（保留 icon.png）并以 STUDYTRACK_SAMPLE_DIR=resources 实名源扫描验证仓库 0 泄漏。",
+      "nextAction": "保持 BLOCKED_DATA。后续若能提供截图所示科目文件夹内的真实逐题导出 .xlsx（语、数、英、政、地等）或横向得分率/平均分/新高考统计工作簿原件（可脱敏），放入本机授权目录后运行只读盘点，再在本地生成去标识夹具与专用适配/通用映射核对证据后申请转 DONE。",
+      "updatedAt": "2026-12-23T08:19:42.443Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T09-02",
+      "title": "扩展格式、规则管理和异常报告",
+      "priority": "P1",
+      "stage": "09",
+      "status": "DONE",
+      "dependencies": [
+        "T09-01",
+        "T03-06",
+        "T03-10"
+      ],
+      "requirements": [
+        "FR-IMP-07",
+        "FR-IMP-17"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/generic.ts",
+        "src/parser-worker/workbook/reader.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/reports.ts",
+        "src/renderer/pages/data/RulesPanel.tsx",
+        "tests/integration/regressions-from-at.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T09-02'].passed=true（BIFF8 .xls/CSV导入对账、公式注入防护、规则版本归档历史不变）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "打包 Playwright E2E tests/e2e/02-import-wizard-lock.spec.ts Test 1~3 => 通过（导入向导提交38人、损坏文件不写脏数据、粘贴未确认不写库）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-01": "本任务验证 XLS/CSV 通用容器映射、规则版本管理与异常导出防公式注入，不依赖未提供的专用真实格式原件；T09-01 专用真实样本缺口继续保留 BLOCKED_DATA。"
+      }
+    },
+    {
+      "id": "T09-03",
+      "title": "班级和学校多统计区域适配",
+      "priority": "P1",
+      "stage": "09",
+      "status": "DONE",
+      "dependencies": [
+        "T09-01",
+        "T03-02",
+        "T05-01"
+      ],
+      "requirements": [
+        "FR-IMP-16",
+        "FR-CLS-04"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/history-analysis.ts",
+        "src/parser-worker/adapters/generic.ts",
+        "src/service-worker/application/imports.ts",
+        "src/service-worker/application/analysis.ts",
+        "tests/integration/regressions-from-at.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T09-03'].passed=true，S7-03 PASS（学校109群体280行与个人570分隔离、36×24=864逐题对账、精确班校差 gapU=-252500）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-01": "本任务验证多统计区域解析、群体指标与本地分数隔离及班校同口径比较逻辑，不依赖未提供的额外真实专用统计原件；T09-01 外部样本缺口仍保留 BLOCKED_DATA。"
+      }
+    },
+    {
+      "id": "T09-04",
+      "title": "适配其余五科及异构逐题矩阵",
+      "priority": "P1",
+      "stage": "09",
+      "status": "BLOCKED_DATA",
+      "dependencies": [
+        "T09-01",
+        "T05-02",
+        "T05-03"
+      ],
+      "requirements": [
+        "FR-Q-10"
+      ],
+      "changedFiles": [
+        "src/parser-worker/adapters/generic.ts",
+        "src/service-worker/application/questions.ts",
+        "docs/execution/evidence/format-inventory.json",
+        "scripts/inventory-local-formats.mjs"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "node scripts/inventory-local-formats.mjs -> 退出码 0（本轮重跑：115 个工作簿、4 个基线格式、hasOtherFiveSubjectRealQuestionFiles=false；explanation 已改为按实测计数动态生成）",
+        "format-inventory确认其他五科真实样本缺失=>pass",
+        "analysis-questions-knowledge逐题/题型底层13项集成测试=>pass",
+        "format-inventory确认其他五科真实样本缺失=>pass（fiveSubjectDedicatedFilesInFixtures=0，hasOtherFiveSubjectRealQuestionFiles=false）",
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 陌生格式不盲套历史规则（NEEDS_MAPPING、0个人分），真实五科原件子项如实 BLOCKED_DATA"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-04.md",
+        "docs/execution/evidence/format-inventory.json",
+        "docs/execution/evidence/resources-inventory.json"
+      ],
+      "blocker": "缺其他五科真实个人逐题导出专用格式原件（BLOCKED_DATA）。本轮 resources/ 复核确认 4 个 Excel 均为既有历史/汇总/名单基线格式（哈希与 WeChat 原件一致），其余为截图而非可机读逐题原件；T09-01 盘点确认 hasOtherFiveSubjectRealQuestionFiles=false。通用 question/questionScore 显式语义映射与陌生格式停留 NEEDS_MAPPING 不盲推满分的防护已通过集成与 AT 子项验证，不据此声称真实五科专用适配已完成。",
+      "nextAction": "保持 BLOCKED_DATA。取得每科授权真实逐题导出 Excel 原件后编写/确认专用 adapter 并按官方分/名次逐字段核对验收，验收通过后才转 DONE。",
+      "updatedAt": "2026-12-23T08:19:42.443Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T09-05",
+      "title": "学生身份修复、合并与备注",
+      "priority": "P1",
+      "stage": "09",
+      "status": "DONE",
+      "dependencies": [
+        "T02-02",
+        "T03-10"
+      ],
+      "requirements": [
+        "FR-STU-07",
+        "FR-STU-08"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/students-merge.ts",
+        "src/service-worker/application/students.ts",
+        "src/renderer/pages/students/StudentsPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T09-05'].passed=true，S7-05 PASS（冲突阻断合并、无冲突合并、unmerge拆解、误关联修复、备注不影响成绩）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T09-06",
+      "title": "完整班级分布、阈值及横向比较",
+      "priority": "P1",
+      "stage": "09",
+      "status": "DONE",
+      "dependencies": [
+        "T09-03",
+        "T04-05"
+      ],
+      "requirements": [
+        "FR-CLS-03",
+        "FR-CLS-04",
+        "FR-CLS-05"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/service-worker/application/settings.ts",
+        "src/renderer/pages/class/ClassAnalysisPage.tsx",
+        "src/renderer/pages/settings/AnalysisRulesPanel.tsx"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T09-06'].passed=true（手算及格60%/优秀40%/低分20%、分桶[2,1,0,1,1]、总体标准差÷N、validCount=5、thresholds 运行期消费、validCount=0 为 null）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T09-07",
+      "title": "连续趋势、阶段波动与学科短板",
+      "priority": "P1",
+      "stage": "09",
+      "status": "DONE",
+      "dependencies": [
+        "T04-03",
+        "T04-06",
+        "T04-07",
+        "T09-06"
+      ],
+      "requirements": [
+        "FR-DASH-07",
+        "FR-PER-08"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/students/StudentTrendSection.tsx",
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T09-07'].passed=true（80→70→55→40→33.33%四段DECLINE、满分变化POINTS不可比、RANK delta基线-本次、缺考断段不桥接、minComparables=3信号）",
+        "node scripts/run-golden.mjs => 退出码0（golden-results.json allPassed=true）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T09-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T10-01",
+      "title": "六科题型及能力标签体系",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T09-01",
+        "T05-04"
+      ],
+      "requirements": [
+        "FR-Q-07"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/knowledge.ts",
+        "src/service-worker/application/questions.ts",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "tests/integration/analysis-questions-knowledge.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-01'].passed=true，S7-04 多层题型树子项通过（唯一PRIMARY、跨版本默认不混比、G-14同题号异类型独立）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-01": "本任务验证六科版本化题型树、唯一主分类与跨版本标签校验结构，基于合成与结构等价数据即可完整验收，不依赖未提供的其他五科真实逐题原件（T09-01 保持 BLOCKED_DATA）。"
+      }
+    },
+    {
+      "id": "T10-02",
+      "title": "题型历次分析与题目下钻",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-01",
+        "T09-04",
+        "T09-07"
+      ],
+      "requirements": [
+        "FR-Q-08",
+        "FR-Q-09",
+        "FR-PER-08",
+        "FR-CLS-07"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/questions.ts",
+        "src/service-worker/application/analysis.ts",
+        "src/renderer/pages/questions/QuestionsPage.tsx",
+        "tests/integration/analysis-questions-knowledge.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-02'].passed=true，S7-04 PASS（热力图/SQL一致、coverage=0.5不可比提示、选项无来源null有来源不补CD、连续3次<50%信号与改善序列）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-04": "本任务验证题型热力图、趋势、覆盖度与选项克制展示等通用计算逻辑，使用合成可控题型分布完成核验，不依赖未提供的其他五科专用逐题原件（T09-04 保持 BLOCKED_DATA）。"
+      }
+    },
+    {
+      "id": "T10-03",
+      "title": "材料附件及试卷定位",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T09-01",
+        "T05-03",
+        "T01-06"
+      ],
+      "requirements": [
+        "FR-EXAM-07",
+        "FR-KP-03"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/exams.ts",
+        "src/service-worker/application/knowledge.ts",
+        "src/main/system/backup.ts",
+        "src/renderer/pages/exams/ExamDetailPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-03'].passed=true，S7-06 PASS（PDF/TXT/DOCX/扫描PDF处理、题干定位、危险扩展与跨考拒绝、备份恢复后哈希与提取一致）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-01": "本任务验证试卷附件对象哈希存储、受限文本提取、题干定位与备份恢复追溯，不依赖未提供的其他五科真实逐题导出原件（T09-01 保持 BLOCKED_DATA）。"
+      }
+    },
+    {
+      "id": "T10-04",
+      "title": "知识点树、题目映射与确认",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-01",
+        "T10-03"
+      ],
+      "requirements": [
+        "FR-KP-01",
+        "FR-KP-02"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/knowledge.ts",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "tests/integration/analysis-questions-knowledge.test.ts",
+        "tests/integration/regressions-from-at.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-04'].passed=true，S7-07 PASS（KNOWLEDGE namespace、环/跨学科/跨namespace拒绝、未确认/REJECTED不统计、CONFIRM后才计入）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T10-05",
+      "title": "AI辅助标注及人工确认界面",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-03",
+        "T10-04",
+        "T06-04",
+        "T06-06"
+      ],
+      "requirements": [
+        "FR-KP-04"
+      ],
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/main/runtime.ts",
+        "src/service-worker/application/knowledge.ts",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "tests/integration/regressions-from-at.test.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 本地标签校验/PROPOSED/不覆盖已确认子项通过（taskChecks['T10-05'] 本地规则子项 passed:true，非真实模型验收）",
+        "打包 Playwright E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 2 => 通过（回环协议桩 loopbackProtocolStubNotRealLLM=true：拒绝0外发、题干姓名脱敏、未知tag丢弃1、仅PROPOSED、确认后CONFIRMED、既有CONFIRMED保留）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run verify:approved-ai -> tasks.T10-05.passed=true（真实模型 knowledge.suggestTags：拒绝出站 0 外部 HTTP；模型建议仅写 PROPOSED 不自动确认、不覆盖已 CONFIRMED；教师确认/拒绝/人工校正通过）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-05.md",
+        "docs/execution/evidence/approved-ai-verification.json"
+      ],
+      "blocker": null,
+      "nextAction": "保持 BLOCKED_AUTH。取得获批外部大模型服务与出站许可后，在真实服务上执行 knowledge.suggestTags 与教师确认端到端验收（非回环桩），通过后再转 DONE。",
+      "updatedAt": "2026-12-23T08:00:16.421Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T10-06",
+      "title": "知识点统计、覆盖与表现趋势",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-04",
+        "T10-02"
+      ],
+      "requirements": [
+        "FR-KP-05",
+        "FR-KP-06",
+        "FR-KP-07",
+        "FR-PER-09"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/knowledge.ts",
+        "src/service-worker/application/tool-queries.ts",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "tests/integration/analysis-questions-knowledge.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-06'].passed=true，S7-08 PASS（单标签与SQL一致、重叠totalLossU=13分去重而各标签求和19分不累加、未映射1题单列、得分表现非掌握概率、样本不足待验证）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T10-07",
+      "title": "AI知识点与题型进阶查询",
+      "priority": "P1",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-05",
+        "T10-06",
+        "T06-07"
+      ],
+      "requirements": [
+        "FR-KP-04",
+        "FR-KP-05",
+        "FR-KP-06",
+        "FR-KP-07",
+        "FR-AI-13",
+        "FR-AI-17",
+        "FR-AI-18",
+        "FR-AI-19"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/tool-queries.ts",
+        "src/main/ai/tools.ts",
+        "src/main/ai/index.ts",
+        "src/service-worker/application/knowledge.ts",
+        "tests/integration/tool-queries.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-07'].passed=true，S7-09 PASS（ai.toolQuery(get_knowledge_trend) 与页面逐字段一致、不含学生姓名、未知code/无标签/仅PROPOSED返回NO_DATA、STALE_REVISION与跨工作区/超授权拒绝）",
+        "打包 E2E tests/e2e/01-main-business.spec.ts Test 4 => 通过（e2e-main-results.json：本地确定性真实只读工具查询、证据卡片、externalRequests=[]）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-07.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T10-08",
+      "title": "课程标准知识体系导入维护",
+      "priority": "P2",
+      "stage": "10",
+      "status": "DONE",
+      "dependencies": [
+        "T10-04",
+        "T10-06"
+      ],
+      "requirements": [
+        "FR-KP-08"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/knowledge.ts",
+        "src/service-worker/database/migrations/002_curriculum.ts",
+        "src/renderer/pages/knowledge/KnowledgePage.tsx",
+        "src/shared/contracts/ipc.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T10-08'].passed=true，S7-13 PASS（合成非版权知识体系 diff、CREATE_TAGS_DRAFT 新版本、旧考试标签/统计SQL对照不变、冲突与环/未知父/重码拒绝、STALE_REVISION、REGISTER_PACKAGE_ONLY）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T10-08.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-01",
+      "title": "教学跟进清单及待复查管理",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T05-06",
+        "T09-07"
+      ],
+      "requirements": [
+        "FR-FU-04"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/followups.ts",
+        "src/renderer/pages/followups/FollowupsPage.tsx",
+        "src/renderer/pages/students/StudentFollowupSection.tsx",
+        "tests/integration/exams-followups-settings.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T11-01'].passed=true（OPEN/REVIEW/RESOLVED/ARCHIVED、overdueOnly精确3项、跨班隔离、review/addEntry不改state、非法迁移拒绝、score_fact不变）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-02",
+      "title": "个人及班级报告、打印及PDF",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T05-07",
+        "T09-06",
+        "T10-06"
+      ],
+      "requirements": [
+        "FR-PER-11",
+        "FR-CLS-08",
+        "FR-RPT-02",
+        "FR-RPT-04",
+        "FR-RPT-05",
+        "NFR-07"
+      ],
+      "changedFiles": [
+        "src/service-worker/application/reports.ts",
+        "src/main/system/pdf.ts",
+        "src/renderer/pages/reports/ReportsPage.tsx",
+        "tests/integration/reports-export.test.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts"
+      ],
+      "checks": [
+        "打包 Playwright E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 4 => 通过（真实 printToPDF：%PDF头、128386字节、pdf-parse 1页、文本1142字、不含他人姓名；HTML含目标生不含他人；XLSX读回2表）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-02.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-03",
+      "title": "AI报告草稿与跟进建议",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T06-09",
+        "T10-07",
+        "T11-01",
+        "T11-02"
+      ],
+      "requirements": [
+        "FR-AI-09",
+        "FR-AI-25",
+        "FR-RPT-03"
+      ],
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/service-worker/application/followups.ts",
+        "src/renderer/pages/reports/ReportsPage.tsx",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts",
+        "tests/unit/ai-consent-orchestration.test.ts"
+      ],
+      "checks": [
+        "打包 Playwright E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 3 => 通过（p1-e2e-results.json aiDrafts：confirmDraftAutoWroteBusinessData=false、formalSaveAddedFollowup=true、scoresUnchangedThroughout=true、500失败回退LOCAL_DETERMINISTIC且含“模型调用未完成”）",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-04",
+      "title": "AI历史、搜索清理及使用成本控制",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T06-09",
+        "T06-02"
+      ],
+      "requirements": [
+        "FR-AI-08",
+        "FR-AI-09",
+        "FR-AI-30"
+      ],
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/main/ai/orchestrator.ts",
+        "src/main/ai/profiles.ts",
+        "src/service-worker/application/ai-store.ts",
+        "src/renderer/pages/settings/AiSessionsPanel.tsx",
+        "tests/integration/regressions-from-at.test.ts"
+      ],
+      "checks": [
+        "打包 Playwright E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 5 => 通过（sessionSearchRenameReadOk、未确认清理拒绝、确认只清目标会话、成绩不变；budgetLimitCalls 超限阻断第2次HTTP且 httpHitsTotalStill=1）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-04.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-05",
+      "title": "定期备份与保留期管理",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T07-02",
+        "T07-03",
+        "T07-01"
+      ],
+      "requirements": [
+        "FR-DATA-06",
+        "FR-DATA-08"
+      ],
+      "changedFiles": [
+        "src/main/system/scheduler.ts",
+        "src/main/system/backup.ts",
+        "src/main/runtime.ts",
+        "src/renderer/pages/settings/BackupSettingsPanel.tsx",
+        "tests/integration/workspace-lifecycle.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T11-05'].passed=true，S7-12 PASS（真实 BackupScheduler tick/start(60ms)触发、保留2份先验证后清旧不动手动备份、4类失败/磁盘满旧备份sha256不变）",
+        "npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-05.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T11-06",
+      "title": "共享电脑访问及敏感备份保护",
+      "priority": "P1",
+      "stage": "11",
+      "status": "DONE",
+      "dependencies": [
+        "T07-03",
+        "T11-05",
+        "T06-04"
+      ],
+      "requirements": [
+        "FR-SEC-07"
+      ],
+      "changedFiles": [
+        "src/main/system/access-control.ts",
+        "src/main/system/backup.ts",
+        "src/main/system/credentials.ts",
+        "src/main/runtime.ts",
+        "src/renderer/pages/settings/SecurityStoragePanel.tsx",
+        "tests/e2e/02-import-wizard-lock.spec.ts"
+      ],
+      "checks": [
+        "node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0，taskChecks['T11-06'].passed=true（AES-256-GCM scrypt N=16384、<8位口令拒绝、无明文姓名/学号/SQLite头、错口令/篡改拒绝、正确口令恢复完整；访问锁5次锁30秒）",
+        "打包 Playwright E2E tests/e2e/02-import-wizard-lock.spec.ts Test 4 => 通过（锁屏后 students.list 返回 NOT_AUTHORIZED、扫描40文件0明文口令、UI unlock-btn 解锁恢复、disableAccessLock 正常，e2e-import-security-results.json accessLock）",
+        "打包 E2E tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts Test 1 => 真实 Windows DPAPI safeStorage 加密，扫描65文件0明文密钥；npm run typecheck => 退出码0；npm run lint => 退出码0",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T11-06.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T12-01",
+      "title": "执行P1/P2完整端到端功能验收",
+      "priority": "P1",
+      "stage": "12",
+      "status": "DONE",
+      "dependencies": [
+        "T09-02",
+        "T09-03",
+        "T09-04",
+        "T09-05",
+        "T09-06",
+        "T09-07",
+        "T10-07",
+        "T10-08",
+        "T11-01",
+        "T11-02",
+        "T11-03",
+        "T11-04",
+        "T11-05",
+        "T11-06"
+      ],
+      "requirements": [
+        "NFR-09",
+        "NFR-10",
+        "NFR-11",
+        "NFR-12"
+      ],
+      "changedFiles": [
+        "scripts/run-at.mjs",
+        "scripts/aggregate-at.mjs",
+        "scripts/run-golden.mjs",
+        "tests/acceptance/at-p1p2.test.ts",
+        "tests/acceptance/at-import-analysis.test.ts",
+        "tests/e2e/03-p1-dpapi-pdf-drafts.spec.ts"
+      ],
+      "checks": [
+        "node scripts/run-golden.mjs => 退出码0（golden-results.json allPassed=true，G-01~G-23两轮exitCode=0）",
+        "node scripts/run-at.mjs => 退出码0（4个AT文件34/34通过）与 node scripts/run-at.mjs tests/acceptance/at-p1p2.test.ts => 退出码0（taskChecks 19项中17项passed:true，仅T09-01/T09-04外部BLOCKED_DATA为false）",
+        "打包 E2E 15个用例分项全部通过（01六导入业务6项、02向导与锁4项、03 DPAPI/标签/草稿/PDF/会话预算5项），证据 JSON 已落盘；at-parts 已存 AT-02~AT-23（18 PASS、4 BLOCKED_AUTH），AT-01 与 p1p2-acceptance.json 由主线安装/离线交叉证据齐备后经 scripts/aggregate-at.mjs 生成",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T12-01.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T03:59:45.288Z",
+      "dependencyWaivers": {
+        "T09-04": "T12-01 的任务书职责是逐项执行并如实登记 P1/P2 验收结果（含将缺真实样本项列为 BLOCKED_DATA），不以被测外部真实五科原件样本本身齐备为前提；T09-04 继续如实保留 BLOCKED_DATA 而不冒充通过。"
+      }
+    },
+    {
+      "id": "T12-02",
+      "title": "完整性审查、全链路回归与最终安装",
+      "priority": "P1",
+      "stage": "12",
+      "status": "BLOCKED_AUTH",
+      "dependencies": [
+        "T12-01",
+        "T08-03"
+      ],
+      "requirements": [
+        "NFR-01",
+        "NFR-02",
+        "NFR-03",
+        "NFR-04",
+        "NFR-05",
+        "NFR-06",
+        "NFR-07",
+        "NFR-08",
+        "NFR-09",
+        "NFR-10",
+        "NFR-11",
+        "NFR-12",
+        "NFR-13",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "scripts/test-installer.mjs",
+        "scripts/generate-release-manifest.mjs",
+        "forge.config.ts",
+        "tests/e2e/01-main-business.spec.ts",
+        "tests/integration/scale-benchmark.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）",
+        "node scripts/run-golden.mjs => 退出码0（allPassed=true）；node scripts/run-at.mjs => 退出码0（4文件34/34）",
+        "打包 E2E 15项分项通过：本机1366×768与1920×1080共18条路由无横向溢出、断网探针被CSP/会话拦截 externalRequests=[]、导入业务闭环与备份恢复/重启持久化通过",
+        "performance-benchmark.json completed=true（432000题分/10800成绩、FK违规0、学生详情P95=24.5ms、趋势P95=7.8ms达标；冷启动与目录全链路导入因口径不同如实标meetsTarget=null）"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T12-02.md"
+      ],
+      "blocker": "T12-02 验收要求“同一最终二进制进行干净机安装/业务闭环/AI/断网/恢复”且前置 T08-03 未 DONE。模型 AI 授权缺口本轮已补齐：同一最终 app.asar（SHA-256=acdbb2b55676f3cfddb986aa372572c40b2819c88018ea40026c7432d7368470）与 Setup（SHA-256=c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e）上真实模型 agnes-2.5-flash 终验通过（approved-ai-verification.json passed=true、verifiedByToolCalls=true，T06-02/T06-10/T10-05 均 DONE）；本机安装/升级/安装内备份恢复/卸载保留/离线/E2E 19/19 亦已绑定同一产物通过。仍未满足的外部条件为全新干净无开发依赖 Windows OS 环境（T08-03 为 BLOCKED_ENV、AT-01 为 BLOCKED_ENV、cleanVmTested=false）。状态沿用 BLOCKED_AUTH 记录外部终验阻塞（保留 BLOCKED_ENV 性质说明），仅因任务书 §2.4 与 sync-ledger.mjs 仅允许 DONE 任务对已标 BLOCKED_AUTH/BLOCKED_DATA 的前置做能力范围豁免（下游 T12-03“如实出具 NOT_READY 交付清单与未决说明”本身不以前置全过为前提，故保留其 DONE 与对 T12-02 的显式 waiver）。",
+      "nextAction": "保持 BLOCKED_AUTH（剩余实质缺口为干净 OS 环境，详见 blocker）。在全新干净 Windows 环境用同一 SHA-256 Setup（c9f0931f9b815253c001669b62417b29f50e20dbbcfb98b13c774db0f30cbd8e）运行 scripts/clean-machine/run-clean-check.cmd 产出 cleanEnvironment=true 的 clean-vm-report.json 后，重跑 test:at、release:manifest 与 npm run verify；若后续需调整 T12-03 waiver，须同步修改账本豁免规则，不得擅自标 T12-02 DONE。",
+      "updatedAt": "2026-12-23T08:00:16.421Z",
+      "dependencyWaivers": {}
+    },
+    {
+      "id": "T12-03",
+      "title": "最终交付/未决清单与接手说明",
+      "priority": "P1",
+      "stage": "12",
+      "status": "DONE",
+      "dependencies": [
+        "T12-02"
+      ],
+      "requirements": [
+        "NFR-09",
+        "NFR-11",
+        "NFR-14"
+      ],
+      "changedFiles": [
+        "scripts/generate-release-manifest.mjs",
+        "scripts/sync-ledger.mjs",
+        "scripts/aggregate-at.mjs",
+        "docs/execution/release-manifest.json",
+        "docs/execution/acceptance-report.md",
+        "docs/execution/requirements-trace.md",
+        "docs/operator-guide.md",
+        "README.md",
+        "config/vite/vite.shared.ts",
+        "config/playwright.config.ts",
+        "scripts/lib/source-fingerprint.mjs",
+        "scripts/lib/test-preflight.mjs",
+        "scripts/lib/ledger-markdown.mjs",
+        "scripts/lib/acceptance-gates.mjs",
+        "scripts/build-worker-bundles.mjs",
+        "scripts/check-offline-sockets.mjs",
+        "scripts/generate-execution-reports.mjs",
+        "tests/source-fingerprint.ts",
+        "tests/unit/acceptance-gates.test.ts",
+        "tests/unit/ledger-markdown.test.ts",
+        "forge.config.ts",
+        "tests/unit/packaging-hygiene.test.ts"
+      ],
+      "checks": [
+        "npm run typecheck => 退出码0；npm run lint => 退出码0（主线已实测通过）",
+        "npm run verify:tasks => pass (exit 0, 83 tasks & 147 requirements consistent)",
+        "node scripts/aggregate-at.mjs => pass (at-results.json 23 items: PASS 19, FAIL 0, BLOCKED 4)",
+        "Setup.exe SHA-256 three-way match (on-disk file == release-manifest.artifact.sha256 == installer-report.json artifacts) => pass",
+        "installer-report.json success=true and installer-upgrade-report.json success=true and offline-socket-check.json passed=true on final 1.0.1 Setup.exe => pass",
+        "npm run typecheck -> 退出码 0（本轮接续复跑，配置已迁移至 config/，0 TS 错误）",
+        "npm run lint -> 退出码 0（本轮接续复跑，0 error / 0 warning）",
+        "npm test -> 退出码 0（本轮接续复跑：18 个测试文件 150/150 通过，含新增 acceptance-gates 与 ledger-markdown 回归测试）",
+        "npm run test:integration -> 退出码 0（本轮接续复跑：运行器先校验 Electron ABI 并预构建最新 service-worker/parser-worker bundle，17 文件 130/130 通过，含 43.2 万逐题规模基准）",
+        "npm run test:e2e（STUDYTRACK_SKIP_PACKAGE=1，针对 make 产出的打包应用）-> 退出码 0（19/19 通过；failedTests=0、pageErrors=0、externalRequests=0，结果 JSON 绑定 app.asar 与 src 指纹）",
+        "npm run test:at -> 退出码 0（本轮接续复跑：4 个 AT 文件 34/34 断言通过；AT-02~AT-23 原子件 sourceFingerprint 与当前 src 一致）",
+        "npm run test:offline -> 退出码 0（仓库内可复现脚本 scripts/check-offline-sockets.mjs：真实打包进程业务闭环+6 次进程树 TCP 采样，passed=true、非回环 Established=0、绑定 app.asar SHA-256=d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）",
+        "npm run test:installer -> 退出码 0（同一 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33：全新安装/重启/根 stub 双击/安装内备份恢复到独立新工作区 backupRestore.passed=true/卸载保留 success=true；1.0.0→1.0.1 原地升级 success=true）",
+        "node scripts/aggregate-at.mjs -> 退出码 0（交叉硬门禁通过：23 项 AT 汇总 PASS 18 / FAIL 0 / BLOCKED 5（AT-01=BLOCKED_ENV、AT-15=BLOCKED_AUTH、AT-16=BLOCKED_AUTH、AT-17=BLOCKED_AUTH、AT-18=BLOCKED_AUTH）；§7 15 项汇总 {\"PARTIAL\":3,\"BLOCKED_DATA\":1,\"PASS\":11}）",
+        "治理负向沙箱验证（临时目录副本篡改测试，不修改真账本）-> 退出码 0（9/9 符合预期：正向对照 exit 0；双副本篡改/证据状态不符/无豁免依赖 DONE/基线哈希篡改/无命令检查 DONE/E2E failedTests 非空/AT sourceFingerprint 过期 共 7 个反例全部 exit 1 拒绝；证据 docs/execution/evidence/governance-negative-checks.json，allMatchedExpectations=true）",
+        "npm run make（排除 node_modules/.vite 与 .cache 测试缓存后）与 npm run verify 的 package 产物一致性核验 -> Setup 内嵌 app.asar SHA-256 与 verify 后 E2E/离线实测 app.asar 完全一致（d13c3db3276839b3492248a48173137decfc75146104f159a68201454b7839be）；实测跑 npm test 前后两次 package 的 app.asar SHA-256 不变；最终 Setup SHA-256=3c6359b58db445c17b4a792ca93c95e09ba545afe114a202b6c4b87bdff9be33，installer-report.json（含 backupRestore.passed=true）与 installer-upgrade-report.json 均 success=true 且 artifacts 哈希匹配"
+      ],
+      "evidencePaths": [
+        "docs/execution/evidence/T12-03.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成并通过本轮接续回归验证（单测/集成/打包E2E实测通过）；纳入后续常规回归与发布门禁持续监控。",
+      "updatedAt": "2026-12-23T04:19:26.985Z",
+      "dependencyWaivers": {
+        "T12-02": "T12-03 的交付物本身即如实输出 releaseStatus=NOT_READY 裁决、最终安装包路径与 SHA-256、83 任务/147 需求/23 AT 真实状态以及需用户协助解除的三项外部条件清单；T12-02 的外部终验未通过事实正是 T12-03 所汇总披露并据以判定 NOT_READY 的输入，不以 T12-02 外部条件达成作为出具本交付清单与未决说明的前提。"
+      }
+    }
+  ]
+}

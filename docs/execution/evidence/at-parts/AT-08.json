@@ -1,0 +1,37 @@
+{
+  "id": "AT-08",
+  "status": "PASS",
+  "input": "构造含真0/ABSENT/NOT_SELECTED成绩的考试 + ranked-99无N排名 → analysis.getClassStats/getStudentProfile/compareExams/getCohortComparison",
+  "observed": "班级数学含4个VALID（0,60,90,0）+1 ABSENT+1 NOT_SELECTED：getClassStats validCount=4、meanU=375000（=SQL手算375000U=37.5分，真0计入分母）、minU=0、knownAbsentCount=1、notSelectedCount=1；全NOT_SELECTED物理 validCount=0 且 meanU/minU 为 null（非0）；ABSENT与NOT_SELECTED学生 profile pointsU/scoreRate 全为 null，真0学生 pointsU=0/scoreRate=0。99列无真实N排名：getStudentProfile 的 10 条排名 validCount=null、countBasis=UNKNOWN，compareExams baseShare/currentShare 均为 null（只给名次差0不算百分位），rankShareMetric 在N未知时 value=null/INSUFFICIENT，无外部群体统计时 getCohortComparison hasExternalData=false 且不虚构。",
+  "details": {
+    "mathStats": {
+      "validCount": 4,
+      "meanU": 375000,
+      "expectedMeanU": 375000,
+      "minU": 0,
+      "knownAbsentCount": 1,
+      "notSelectedCount": 1
+    },
+    "physicsMeanNull": true,
+    "absentProfilePoints": null,
+    "absentScoreRate": null,
+    "rankEntriesChecked": 10,
+    "baseShare": null,
+    "currentShare": null,
+    "rankShareMetricNoN": {
+      "metric": "RANK_SHARE",
+      "value": null,
+      "unit": "percent",
+      "precision": 1,
+      "state": "INSUFFICIENT",
+      "sourceRefIds": [],
+      "reasons": [
+        "参考总人数未知，禁止计算百分位"
+      ]
+    },
+    "cohortHasExternalData": false
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-08.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:07.137Z"
+}

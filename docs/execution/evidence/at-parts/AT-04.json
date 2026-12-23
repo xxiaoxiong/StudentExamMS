@@ -1,0 +1,22 @@
+{
+  "id": "AT-04",
+  "status": "PASS",
+  "input": "ranked-summary-99.xlsx 导入独立考试，SheetJS原始99列（9身份+15组×6子列，行3..40）逐生逐字段对比 score_fact.points_u 与 rank_fact",
+  "observed": "99列全量逐生逐字段核对完成：38行 × 非空数值成绩 395 个（≥200）、5级非空排名 1975 个（≥500）全部与 score_fact.points_u(1分=10000U) 及 rank_fact.rank_value/scope_type(含全省→PROVINCE) 一致；空/缺考成绩格 175 个均 points_u IS NULL 非VALID，空排名格 875 个均无 rank_value；数学/英语相邻列专项核对 36 对无串列；mismatches=0。",
+  "details": {
+    "rowsSeen": 38,
+    "checkedScores": 395,
+    "checkedRanks": 1975,
+    "emptyScoreCellsChecked": 175,
+    "emptyRankCellsChecked": 875,
+    "adjacencyPairsChecked": 36,
+    "mismatches": 0,
+    "notSelectedPhysicsFacts": {
+      "value_status": "NOT_SELECTED",
+      "c": 38
+    }
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-04.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:58:41.179Z"
+}

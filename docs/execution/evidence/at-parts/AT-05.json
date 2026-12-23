@@ -1,0 +1,23 @@
+{
+  "id": "AT-05",
+  "status": "PASS",
+  "input": "summary-24.xlsx 与 ranked-summary-99.xlsx 连续导入同一 E1；重复导入幂等；SheetJS改数学分临时副本再次导入验证冲突阻断/useExisting/useNew",
+  "observed": "24列与99列连续导入同一E1后再重复导入均幂等（score_fact=570 行、rank_fact=2850 行集合完全相等，unchanged>0）；修改 林宁安 数学 71→78 后预览出现 SCORE_CONFLICT 阻断（≥1条），未确认直接 commit 被拒绝且DB未变；显式 useExisting 后 points_u/batch_id/revision 全部不变；再次显式 useNew 后 DB points_u=780000，batch_id 更新，source_ref.cell_range=P3 关联到新批次 import_file，change_item 记录 before=710000→after=780000。",
+  "details": {
+    "activeScoreFacts": 570,
+    "activeRankFacts": 2850,
+    "targetName": "林宁安",
+    "oldMathU": 710000,
+    "newMathU": 780000,
+    "unconfirmedThrew": true,
+    "useExistingUnchanged": true,
+    "useNewAuditBeforeAfter": [
+      710000,
+      780000
+    ],
+    "sourceCellRange": "P3"
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-05.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:58:52.852Z"
+}

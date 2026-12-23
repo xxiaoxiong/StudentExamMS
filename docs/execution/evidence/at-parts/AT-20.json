@@ -1,0 +1,23 @@
+{
+  "id": "AT-20",
+  "status": "PASS",
+  "input": "createFollowup + addFollowupEntry（数学 subject:math:raw 目标100分）→ stop(false)+新ServiceWorkerClient重启同dbPath → paste导入E3 → reviewFollowup/updateFollowupState",
+  "observed": "建立关注（metricRef=subject:math:raw，目标100分）并追加 ACTION/REVIEW 条目后 state 仍 OPEN（不自动关闭）；stop(false) 关闭旧 client 并以新 ServiceWorkerClient 重启同一 dbPath 后关注与3条历史 entries 完整保留（id全对上）；导入第三次考试 E3（paste 数学 72 分）后 reviewFollowup（基线E1/复查E3）返回 sufficient=true、comparable=true、teacherDecisionRequired=true、state='OPEN'（不自动关闭），base=54分（SQL 54）、current=72分（SQL 72）、delta=18（SQL期望 18）、direction=IMPROVE；教师确认 RESOLVED 后原3条 entry id 全部保留+新增备注 entry，且前后目标学生所有 score_fact(points_u/revision/value_status) 完全一致未被跟进写操作改动。",
+  "details": {
+    "followupId": "37d78a15-c152-4ce3-81c3-89ae18a75274",
+    "studentId": "33891ee3-fe1d-475f-829f-0c8b1a7928f3",
+    "persistedEntriesAfterRestart": 3,
+    "sqlBasePoints": 54,
+    "sqlThirdPoints": 72,
+    "reviewBase": 54,
+    "reviewCurrent": 72,
+    "reviewDelta": 18,
+    "expectedDelta": 18,
+    "finalState": "RESOLVED",
+    "entriesAfterResolve": 4,
+    "scoresUnchangedByFollowup": true
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-20.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:14.447Z"
+}

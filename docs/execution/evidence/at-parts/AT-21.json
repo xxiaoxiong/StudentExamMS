@@ -1,0 +1,126 @@
+{
+  "id": "AT-21",
+  "status": "PASS",
+  "input": "3学年等效规模合成数据（60生×30考×6科×40小题=43.2万逐题+1.08万成绩，180个引用原件，规则、来源、跟进8条+条目，1次真实粘贴批次）在线一致性备份、完整关闭重启、恢复到独立工作区",
+  "observed": "备份与恢复全部机器断言通过：20张核心业务表行数全部相等，score_fact合计points_u=7738670000与question_score合计=7737390000两库一致，6000行抽样逐值相同，规则/来源/跟进/条目全表相同，180个原件SHA256全部一致，恢复库可启动worker查询学生30+次考试记录；失败备份未覆盖旧有效备份、篡改包拒绝、未确认覆盖拒绝。耗时：备份6727ms，恢复3494ms",
+  "evidence": "docs/execution/evidence/at21-scale-backup.json",
+  "details": {
+    "generatedAt": "2026-12-23T07:59:54.577Z",
+    "scale": {
+      "studentCount": 60,
+      "examCount": 30,
+      "schoolYears": 3,
+      "questionCount": 7200,
+      "scoreFactCount": 10800,
+      "questionScoreCount": 432000,
+      "referencedObjectCount": 180
+    },
+    "tableCounts": {
+      "student": {
+        "source": 60,
+        "restored": 60
+      },
+      "class": {
+        "source": 1,
+        "restored": 1
+      },
+      "class_membership": {
+        "source": 60,
+        "restored": 60
+      },
+      "exam": {
+        "source": 30,
+        "restored": 30
+      },
+      "exam_subject": {
+        "source": 180,
+        "restored": 180
+      },
+      "exam_cohort": {
+        "source": 60,
+        "restored": 60
+      },
+      "score_metric": {
+        "source": 180,
+        "restored": 180
+      },
+      "metric_population": {
+        "source": 360,
+        "restored": 360
+      },
+      "participant": {
+        "source": 1800,
+        "restored": 1800
+      },
+      "score_fact": {
+        "source": 10800,
+        "restored": 10800
+      },
+      "rank_fact": {
+        "source": 21600,
+        "restored": 21600
+      },
+      "question": {
+        "source": 7200,
+        "restored": 7200
+      },
+      "question_score": {
+        "source": 432000,
+        "restored": 432000
+      },
+      "source_ref": {
+        "source": 7384,
+        "restored": 7384
+      },
+      "import_batch": {
+        "source": 181,
+        "restored": 181
+      },
+      "import_file": {
+        "source": 181,
+        "restored": 181
+      },
+      "file_object": {
+        "source": 181,
+        "restored": 181
+      },
+      "import_rule": {
+        "source": 1,
+        "restored": 1
+      },
+      "followup": {
+        "source": 8,
+        "restored": 8
+      },
+      "followup_entry": {
+        "source": 16,
+        "restored": 16
+      }
+    },
+    "scoreAggregate": {
+      "c": 10800,
+      "sum_u": 7738670000,
+      "valid_c": 10349,
+      "absent_c": 219
+    },
+    "questionScoreAggregate": {
+      "c": 432000,
+      "sum_u": 7737390000
+    },
+    "ruleRowsCompared": 1,
+    "followupsCompared": 8,
+    "followupEntriesCompared": 16,
+    "objectFilesVerified": 181,
+    "backupSizeBytes": 16711569,
+    "backupSha256": "2ccb4d5ed7159dbac9d4df98129f0288cd3b9c0d4ef85d4107a4557e8712a4db",
+    "backupCreateMs": 6727,
+    "restoreMs": 3494,
+    "failedBackupKeptOldFileIntact": true,
+    "tamperedBackupRejected": true,
+    "unconfirmedOverwriteRejectedAndOriginalIntact": true,
+    "restoredProfileRecordCount": 30,
+    "testDataNature": "SYNTHETIC_THREE_YEAR (3 academic years 2024-09~2027-06 x 10 exams/yr = 30 exams, 60 students, 6 subjects, 40 items)"
+  },
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:59:54.586Z"
+}

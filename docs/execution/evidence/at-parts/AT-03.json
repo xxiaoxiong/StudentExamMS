@@ -1,0 +1,32 @@
+{
+  "id": "AT-03",
+  "status": "PASS",
+  "input": "临时目录放入 summary-24/ranked-99/history-analysis + .txt（目录1）及 + corrupt.xlsx（目录2与纯坏文件目录3）→ imports.discoverInternal(sourcePaths:[dir])",
+  "observed": "目录1发现3文件适配器 exam.summary.v1 / exam.ranked-summary.v1 / exam.history-analysis.v1（.txt跳过），预览警告含 POPULATION_SIZE_UNKNOWN 与 PROVINCE_CITY_DISTRICT_RANK_OVERLAP；提交后 570 条 score_fact 全部关联有效 source_ref（坏引用0），38人数学分与SheetJS一致；目录2含corrupt时坏文件FAILED且有 FILE_PARSE_FAILED 警告、好文件正常提交（import_file不引用坏文件）；纯corrupt目录 phase=FAILED 且不污染E1。",
+  "details": {
+    "adapters1": {
+      "history-analysis.xlsx": "exam.history-analysis.v1",
+      "ranked-summary-99.xlsx": "exam.ranked-summary.v1",
+      "summary-24.xlsx": "exam.summary.v1"
+    },
+    "warningCodesSample": [
+      "STUDENT_NO_UNVERIFIED_DUPLICATES",
+      "SCORE_BASIS_UNCONFIRMED",
+      "TOTAL_WITH_ABSENT_SUBJECT",
+      "NUMERIC_IDENTIFIER_FORMAT",
+      "PROVINCE_CITY_DISTRICT_RANK_OVERLAP",
+      "POPULATION_SIZE_UNKNOWN"
+    ],
+    "totalActiveFacts": 570,
+    "badRefFacts": 0,
+    "mathChecked": 38,
+    "leafCount": 24,
+    "mixedDirCorruptState": "FAILED",
+    "corruptIssueMessage": "文件「corrupt.xlsx」解析失败（xlsx 压缩包结构不完整或已损坏），本次不提交该文件内容",
+    "mixedDirE2Facts": 570,
+    "corruptOnlyPhase": "FAILED"
+  },
+  "evidence": "docs/execution/evidence/at-parts/AT-03.json",
+  "sourceFingerprint": "e64ef2661ee76e401ff3345bae7ccb33116fdc69a4a54d629ca2c05158aace68",
+  "recordedAt": "2026-12-23T07:58:36.178Z"
+}
