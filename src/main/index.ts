@@ -39,6 +39,11 @@ if (process.env.STUDYTRACK_USER_DATA) {
   const dir = path.resolve(process.env.STUDYTRACK_USER_DATA);
   fs.mkdirSync(dir, { recursive: true });
   app.setPath('userData', dir);
+} else if (!app.isPackaged) {
+  // Source/dev mode must never touch the real installed app userData (%APPDATA%\study-track).
+  const devDir = path.join(app.getPath('appData'), 'study-track-dev');
+  fs.mkdirSync(devDir, { recursive: true });
+  app.setPath('userData', devDir);
 }
 app.setName('study-track');
 

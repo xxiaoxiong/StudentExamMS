@@ -52,6 +52,11 @@ export function nodeLibConfig(entryPath: string, outputName: string, extraExtern
       alias: aliases,
       conditions: ['node'],
       mainFields: ['module', 'jsnext:main', 'jsnext']
+    },
+    // Bundle the AI framework runtime into main/worker bundles so packaged apps don't require
+    // dependency test/fixture trees (e.g. @langchain/core testing helpers) at runtime.
+    ssr: {
+      noExternal: true as const
     }
   });
 }

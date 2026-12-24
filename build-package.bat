@@ -46,6 +46,7 @@ echo ============================================
 echo [成功] 打包完成，构建程序已输出到 out 目录：
 echo   [1] 免安装主程序（可直接双击运行）：
 echo       %ROOT_DIR%\out\study-track-win32-x64\study-track.exe
+if exist "%ROOT_DIR%\scripts\print-build-info.mjs" node "%ROOT_DIR%\scripts\print-build-info.mjs" --mode packaged
 if /i "%~1"=="package" goto :open_out
 
 echo   [2] Setup 安装程序：

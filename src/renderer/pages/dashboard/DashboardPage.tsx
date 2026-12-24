@@ -1,660 +1,300 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, Input, Modal, Row, Select, Space, Switch, Table, Tag, Typography, message } from 'antd';
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Space, Table, Typography } from 'antd';
 import ReactECharts from 'echarts-for-react';
-import { callApi, newWriteGuard } from '../../api';
-import { MetricCard, PageHeader, QueryState, RevisionNote, SourceDrawer, StatusTag, StatRow } from '../../components/common';
+import { callApi } from '../../api';
 import { useContextStore, useRegisterPageContext } from '../../stores/context';
-import { formatNum, friendlyError, statusLabel } from '../../utils/format';
-
-function isStaleRevision(err: unknown): boolean {
-  return Boolean(err && typeof err === 'object' && (err as { code?: string }).code === 'STALE_REVISION');
-}
-
-function listItems(data: any): any[] {
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.items)) return data.items;
-  return [];
-}
-
-function signalTargetKind(metricKey: string, metricFamily?: string): 'RANK' | 'POINTS' | 'SCORE_RATE' | 'ITEM_RATE' {
-  if (metricFamily === 'ITEM_RATE' || metricKey === 'ITEM_RATE' || metricKey.startsWith('ITEM_RATE:')) return 'ITEM_RATE';
-  if (metricKey === 'RANK') return 'RANK';
-  if (metricKey === 'POINTS') return 'POINTS';
-  return 'SCORE_RATE';
-}
-
-function formatMeasuredValue(mv: any): string {
-  if (!mv) return '—';
-  if (mv.value === null || mv.value === undefined || mv.state !== 'VALID') {
-    return `${mv.metric || '指标'}：${statusLabel(mv.state)}（无数值）`;
-  }
-  const unit = mv.unit === 'percent' ? '%' : mv.unit === 'point' ? '分' : mv.unit === 'rank' ? '名' : mv.unit === 'pp' ? 'pp' : '';
-  return `${mv.metric || '指标'}：${formatNum(mv.value, mv.precision ?? 1)}${unit}`;
-}
+import { useHistoryScope } from '../../hooks/useHistoryScope';
+import {
+  DataNoteDrawer, DirectionBadge, EmptyState, ErrorNotice, LoadingBlock, MetricTile, Pill, SectionCard,
+  V2PageHeader, examDateLabel, formatScore
+} from '../../components/history-ui';
+import { tokens } from '../../theme/tokens';
+import type { HistoryDashboardDTO } from '../../../shared/history-domain';
+import { HISTORY_RAW_METRIC } from '../../../shared/history-domain';
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const globalClassId = useContextStore((s) => s.globalClassId);
-  const globalExamId = useContextStore((s) => s.globalExamId);
-  const setGlobalClassId = useContextStore((s) => s.setGlobalClassId);
-  const setGlobalExamId = useContextStore((s) => s.setGlobalExamId);
-
-  const [classId, setClassId] = useState<string>(() => searchParams.get('classId') || globalClassId || '');
-  const [examId, setExamId] = useState<string>(() => searchParams.get('examId') || globalExamId || '');
-
-  const [signalTarget, setSignalTarget] = useState<any | null>(null);
-  const [signalMetricRef, setSignalMetricRef] = useState('');
-  const [signalTargetValue, setSignalTargetValue] = useState('');
-  const [signalReason, setSignalReason] = useState('');
-  const [signalSaving, setSignalSaving] = useState(false);
-  const [attPage, setAttPage] = useState(1);
-  const [showExcluded, setShowExcluded] = useState(false);
-  const [sourceRefId, setSourceRefId] = useState<string | null>(null);
-  const [overrideTarget, setOverrideTarget] = useState<{ studentId: string; studentName?: string; ruleId: string; ruleName?: string; mode: 'EXCLUDE' | 'INCLUDE' | 'RESET'; pickStudent?: boolean } | null>(null);
-  const [overrideReason, setOverrideReason] = useState('');
-  const [overrideSaving, setOverrideSaving] = useState(false);
-
-  const syncUrl = (nextClassId: string, nextExamId: string) => {
-    const sp = new URLSearchParams(searchParams);
-    if (nextClassId) sp.set('classId', nextClassId); else sp.delete('classId');
-    if (nextExamId) sp.set('examId', nextExamId); else sp.delete('examId');
-    setSearchParams(sp, { replace: true });
-  };
+  const scope = useHistoryScope();
+  const dataRevision = useContextStore((s) => s.dataRevision);
+  const [noteOpen, setNoteOpen] = useState(false);
 
   useRegisterPageContext({
     pageId: 'dashboard',
-    classId: classId || undefined,
-    examId: examId || undefined,
+    classId: scope.classId || undefined,
+    examId: scope.examId || undefined,
+    subjectCode: 'history',
+    metricCode: HISTORY_RAW_METRIC,
     filters: { scope: 'EXAM_PARTICIPANTS' }
   });
 
-  const classesQ = useQuery({
-    queryKey: ['classes', 'dashboard-options'],
-    queryFn: () => callApi<any>(() => window.studyAPI.classes.list({ filter: { status: 'ACTIVE' }, page: 1, pageSize: 200 }))
-  });
-  const examsQ = useQuery({
-    queryKey: ['exams', 'dashboard-options'],
-    queryFn: () => callApi<any>(() => window.studyAPI.exams.list({ filter: { status: 'ACTIVE' }, page: 1, pageSize: 200, sort: 'exam_date_asc' }))
-  });
-
   const dashQ = useQuery({
-    queryKey: ['analysis', 'dashboard', classId, examId],
-    queryFn: () => callApi<any>(() => window.studyAPI.analysis.dashboard({
-      scope: {
-        examIds: examId ? [examId] : [],
-        classIds: classId ? [classId] : [],
-        populationMode: 'EXAM_PARTICIPANTS'
-      },
-      classId: classId || undefined,
-      examId: examId || undefined
-    }))
-  });
-
-  const classes = listItems(classesQ.data);
-  const exams = listItems(examsQ.data).slice().sort((a, b) => String(a.examDate || '').localeCompare(String(b.examDate || '')));
-
-  const attentionExamIds = useMemo(() => {
-    const latestId = examId || '';
-    const latestDate = latestId ? String(exams.find((e: any) => e.id === latestId)?.examDate || '') : '';
-    const pool = latestDate ? exams.filter((e: any) => String(e.examDate || '') <= latestDate) : exams;
-    const ids = pool.slice(-5).map((e: any) => String(e.id));
-    return ids.length ? ids : (latestId ? [latestId] : []);
-  }, [exams, examId]);
-
-  const attentionQ = useQuery({
-    queryKey: ['analysis', 'attention', 'dashboard', classId, examId, attentionExamIds.join(','), attPage, showExcluded],
-    queryFn: () => callApi<any>(() => window.studyAPI.analysis.attention({
-      scope: {
-        examIds: attentionExamIds,
-        classIds: classId ? [classId] : [],
-        populationMode: 'EXAM_PARTICIPANTS'
-      },
-      page: attPage,
-      pageSize: 20,
-      includeExcluded: showExcluded
-    }))
-  });
-
-  const rulesQ = useQuery({
-    queryKey: ['analysis', 'attentionRules', 'dashboard'],
-    queryFn: () => callApi<any>(() => window.studyAPI.analysis.getAttentionRules({}))
-  });
-
-  const pickStudentsQ = useQuery({
-    queryKey: ['students', 'dashboard-override-pick', classId],
-    enabled: Boolean(overrideTarget?.pickStudent),
-    queryFn: () => callApi<any>(() => window.studyAPI.students.list({ filter: { status: 'ACTIVE', ...(classId ? { classId } : {}) }, page: 1, pageSize: 200 }))
+    queryKey: ['history', 'dashboard', scope.classId, scope.examId, dataRevision],
+    enabled: Boolean(scope.classId || scope.examId),
+    queryFn: () => callApi<HistoryDashboardDTO & Record<string, unknown>>(() => window.studyAPI.analysis.historyDashboard({ scope: scope.scope }))
   });
 
   const dash = dashQ.data;
-  const className = classes.find((c: any) => c.id === classId)?.name || '全部班级';
-  const latestExamId = examId || dash?.latestExamId || '';
-  const examName = exams.find((e: any) => e.id === latestExamId)?.name || dash?.latestExamName || (latestExamId ? '所选考试' : '最新有效考试');
 
-  const cardByKey = useMemo(() => {
-    const m = new Map<string, any>();
-    for (const c of dash?.cards || []) m.set(c.key, c);
-    return m;
-  }, [dash]);
 
-  const trend = useMemo(() => {
-    const rows: any[] = Array.isArray(dash?.trend) ? dash.trend : [];
-    return rows.slice().sort((a, b) => String(a.examDate || '').localeCompare(String(b.examDate || '')));
-  }, [dash]);
-
-  const trendOption = useMemo(() => ({
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['平均得分率(%)', '均分(分)'], top: 0 },
-    grid: { left: 50, right: 54, top: 40, bottom: 48 },
-    xAxis: {
-      type: 'category',
-      data: trend.map((t) => `${t.examName}（${t.examDate}）`),
-      axisLabel: { rotate: trend.length > 4 ? 20 : 0, fontSize: 11 }
-    },
-    yAxis: [
-      { type: 'value', name: '得分率(%)', min: 0, max: 100, position: 'left' },
-      { type: 'value', name: '均分(分)', position: 'right', splitLine: { show: false } }
-    ],
-    series: [
-      {
-        name: '平均得分率(%)', type: 'line', yAxisIndex: 0, connectNulls: false, smooth: false,
-        data: trend.map((t) => (t.meanRate === null || t.meanRate === undefined ? null : Number(t.meanRate))),
-        itemStyle: { color: '#1565a6' }
+  const trendOption = useMemo(() => {
+    const rows = dash?.trend || [];
+    const anyRate = rows.some((t) => t.meanRate !== null && t.meanRate !== undefined);
+    const seriesName = anyRate ? '历史平均得分率' : '历史平均分';
+    const values = rows.map((t) => (anyRate ? t.meanRate : t.meanPoints));
+    return {
+      tooltip: { trigger: 'axis', valueFormatter: (v: any) => (v === null || v === undefined ? '—' : `${Number(v).toFixed(1)}${anyRate ? '%' : '分'}`) },
+      grid: { left: 46, right: 24, top: 30, bottom: 42 },
+      xAxis: {
+        type: 'category',
+        data: rows.map((t) => `${t.examName}\n${examDateLabel(t.examDate)}`),
+        axisLabel: { fontSize: 11, lineHeight: 15, color: tokens.color.textSecondary }
       },
-      {
-        name: '均分(分)', type: 'line', yAxisIndex: 1, connectNulls: false, smooth: false,
-        data: trend.map((t) => (t.meanPoints === null || t.meanPoints === undefined ? null : Number(t.meanPoints))),
-        itemStyle: { color: '#7c3aed' }
-      }
-    ]
-  }), [trend]);
+      yAxis: anyRate
+        ? { type: 'value', name: '得分率%', min: 0, max: 100, axisLabel: { color: tokens.color.textMuted } }
+        : { type: 'value', name: '均分', scale: true, axisLabel: { color: tokens.color.textMuted } },
+      series: [{
+        name: seriesName,
+        type: 'line',
+        data: values,
+        connectNulls: false,
+        symbolSize: rows.length <= 2 ? 10 : 6,
+        smooth: false,
+        itemStyle: { color: tokens.color.primary },
+        lineStyle: { width: 2.5, color: tokens.color.primary }
+      }]
+    };
+  }, [dash]);
 
-  const signals = attentionQ.data?.items || [];
-  const activeTotal = attentionQ.data?.activeTotal ?? (attentionQ.isLoading ? (dash?.attention?.total ?? 0) : 0);
-  const distinctCount = attentionQ.data?.distinctStudentCount ?? 0;
-  const excludedTotal = attentionQ.data?.excludedTotal ?? 0;
-  const signalTotal = attentionQ.data?.total ?? signals.length;
-  const coverage = dash?.coverage || { overallPercent: null, complete: 0, partial: 0, missing: 0 };
-
-  useEffect(() => {
-    if (searchParams.get('focus') !== 'attention') return;
-    const t = setTimeout(() => {
-      document.getElementById('dashboard-attention-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 150);
-    return () => clearTimeout(t);
-  }, [searchParams]);
-
-  const focusAttentionList = () => {
-    const sp = new URLSearchParams(searchParams);
-    sp.set('focus', 'attention');
-    setSearchParams(sp, { replace: true });
-    document.getElementById('dashboard-attention-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const openPrimaryImport = (kind?: string) => {
+    const sp = new URLSearchParams();
+    if (scope.classId) sp.set('classId', scope.classId);
+    if (kind) sp.set('kind', kind);
+    navigate(`/exams/import${sp.toString() ? `?${sp.toString()}` : ''}`);
   };
 
-  const openOverrideModal = (target: NonNullable<typeof overrideTarget>) => {
-    setOverrideTarget(target);
-    setOverrideReason(
-      target.mode === 'EXCLUDE' ? '教师核实后手工排除该信号' :
-      target.mode === 'RESET' ? '教师确认恢复自动规则判定' : ''
+  if (scope.loading || dashQ.isLoading) {
+    return (
+      <div data-testid="dashboard-page">
+        <V2PageHeader title="今日工作台" />
+        <LoadingBlock text="正在读取历史学情…" />
+      </div>
     );
-  };
+  }
+  if (scope.error || dashQ.error) {
+    return (
+      <div data-testid="dashboard-page">
+        <V2PageHeader title="今日工作台" />
+        <ErrorNotice error={scope.error || dashQ.error} onRetry={() => { scope.refetchExams(); void dashQ.refetch(); }} />
+      </div>
+    );
+  }
 
-  const submitOverride = async () => {
-    if (!overrideTarget) return;
-    if (!overrideTarget.studentId) { message.warning('请选择要纳入的学生'); return; }
-    if (!overrideTarget.ruleId) { message.warning('请选择对应规则'); return; }
-    if (overrideReason.trim().length < 2) { message.warning('请填写至少 2 个字的人工调整原因（写入审计）'); return; }
-    setOverrideSaving(true);
-    try {
-      const res = await callApi<any>(async () => window.studyAPI.analysis.setAttentionOverride({
-        studentId: overrideTarget.studentId,
-        ruleId: overrideTarget.ruleId,
-        mode: overrideTarget.mode,
-        reason: overrideReason.trim(),
-        guard: await newWriteGuard(overrideReason.trim().slice(0, 300))
-      }));
-      if (res?.dataRevision !== undefined) useContextStore.getState().setDataRevision(Number(res.dataRevision));
-      message.success(overrideTarget.mode === 'EXCLUDE' ? '已手工排除该信号（不删除任何成绩或证据）' : overrideTarget.mode === 'INCLUDE' ? '已手工纳入该学生信号（与自动信号标注区分）' : '已恢复自动规则判定');
-      setOverrideTarget(null);
-      await queryClient.invalidateQueries();
-    } catch (err) {
-      if (isStaleRevision(err)) {
-        message.warning('数据已被其他操作更新，已刷新，请重试');
-        await queryClient.invalidateQueries();
-      } else {
-        message.error(friendlyError(err));
-      }
-    } finally {
-      setOverrideSaving(false);
-    }
-  };
+  if (!dash || !dash.hasData) {
+    const reason = dash?.reason;
+    const examNoHistory = reason === 'EXAM_NO_HISTORY';
+    const hasScoresGap = reason === 'NO_HISTORY_SCORES';
+    return (
+      <div data-testid="dashboard-page">
+        <V2PageHeader title="今日工作台" description="历史学情助手：导入历史考试，看懂学生和班级，找到失分与行动。" />
+        {scope.resetNotice ? <Alert type="info" showIcon message={scope.resetNotice} style={{ marginBottom: 12 }} /> : null}
+        <EmptyState
+          testId="dashboard-empty-guide"
+          title={examNoHistory ? '这场考试还没有历史学科数据' : hasScoresGap ? '历史成绩还未就绪' : '开始分析历史考试'}
+          description={
+            examNoHistory
+              ? '本次选择的教学对象没有历史成绩（只有其它科目或尚未导入历史）。不会用总分或其它学科代替历史分析。'
+              : hasScoresGap
+                ? '这场考试已有历史学科信息，但还没有可用的历史有效成绩；请导入或确认历史成绩。'
+                : (scope.classes.length
+                  ? '导入一份历史成绩单即可开始；也可以在导入时顺便建立班级与第一次历史考试。所有文件只在本机处理。'
+                  : '先导入一份历史成绩单（或学生名册），系统会在导入流程中引导建立班级和第一次历史考试。文件只在本机处理。')
+          }
+          primaryText="导入历史成绩"
+          primaryAction={() => openPrimaryImport()}
+          secondaryText="先导入学生名册"
+          secondaryAction={() => openPrimaryImport('roster')}
+          extra={hasScoresGap || examNoHistory ? <Button type="link" onClick={() => navigate(scope.examId ? `/exams/${scope.examId}?tab=data${scope.classId ? `&classId=${scope.classId}` : ''}` : '/exams')}>查看该考试数据详情</Button> : '支持 Excel / CSV / 粘贴；仅本机解析，不上传网络'}
+        />
+      </div>
+    );
+  }
 
-  const openSignalModal = (signal: any) => {
-    setSignalTarget(signal);
-    setSignalMetricRef(signal.metricFamily === 'ITEM_RATE' ? 'ITEM_RATE' : (signal.metricKey || 'SCORE_RATE'));
-    setSignalTargetValue('');
-    setSignalReason(`${signal.ruleName || '关注信号'}：${signal.explanation || '自动规则提示，需教师复核'}`.slice(0, 900));
-  };
+  const m = dash.metrics;
+  const latestExamId = dash.scope.examId || scope.examId || '';
+  const goExam = (tab?: string) => navigate(`/exams/${encodeURIComponent(latestExamId)}?${new URLSearchParams({ ...(scope.classId ? { classId: scope.classId } : {}), ...(tab ? { tab } : {}) }).toString()}`);
+  const reviewTarget = () => navigate(`/students?${new URLSearchParams({ ...(scope.classId ? { classId: scope.classId } : {}), review: '1' }).toString()}`);
 
-  const submitSignalFollowup = async () => {
-    if (!signalTarget) return;
-    if (!signalMetricRef.trim()) {
-      message.warning('请填写目标指标 metricRef');
-      return;
-    }
-    if (signalReason.trim().length < 2) {
-      message.warning('请填写关注原因与备注（至少 2 个字）');
-      return;
-    }
-    const targetValueNum = signalTargetValue.trim() === '' ? null : Number(signalTargetValue);
-    if (targetValueNum !== null && !Number.isFinite(targetValueNum)) {
-      message.warning('目标值必须是有效数字');
-      return;
-    }
-    setSignalSaving(true);
-    try {
-      const kind = signalTargetKind(signalTarget.metricKey, signalTarget.metricFamily);
-      const target: Record<string, unknown> = { kind };
-      if (targetValueNum !== null) target.targetValue = targetValueNum;
-      const subMatch = signalMetricRef.trim().match(/^subject:([^:]+):/);
-      if (subMatch) {
-        target.subjectCode = subMatch[1];
-        target.metricCode = signalMetricRef.trim();
-      }
-      const tagId = kind === 'ITEM_RATE' ? (signalTarget.tagId || undefined) : undefined;
-      const guard = await newWriteGuard();
-      const res = await callApi<any>(() => window.studyAPI.followups.create({
-        data: {
-          studentId: signalTarget.studentId,
-          classId: classId || undefined,
-          examId: signalTarget.examIds?.slice(-1)[0] || latestExamId || undefined,
-          metricRef: signalMetricRef.trim(),
-          ...(tagId ? { tagId } : {}),
-          reason: signalReason.trim(),
-          target,
-          source: 'ATTENTION_SIGNAL'
-        },
-        guard
-      }));
-      if (res?.dataRevision !== undefined) useContextStore.getState().setDataRevision(Number(res.dataRevision));
-      message.success('已创建正式跟进，自动信号与教师跟进分开管理');
-      setSignalTarget(null);
-      await queryClient.invalidateQueries();
-    } catch (err) {
-      if (isStaleRevision(err)) {
-        message.warning('数据已被其他操作更新，已刷新，请重试');
-        await queryClient.invalidateQueries();
-      } else {
-        message.error(friendlyError(err));
-      }
-    } finally {
-      setSignalSaving(false);
-    }
-  };
-
-  const improveVal = cardByKey.get('improveCount')?.value;
-  const declineVal = cardByKey.get('declineCount')?.value;
-  const meanRateVal = cardByKey.get('meanScoreRate')?.value;
-  const meanScoreVal = cardByKey.get('meanScore')?.value;
-
-  const signalColumns: any[] = [
+  const recentColumns: any[] = [
+    { title: '日期', dataIndex: 'examDate', width: 110, render: (v: string) => examDateLabel(v) },
     {
-      title: '学生', dataIndex: 'studentName', width: 110,
-      render: (_: unknown, r: any) => (
-        <Button type="link" size="small" style={{ padding: 0 }} onClick={() => navigate(`/students/${r.studentId}`)}>
-          {r.studentName || r.studentId}
-        </Button>
-      )
-    },
-    {
-      title: '触发规则', dataIndex: 'ruleName', width: 180,
-      render: (_: unknown, r: any) => <Space size={4} wrap><span>{r.ruleName || r.ruleId}</span><Tag>{r.metricKey}</Tag></Space>
-    },
-    {
-      title: '触发规则解释', dataIndex: 'explanation',
+      title: '考试', dataIndex: 'name',
       render: (v: string, r: any) => (
-        <Space size={4} direction="vertical" style={{ fontSize: 12 }}>
-          <span>{v || '—'}</span>
-          {r.overrideMode ? (
-            <Tag color={r.overrideMode === 'EXCLUDE' ? 'orange' : 'blue'} data-testid={`signal-override-tag-${r.studentId}-${r.ruleId}`}>
-              {r.overrideMode === 'EXCLUDE' ? '手工排除' : '手工纳入'}：{r.overrideReason || ''}
-            </Tag>
-          ) : null}
+        <Space size={6} wrap>
+          <span style={{ fontWeight: 600 }}>{v}</span>
+          {!r.hasHistorySubject ? <Pill tone="neutral">无历史数据</Pill> : !r.hasHistoryScores ? <Pill tone="warn">待历史成绩</Pill> : null}
         </Space>
       )
     },
     {
-      title: '数值摘要（measuredValues）', dataIndex: 'measuredValues', width: 260,
-      render: (vals: any[]) => (
-        <Space size={4} wrap>
-          {(vals || []).slice(0, 4).map((mv, i) => <Tag key={i} color={mv.state === 'VALID' ? 'blue' : 'default'}>{formatMeasuredValue(mv)}</Tag>)}
-          {!vals?.length ? '—' : null}
-        </Space>
-      )
+      title: '历史满分', key: 'max', width: 130,
+      render: (_: unknown, r: any) => r.maxConfirmed ? <span>{formatScore(r.maxPoints, 0)} 分</span> : <Pill tone="warn">待确认</Pill>
     },
     {
-      title: '数据版本', dataIndex: 'dataRevision', width: 110,
-      render: (v: number) => <Tag color="geekblue">R{v}</Tag>
+      title: '实考 / 应考', key: 'attend', width: 130,
+      render: (_: unknown, r: any) => r.hasHistoryScores ? <span>{r.validCount} / {r.expectedCount}{r.absentCount ? <span style={{ color: tokens.color.textMuted }}>（缺考 {r.absentCount}）</span> : null}</span> : <span style={{ color: tokens.color.textMuted }}>—</span>
     },
     {
-      title: '操作', key: 'action', width: 300, fixed: 'right',
-      render: (_: unknown, r: any) => (
-        <Space size={4} wrap>
-          <Button
-            size="small" type="link" style={{ padding: 0 }}
-            disabled={!r.sourceRefIds?.length}
-            data-testid={`signal-source-${r.studentId}-${r.ruleId}`}
-            onClick={() => setSourceRefId(r.sourceRefIds[0])}
-          >来源</Button>
-          {r.overrideMode !== 'EXCLUDE' ? (
-            <Button size="small" type="link" style={{ padding: 0 }} data-testid={`to-followup-${r.studentId}`} onClick={() => openSignalModal(r)}>转为正式关注</Button>
-          ) : null}
-          {r.overrideMode !== 'EXCLUDE' ? (
-            <Button size="small" type="link" danger style={{ padding: 0 }} data-testid={`signal-exclude-${r.studentId}-${r.ruleId}`} onClick={() => openOverrideModal({ studentId: r.studentId, studentName: r.studentName, ruleId: r.ruleId, ruleName: r.ruleName, mode: 'EXCLUDE' })}>排除</Button>
-          ) : null}
-          {r.overrideMode ? (
-            <Button size="small" type="link" style={{ padding: 0 }} data-testid={`signal-reset-${r.studentId}-${r.ruleId}`} onClick={() => openOverrideModal({ studentId: r.studentId, studentName: r.studentName, ruleId: r.ruleId, ruleName: r.ruleName, mode: 'RESET' })}>恢复自动</Button>
-          ) : null}
-        </Space>
-      )
+      title: '逐题', key: 'q', width: 96,
+      render: (_: unknown, r: any) => r.questionStatus === 'COMPLETE' ? <Pill tone="ok">已齐</Pill> : r.questionStatus === 'PARTIAL' ? <Pill tone="warn">部分</Pill> : <Pill tone="neutral">无</Pill>
+    },
+    {
+      title: '', key: 'op', width: 110,
+      render: (_: unknown, r: any) => r.hasHistorySubject
+        ? <Button type="link" size="small" style={{ padding: 0 }} onClick={() => navigate(`/exams/${encodeURIComponent(r.id)}?${new URLSearchParams({ ...(scope.classId ? { classId: scope.classId } : {}) }).toString()}`)}>查看分析</Button>
+        : <Button type="link" size="small" style={{ padding: 0 }} onClick={() => navigate(`/exams/${encodeURIComponent(r.id)}?tab=data${scope.classId ? `&classId=${scope.classId}` : ''}`)}>查看数据</Button>
     }
   ];
 
   return (
     <div data-testid="dashboard-page">
-      <PageHeader
-        title="班主任工作台"
-        subtitle="面向当前班级与当前考试的真实学情总览；所有数值均来自本地库，缺失值不补 0，自动信号与教师正式跟进分开管理。"
-        extra={
+      <V2PageHeader
+        title="今日工作台"
+        description={<>最近考试：<strong>{dash.scope.examName}</strong> · {examDateLabel(dash.scope.examDate)} · {dash.scope.className}</>}
+        actions={
           <>
-            <Button type="primary" data-testid="dashboard-import-btn" onClick={() => navigate('/data')}>导入数据</Button>
-            <Button onClick={() => navigate('/exams')}>新建考试</Button>
+            <Button type="primary" data-testid="dashboard-import-btn" onClick={() => openPrimaryImport()}>+ 导入新考试</Button>
+            <Button onClick={() => goExam()}>查看本次分析</Button>
+            <Button onClick={() => setNoteOpen(true)}>数据说明</Button>
           </>
         }
       />
+      {scope.resetNotice ? <Alert type="info" showIcon message={scope.resetNotice} style={{ marginBottom: 12 }} /> : null}
 
-      <Card size="small" style={{ marginBottom: 12 }}>
-        <Space size={16} wrap>
-          <Space size={6}>
-            <span style={{ fontSize: 13, color: '#475569' }}>班级</span>
-            <Select
-              aria-label="工作台班级选择"
-              showSearch
-              optionFilterProp="label"
-              value={classId || undefined}
-              allowClear
-              placeholder="全部班级"
-              style={{ width: 200 }}
-              options={classes.map((c: any) => ({ value: c.id, label: c.name }))}
-              onChange={(v) => {
-                setClassId(v || '');
-                setGlobalClassId(v || null);
-                syncUrl(v || '', examId);
-              }}
-            />
-          </Space>
-          <Space size={6}>
-            <span style={{ fontSize: 13, color: '#475569' }}>当前考试</span>
-            <Select
-              aria-label="工作台当前考试选择"
-              showSearch
-              optionFilterProp="label"
-              value={examId || undefined}
-              allowClear
-              placeholder="最新有效考试"
-              style={{ width: 260 }}
-              options={exams.map((e: any) => ({ value: e.id, label: `${e.name}（${e.examDate}）` }))}
-              onChange={(v) => {
-                setExamId(v || '');
-                setGlobalExamId(v || null);
-                syncUrl(classId, v || '');
-              }}
-            />
-          </Space>
-          <RevisionNote revision={dash?.dataRevision} />
-        </Space>
-      </Card>
-
-      {dashQ.error ? (
-        <Alert
-          type="error" showIcon message="工作台数据读取失败" description={friendlyError(dashQ.error)}
-          action={<Button size="small" onClick={() => void dashQ.refetch()}>重试</Button>} style={{ marginBottom: 12 }}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12 }}>
+        <MetricTile
+          testId="card-valid-count"
+          label="实考 / 应考"
+          value={m.validCount}
+          unit={`/ ${m.expectedCount} 人`}
+          hint={`缺考 ${m.absentCount} 人${m.unknownCount ? `；未扫描/未知 ${m.unknownCount} 人` : ''}；真 0 分计入实考`}
+          onClick={() => goExam('overview')}
         />
-      ) : null}
+        <MetricTile
+          testId="card-mean-score"
+          label="历史平均分"
+          value={m.meanPoints !== null ? formatScore(m.meanPoints, 1) : '—'}
+          unit={m.maxStatus === 'CONFIRMED' ? `/ ${formatScore(m.maxPoints, 0)} 分` : ''}
+          hint={m.maxStatus === 'CONFIRMED' ? `平均得分率 ${m.meanScoreRate !== null ? `${formatScore(m.meanScoreRate, 1)}%` : '—'}（含真 0，缺考排除）` : '满分待确认，暂不计算得分率与进退步'}
+          tone={m.maxStatus === 'CONFIRMED' ? 'default' : 'warn'}
+          onClick={() => goExam('overview')}
+        />
+        <MetricTile
+          testId="card-delta"
+          label="较上次变化"
+          value={m.comparisonAvailable && m.deltaRate !== null ? <span><DirectionBadge delta={m.deltaRate} unit="pp" /></span> : '—'}
+          hint={m.comparisonAvailable ? `基线：${m.baselineExamName}；共同可比 ${m.comparableCount ?? 0} 人（进步 ${m.improveCount ?? 0} / 退步 ${m.declineCount ?? 0}）${(m.notComparableCount ?? 0) > 0 ? `；不可比 ${m.notComparableCount}` : ''}` : (m.comparisonReason || '导入下一次考试后可对比')}
+          tone={m.comparisonAvailable ? 'default' : 'warn'}
+          onClick={() => (m.comparisonAvailable ? goExam('students') : setNoteOpen(true))}
+        />
+        <MetricTile
+          testId="card-review"
+          label="待复核学生"
+          value={m.reviewCount}
+          unit="人"
+          hint={`基于历史关注规则的自动提示，需教师复核；不是结论或标签`}
+          tone={m.reviewCount > 0 ? 'warn' : 'default'}
+          onClick={reviewTarget}
+        />
+      </div>
 
-      {dash && !dash.hasData && !dashQ.isLoading ? (
-        <Card size="small" style={{ marginBottom: 12, background: '#f8fbff', borderColor: '#bfdbfe' }} data-testid="dashboard-empty-guide">
-          <Space direction="vertical" size={8} style={{ width: '100%' }}>
-            <Typography.Text strong>尚未有可用于工作台的有效成绩数据</Typography.Text>
-            <Typography.Text type="secondary">
-              下一步：1）先建班并导入学生花名册（同名学生不会自动合并）；2）新建考试或导入成绩单；3）至少两次考试后才能计算进退步对比。
-            </Typography.Text>
-            <Space wrap>
-              <Button type="primary" onClick={() => navigate('/data')}>去导入花名册/成绩</Button>
-              <Button onClick={() => navigate('/exams')}>新建考试</Button>
-              <Button onClick={() => navigate('/students')}>学生建档</Button>
-            </Space>
-          </Space>
-        </Card>
-      ) : null}
-
-      <QueryState loading={dashQ.isLoading && !dash} error={null} empty={false}>
-        <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
-          <Col flex="1 1 180px">
-            <MetricCard
-              testId="card-valid-count"
-              title="有效 / 参评人数"
-              value={cardByKey.get('validCount')?.value !== null && cardByKey.get('validCount')?.value !== undefined ? `${cardByKey.get('validCount').value} 人` : '—'}
-              hint={cardByKey.get('validCount')?.hint || `对象：${className} · ${examName}；分母口径见考试详情覆盖表`}
-              onClick={() => navigate(cardByKey.get('validCount')?.drillDown || `/class?examId=${encodeURIComponent(latestExamId)}${classId ? `&classId=${encodeURIComponent(classId)}` : ''}`)}
-            />
-          </Col>
-          <Col flex="1 1 180px">
-            <MetricCard
-              testId="card-mean-rate"
-              title="平均得分率"
-              value={meanRateVal !== null && meanRateVal !== undefined ? `${formatNum(Number(meanRateVal), 1)}%` : '—'}
-              hint={meanScoreVal !== null && meanScoreVal !== undefined
-                ? `均分 ${formatNum(Number(meanScoreVal), 2)} 分；${cardByKey.get('meanScoreRate')?.hint || `${className} · ${examName}`}`
-                : (cardByKey.get('meanScoreRate')?.hint || `对象：${className} · ${examName}；按同口径得分率统计`)}
-              onClick={() => navigate(cardByKey.get('meanScoreRate')?.drillDown || `/class?examId=${encodeURIComponent(latestExamId)}`)}
-            />
-          </Col>
-          <Col flex="1 1 180px">
-            <MetricCard
-              title="数据覆盖率"
-              value={coverage.overallPercent !== null && coverage.overallPercent !== undefined ? `${Number(coverage.overallPercent).toFixed(1)}%` : '—'}
-              hint={`对象：${className} · ${examName}；分数/排名完整 ${coverage.complete} 项、部分 ${coverage.partial} 项、缺失 ${coverage.missing} 项`}
-              status={coverage.overallPercent !== null && Number(coverage.overallPercent) < 100 ? 'WARN' : undefined}
-              onClick={() => navigate(cardByKey.get('coveragePercent')?.drillDown || `/data${latestExamId ? `?examId=${encodeURIComponent(latestExamId)}` : ''}`)}
-            />
-          </Col>
-          <Col flex="1 1 180px">
-            <MetricCard
-              testId="card-improve"
-              title="进步人数"
-              value={improveVal !== null && improveVal !== undefined ? `${improveVal} 人` : '—'}
-              hint={cardByKey.get('improveCount')?.hint || `对象：${className}；需至少两次同口径可比考试`}
-              onClick={() => navigate(cardByKey.get('improveCount')?.drillDown || `/compare?directionFilter=IMPROVE`)}
-            />
-          </Col>
-          <Col flex="1 1 180px">
-            <MetricCard
-              testId="card-decline"
-              title="退步人数"
-              value={declineVal !== null && declineVal !== undefined ? `${declineVal} 人` : '—'}
-              hint={cardByKey.get('declineCount')?.hint || `对象：${className}；需至少两次同口径可比考试`}
-              onClick={() => navigate(cardByKey.get('declineCount')?.drillDown || `/compare?directionFilter=DECLINE`)}
-            />
-          </Col>
-          <Col flex="1 1 200px">
-            <MetricCard
-              testId="card-attention"
-              title="关注信号（条 / 人）"
-              value={`${activeTotal} 条 / ${distinctCount} 人`}
-              hint={`对象：${className}；与下方信号列表同范围、同规则、同版本，点击定位列表`}
-              status={activeTotal > 0 ? 'WARN' : undefined}
-              onClick={focusAttentionList}
-            />
-          </Col>
-        </Row>
-      </QueryState>
-
-      <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
-        <Col xs={24} lg={15}>
-          <Card size="small" title="多考均分 / 得分率趋势（缺失考试断线，不补 0）" extra={<span style={{ fontSize: 12, color: '#64748b' }}>{className}</span>}>
-            <QueryState
-              loading={dashQ.isLoading}
-              error={null}
-              empty={!dashQ.isLoading && !dashQ.error && (trend.length === 0 || !dash?.hasData)}
-              emptyText="暂无趋势数据。请先在数据中心导入花名册与至少两次考试成绩；单次或无有效分考试不会虚构趋势连线。"
-              onRetry={() => void dashQ.refetch()}
-            >
-              {trend.length > 0 ? <ReactECharts option={trendOption} style={{ height: 260, width: '100%' }} notMerge /> : null}
-            </QueryState>
-          </Card>
-        </Col>
-        <Col xs={24} lg={9}>
-          <Card size="small" title="覆盖摘要与快速入口" extra={latestExamId ? <Button size="small" type="link" onClick={() => navigate(`/exams/${latestExamId}`)}>考试详情</Button> : null}>
-            <StatRow items={[
-              { title: '完整覆盖项', value: coverage.complete ?? 0 },
-              { title: '部分覆盖项', value: coverage.partial ?? 0 },
-              { title: '缺失覆盖项', value: coverage.missing ?? 0 }
-            ]} />
-            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-              覆盖率 {coverage.overallPercent !== null && coverage.overallPercent !== undefined ? `${Number(coverage.overallPercent).toFixed(1)}%` : '—'}。缺失科目、缺考人数与未核对项请在考试详情“数据覆盖表”逐项核对；不在名单不等于 0 分。
-            </Typography.Paragraph>
-            <Space wrap>
-              <Button size="small" onClick={() => navigate(latestExamId ? `/exams/${latestExamId}` : '/exams')}>去考试详情看缺失科目</Button>
-              <Button size="small" onClick={() => navigate('/compare')}>进退步矩阵</Button>
-              <Button size="small" onClick={() => navigate('/class')}>班级学情</Button>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
-
-      <Card
-        id="dashboard-attention-section"
-        data-testid="dashboard-attention-section"
-        size="small"
-        title={`关注信号列表（有效 ${activeTotal} 条 / ${distinctCount} 人${excludedTotal ? `；已手工排除 ${excludedTotal} 条` : ''}）`}
-        extra={
-          <Space wrap size={8}>
-            <span style={{ fontSize: 12 }}>显示已排除项 <Switch size="small" checked={showExcluded} onChange={(c) => { setShowExcluded(c); setAttPage(1); }} aria-label="显示已排除信号" /></span>
-            <Button size="small" data-testid="attention-manual-include-btn" onClick={() => openOverrideModal({ studentId: '', ruleId: '', mode: 'INCLUDE', pickStudent: true })}>手工纳入学生</Button>
-            {attentionQ.error ? <Button size="small" onClick={() => void attentionQ.refetch()}>重试信号</Button> : <StatusTag value={activeTotal ? 'REVIEW' : 'COMPLETE'} />}
-          </Space>
-        }
-      >
-        {attentionQ.error && !signals.length ? (
-          <Alert type="warning" showIcon message="关注信号读取失败" description={friendlyError(attentionQ.error)} style={{ marginBottom: 8 }} />
-        ) : null}
-        <QueryState
-          loading={attentionQ.isLoading && !signals.length}
-          error={null}
-          empty={!attentionQ.isLoading && signals.length === 0}
-          emptyText={dash?.hasData ? '当前范围暂无触发规则的关注信号；可前往班级学情或进退步矩阵主动核查，信号不自动变为教师结论。' : '暂无成绩数据，导入成绩后将按确定性规则生成复核信号。'}
-          onRetry={() => void attentionQ.refetch()}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: 12, marginBottom: 12 }} data-testid="dashboard-main-grid">
+        <SectionCard
+          title="教学待办 / 重点发现"
+          testId="dashboard-todos"
+          extra={<span style={{ fontSize: 12, color: tokens.color.textMuted }}>{dash.todos.length ? `${dash.todos.length} 项` : '暂无待办'}</span>}
         >
-          <Table
-            rowKey={(r: any) => `${r.studentId}-${r.ruleId}-${(r.examIds || []).join('_')}`}
-            columns={signalColumns}
-            dataSource={signals}
-            size="small"
-            scroll={{ x: 'max-content' }}
-            pagination={{ current: attPage, pageSize: 20, total: signalTotal, onChange: (p) => setAttPage(p), showTotal: (t) => `共 ${t} 条` }}
-          />
-        </QueryState>
-      </Card>
+          {dash.todos.length === 0 ? (
+            <div style={{ color: tokens.color.textMuted, padding: '18px 4px', fontSize: 13 }}>当前没有需要立即复核的项。可以查看本次考试分析，或为关注学生建立教学跟进。</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {dash.todos.map((t, i) => (
+                <button
+                  key={`${t.kind}-${t.targetStudentId || i}`}
+                  data-testid={`dashboard-todo-${t.kind}`}
+                  onClick={() => {
+                    if (!t.targetRoute || !scope.classId || t.targetRoute.includes('classId=')) { if (t.targetRoute) navigate(t.targetRoute); return; }
+                    navigate(`${t.targetRoute}${t.targetRoute.includes('?') ? '&' : '?'}classId=${encodeURIComponent(scope.classId)}`);
+                  }}
+                  style={{ textAlign: 'left', border: `1px solid ${tokens.color.border}`, background: t.severity === 'WARN' ? '#fffbf2' : tokens.color.bgSubtle, borderRadius: tokens.radius.sm, padding: '10px 12px', cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'flex-start' }}
+                >
+                  <span style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, flexShrink: 0, background: t.severity === 'WARN' ? tokens.color.warning : tokens.color.accent }} />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontWeight: 600, fontSize: 13, color: tokens.color.text }}>{t.title}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: tokens.color.textSecondary, marginTop: 2, lineHeight: 1.55 }}>{t.detail}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </SectionCard>
 
-      <SourceDrawer sourceRefId={sourceRefId} onClose={() => setSourceRefId(null)} />
+        <SectionCard
+          title="历史成绩趋势"
+          testId="dashboard-trend"
+          extra={<span style={{ fontSize: 12, color: tokens.color.textMuted }}>{dash.scope.className} · 实际有效数据</span>}
+        >
+          {dash.trend.length === 0 ? (
+            <div style={{ color: tokens.color.textMuted, padding: '18px 4px', fontSize: 13 }}>暂无趋势数据。</div>
+          ) : (
+            <>
+              <ReactECharts option={trendOption} style={{ height: 230, width: '100%' }} notMerge />
+              <div style={{ fontSize: 12, color: tokens.color.textMuted, marginTop: 4 }}>
+                {dash.trend.length === 1
+                  ? '仅一场历史考试，仅显示单点，不虚构趋势；导入下一次考试后可对比。'
+                  : (dash.trend.every((t) => t.meanRate === null) ? '满分待确认的场次不计算得分率，图中缺失点断线而不补 0。' : '按同口径历史平均得分率绘制；缺失场次断线不补 0；不同试卷难度可能影响得分率解释。')}
+              </div>
+            </>
+          )}
+        </SectionCard>
+      </div>
 
-      <Modal
-        title={overrideTarget?.mode === 'EXCLUDE' ? '手工排除关注信号' : overrideTarget?.mode === 'RESET' ? '恢复自动规则判定' : '手工纳入关注信号'}
-        open={Boolean(overrideTarget)}
-        onCancel={() => setOverrideTarget(null)}
-        onOk={() => void submitOverride()}
-        confirmLoading={overrideSaving}
-        okText="确认提交"
-        cancelText="取消"
-        destroyOnHidden
+      <SectionCard
+        title="最近考试记录"
+        extra={<Button size="small" type="link" onClick={() => navigate('/exams')}>全部历史考试</Button>}
+        bodyStyle={{ padding: 0 }}
       >
-        {overrideTarget ? (
-          <Space direction="vertical" size={10} style={{ width: '100%' }}>
-            {overrideTarget.pickStudent ? (
-              <>
-                <div>
-                  <div style={{ marginBottom: 4 }}>选择学生</div>
-                  <Select
-                    aria-label="手工纳入学生选择" style={{ width: '100%' }} placeholder="选择要手工纳入的学生"
-                    data-testid="override-student-select"
-                    value={overrideTarget.studentId || undefined}
-                    onChange={(v) => setOverrideTarget({ ...overrideTarget, studentId: v || '' })}
-                    options={listItems(pickStudentsQ.data).map((s: any) => ({ value: s.id, label: s.displayName || s.id }))}
-                  />
-                </div>
-                <div>
-                  <div style={{ marginBottom: 4 }}>关联规则</div>
-                  <Select
-                    aria-label="手工纳入规则选择" style={{ width: '100%' }} placeholder="选择规则"
-                    data-testid="override-rule-select"
-                    value={overrideTarget.ruleId || undefined}
-                    onChange={(v) => setOverrideTarget({ ...overrideTarget, ruleId: v || '' })}
-                    options={(Array.isArray(rulesQ.data) ? rulesQ.data : (rulesQ.data?.items || [])).map((r: any) => ({ value: r.id, label: r.name || r.id }))}
-                  />
-                </div>
-              </>
-            ) : (
-              <Alert
-                type="info" showIcon
-                message={`学生：${overrideTarget.studentName || overrideTarget.studentId}｜规则：${overrideTarget.ruleName || overrideTarget.ruleId}`}
-                description={overrideTarget.mode === 'RESET' ? '恢复后将按当前已保存规则自动判定，清除该学生该规则的人工排除/纳入记录。' : '人工纳入/排除只改变信号视图并记录审计原因，不改动任何成绩事实，也不会自动创建或关闭正式跟进。'}
-              />
-            )}
-            <div>
-              <div style={{ marginBottom: 4 }}>调整原因（必填，写入审计）</div>
-              <Input.TextArea rows={3} aria-label="人工纳入排除原因" data-testid="override-reason-input" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder="请填写具体原因" />
-            </div>
-          </Space>
-        ) : null}
-      </Modal>
+        <Table
+          rowKey="id"
+          size="small"
+          pagination={false}
+          dataSource={dash.recentExams.slice(0, 6)}
+          columns={recentColumns}
+          scroll={{ x: 'max-content' }}
+        />
+      </SectionCard>
 
-      <Modal
-        title="将自动信号转为正式教师关注"
-        open={Boolean(signalTarget)}
-        onCancel={() => setSignalTarget(null)}
-        onOk={() => void submitSignalFollowup()}
-        confirmLoading={signalSaving}
-        okText="确认创建正式跟进"
-        cancelText="取消"
-        destroyOnHidden
-      >
-        {signalTarget ? (
-          <Space direction="vertical" size={10} style={{ width: '100%' }}>
-            <Alert
-              type="info" showIcon
-              message={`学生：${signalTarget.studentName || signalTarget.studentId}｜规则：${signalTarget.ruleName || signalTarget.ruleId}`}
-              description="自动信号仅作复核线索。创建后进入教师正式跟进列表，与自动信号分开管理，不会自动关闭。"
-            />
-            <div>
-              <div style={{ marginBottom: 4 }}>目标指标（metricRef）</div>
-              <Input data-testid="signal-metric-ref-input" aria-label="关注目标指标" value={signalMetricRef} onChange={(e) => setSignalMetricRef(e.target.value)} placeholder="如 subject:math:raw 或 SCORE_RATE" />
-            </div>
-            <div>
-              <div style={{ marginBottom: 4 }}>阶段目标值（可选）</div>
-              <Input type="number" data-testid="signal-target-value-input" aria-label="关注目标值" value={signalTargetValue} onChange={(e) => setSignalTargetValue(e.target.value)} placeholder="留空则仅作过程关注" />
-            </div>
-            <div>
-              <div style={{ marginBottom: 4 }}>关注原因与备注（必填）</div>
-              <Input.TextArea rows={3} data-testid="signal-reason-input" aria-label="关注原因与备注" value={signalReason} onChange={(e) => setSignalReason(e.target.value)} />
-            </div>
-          </Space>
-        ) : null}
-      </Modal>
+      <DataNoteDrawer open={noteOpen} onClose={() => setNoteOpen(false)}>
+        <Typography.Paragraph>
+          <strong>当前口径：</strong>历史学科（{dash.scope.subjectName}），主指标 {dash.scope.metricCode || HISTORY_RAW_METRIC}，数据版本 R{dash.dataRevision}。
+        </Typography.Paragraph>
+        <Typography.Paragraph>
+          <strong>有效人数：</strong>真 0 分计入实考；缺考、未扫描、未知分开统计，不补 0。当前有效 {m.validCount}、应考 {m.expectedCount}、缺考 {m.absentCount}、未知 {m.unknownCount}。
+        </Typography.Paragraph>
+        <Typography.Paragraph>
+          <strong>平均分与得分率：</strong>{m.maxStatus === 'CONFIRMED' ? `满分 ${formatScore(m.maxPoints, 0)} 分已确认，可计算得分率。` : '满分待确认，仅保留原始分，暂不计算得分率与进退步。'}
+        </Typography.Paragraph>
+        <Typography.Paragraph>
+          <strong>进退步：</strong>{m.comparisonAvailable ? `基线 ${m.baselineExamName}，共同有效学生口径（可比 ${m.comparableCount} 人、不可比 ${m.notComparableCount} 人）；缺考不算退步。` : (m.comparisonReason || '缺少可比基线。')}
+        </Typography.Paragraph>
+        <Typography.Paragraph>
+          <strong>覆盖：</strong>历史分 {dash.practice.coverage.score.available}/{dash.practice.coverage.score.expected}；逐题状态 {dash.practice.questionStatus === 'NONE' ? '暂无' : dash.practice.questionStatus === 'PARTIAL' ? '部分' : '已齐'}；已确认题型 {dash.practice.confirmedTypeTags}、已确认知识标签 {dash.practice.confirmedKnowledgeTags}（PROPOSED 不计入正式统计）。
+        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary">
+          所有数值来自本地 SQLite 事实与确定性计算；演示或外部数据不会混入当前工作区。数据进入更多维度后可在此查看来源与版本。
+        </Typography.Paragraph>
+      </DataNoteDrawer>
     </div>
   );
 }

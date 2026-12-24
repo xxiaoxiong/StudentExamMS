@@ -1,130 +1,111 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, cleanup, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { ConfigProvider, message } from 'antd';
-import { DashboardPage } from '../../src/renderer/pages/dashboard/DashboardPage';
-import { AnalysisRulesPanel } from '../../src/renderer/pages/settings/AnalysisRulesPanel';
-import { StudentDetailPage } from '../../src/renderer/pages/students/StudentDetailPage';
-import { QuestionsPage } from '../../src/renderer/pages/questions/QuestionsPage';
-import { FollowupsPage } from '../../src/renderer/pages/followups/FollowupsPage';
-import { ClassAnalysisPage } from '../../src/renderer/pages/class/ClassAnalysisPage';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { ConfigProvider } from 'antd';
+import { ExamsPage } from '../../src/renderer/pages/exams/ExamsPage';
+import { ExamDetailPage } from '../../src/renderer/pages/exams/ExamDetailPage';
+import { SettingsPage } from '../../src/renderer/pages/settings/SettingsPage';
 import { useContextStore } from '../../src/renderer/stores/context';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-
 if (!window.matchMedia) {
   window.matchMedia = ((query: string) => ({
-    matches: false, media: query, onchange: null,
-    addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn()
+    matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn()
   })) as unknown as typeof window.matchMedia;
 }
 class ResizeObserverMock { observe() {} unobserve() {} disconnect() {} }
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 const rawGetComputedStyle = window.getComputedStyle.bind(window);
-window.getComputedStyle = ((elt: Element, pseudo?: string | null) => {
-  void pseudo;
-  return rawGetComputedStyle(elt);
-}) as typeof window.getComputedStyle;
+window.getComputedStyle = ((elt: Element, pseudo?: string | null) => { void pseudo; return rawGetComputedStyle(elt); }) as typeof window.getComputedStyle;
 window.scrollTo = vi.fn() as any;
 Element.prototype.scrollTo = vi.fn() as any;
 HTMLElement.prototype.scrollIntoView = vi.fn() as any;
+vi.mock('echarts-for-react', () => ({ default: (props: any) => <div data-testid="echarts-instance" data-option={JSON.stringify(props.option)} /> }));
 
-vi.mock('echarts-for-react', () => ({
-  default: (props: any) => <div data-testid="echarts-instance" data-option={JSON.stringify(props.option)} />
-}));
-
-const okRes = (data: any) => ({ ok: true, data, requestId: 'gap-ui' });
+const okRes = (data: any) => ({ ok: true, data, requestId: 't' });
 const fn = (data: any) => vi.fn(async (_input?: any) => okRes(data));
+const CLASSES = [{ id: 'c1', name: '高二1班' }];
 
-function makeApi(overrides: Record<string, Record<string, any>> = {}) {
-  const base: Record<string, any> = {
-    system: { getStorageSummary: fn({ dataRevision: 7 }) },
-    classes: { list: fn({ items: [{ id: 'c1', name: '高二1班', status: 'ACTIVE' }], total: 1 }), listSubjects: fn([{ code: 'math', displayName: '数学' }, { code: 'english', displayName: '英语' }]) },
-    exams: {
-      list: fn({ items: [{ id: 'e1', name: '九月月考', examDate: '2026-09-01', status: 'ACTIVE' }, { id: 'e2', name: '十月月考', examDate: '2026-10-01', status: 'ACTIVE' }], total: 2 }),
-      get: fn({ id: 'e2', name: '十月月考', examDate: '2026-10-01', subjects: [{ id: 'es-m', subjectCode: 'math', subjectName: '数学' }, { id: 'es-e', subjectCode: 'english', subjectName: '英语' }], metrics: [] })
+const EXAMS = [
+  { id: 'e3', name: '历史月考三', examDate: '2026-11-25', examType: '历史考试', status: 'ACTIVE', hasHistorySubject: true, hasHistoryScores: true, metricCode: 'subject:history:raw', metricBasis: 'RAW', maxU: null, maxPoints: null, maxConfirmed: false, validCount: 3, absentCount: 0, participantCount: 3, expectedCount: 3, unknownCount: 0, questionStatus: 'NONE', questionCount: 0, rankAvailable: false, revision: 1 },
+  { id: 'eMath', name: '数学周测', examDate: '2026-10-25', examType: 'EXAM', status: 'ACTIVE', hasHistorySubject: false, hasHistoryScores: false, metricCode: null, metricBasis: null, maxU: null, maxPoints: null, maxConfirmed: false, validCount: 0, absentCount: 0, participantCount: 2, expectedCount: 2, unknownCount: 0, questionStatus: 'NONE', questionCount: 0, rankAvailable: false, revision: 1 },
+  { id: 'e2', name: '历史月考二', examDate: '2026-10-20', examType: '历史考试', status: 'ACTIVE', hasHistorySubject: true, hasHistoryScores: true, metricCode: 'subject:history:raw', metricBasis: 'RAW', maxU: 1000000, maxPoints: 100, maxConfirmed: true, validCount: 2, absentCount: 1, participantCount: 3, expectedCount: 3, unknownCount: 0, questionStatus: 'COMPLETE', questionCount: 2, rankAvailable: true, revision: 1 }
+];
+
+function overview() {
+  return {
+    examId: 'e2', examName: '历史月考二', examDate: '2026-10-20', classId: 'c1', className: '高二1班', hasHistory: true, dataRevision: 7,
+    metric: { metricCode: 'subject:history:raw', displayName: '历史原始分', scoreBasis: 'RAW', maxU: 1000000, maxPoints: 100, maxConfirmed: true, meanPoints: 72.5, meanScoreRate: 72.5, validCount: 2, absentCount: 1, notSelectedCount: 0, unknownCount: 0, expectedCount: 3, histogram: [{ label: '70-79', count: 1, minU: 700000, maxU: 800000 }, { label: '80-89', count: 1, minU: 800000, maxU: 900000 }], thresholds: {} },
+    comparison: { available: true, reason: null, baselineExamId: 'e1', baselineExamName: '历史月考一', baselineExamDate: '2026-09-20', metricKey: 'subject:history:raw:SCORE_RATE', populationMode: 'COMMON_STUDENTS', commonStudentCount: 3, baseOnlyCount: 0, currentOnlyCount: 0, improveCount: 1, declineCount: 1, flatCount: 0, comparableCount: 2, notComparableCount: 1, deltaRate: 2.5, deltaPoints: 2.5 },
+    cohorts: [], practice: { questionCount: 2, questionStatus: 'COMPLETE', confirmedTypeTags: 1, confirmedKnowledgeTags: 1, rankAvailable: true, coverage: { score: { available: 2, expected: 3, complete: false }, rank: { available: 2, expected: 3, status: 'COMPLETE' }, questions: { status: 'COMPLETE' }, tags: { confirmedType: 1, confirmedKnowledge: 1, proposed: 1 } } },
+    todos: []
+  };
+}
+
+function createApiMock() {
+  const compareItems = [
+    { studentId: 's1', studentName: '学生甲', currentStatus: 'VALID', metrics: { 'subject:history:raw:SCORE_RATE': { baseValue: 60, currentValue: 75, delta: 15, unit: 'pp', direction: 'IMPROVE', comparability: 'COMPARABLE', reasons: ['同口径得分率可比'] } } },
+    { studentId: 's2', studentName: '学生乙', currentStatus: 'VALID', metrics: { 'subject:history:raw:SCORE_RATE': { baseValue: 80, currentValue: 70, delta: -10, unit: 'pp', direction: 'DECLINE', comparability: 'COMPARABLE', reasons: ['同口径得分率可比'] } } },
+    { studentId: 's3', studentName: '学生丙', currentStatus: 'ABSENT', metrics: { 'subject:history:raw:SCORE_RATE': { baseValue: 0, currentValue: null, delta: null, unit: 'pp', direction: 'UNKNOWN', comparability: 'NOT_COMPARABLE', reasons: ['当前考试缺考，不算退步'] } } }
+  ];
+  return {
+    system: {
+      getStorageSummary: fn({ dataRevision: 7 }),
+      getSettings: fn({ thresholds: { pass: 60, excellent: 80, low: 30 } }),
+      updateSettings: fn({ dataRevision: 8 }),
+      selectSavePath: fn({ canceled: true }),
+      getAboutInfo: fn({
+        appVersion: '2.0.0', buildId: '2.0.0+bb3f93138d0a-modified', commit: 'bb3f93138d0a', commitDirty: true,
+        mode: 'PACKAGED', userDataDir: 'C:\\Demo\\config', workspaceDir: 'C:\\Demo\\workspace', workspaceId: 'ws-1',
+        electron: '37.10.3', chrome: '138.0.0.0', node: '22.21.1'
+      }),
+      getAccessLockStatus: fn({ enabled: false, unlocked: true }),
+      getStorageInfo: fn({
+        workspaceDir: 'C:\\Demo\\workspace', workspaceId: 'ws-1', dbSizeBytes: 1024, diskFreeBytes: 1024 ** 3 * 10,
+        summary: { dataRevision: 7, counts: { student: 1, exam: 2, score_fact: 2, question_score: 2, followup: 0 } }
+      }),
+      getDiagnostics: fn({ lines: ['[info] runtime_ready'] })
     },
-    students: {
-      list: fn({ items: [{ id: 's1', displayName: '合成生一', status: 'ACTIVE' }, { id: 's2', displayName: '合成生二', status: 'ACTIVE' }], total: 2 }),
-      get: fn({ id: 's1', displayName: '合成生一', status: 'ACTIVE', memberships: [], notes: [], identifiers: [] })
-    },
+    classes: { list: fn({ items: CLASSES, total: 1, page: 1, pageSize: 100 }) },
+    exams: { create: fn({ item: { id: 'new-e' }, dataRevision: 8 }), coverage: fn({ examId: 'e2', participantRecords: 3, matchedStudents: 3, effectiveParticipants: 3, knownAbsent: 1, items: [{ key: 'score:history', label: '历史原始分', kind: 'SCORE', subjectCode: 'history', metricCode: 'subject:history:raw', expectedCount: 3, availableCount: 2, knownMissing: 0, unverifiedCount: 0, verificationStatus: 'PARTIAL' }], summary: { complete: 0, partial: 1, missing: 0, unverified: 0 }, dataRevision: 7 }) },
+    imports: { listBatches: fn({ items: [{ id: 'batch123456789', kind: 'EXAM', state: 'COMMITTED', commitRevision: 5, createdAt: '2026-10-20T08:00:00.000Z' }], total: 1, page: 1, pageSize: 50 }), getBatch: fn({ id: 'batch123456789' }), previewUndo: fn({ canUndo: true, undoToken: 'u1', affectedCount: 3, dependencies: [], warnings: [], summary: '可安全撤回' }), commitUndo: fn({ dataRevision: 9 }) },
     analysis: {
-      dashboard: fn({
-        hasData: true, dataRevision: 7, latestExamId: 'e2', latestExamName: '十月月考', baselineExamId: 'e1',
-        cards: [
-          { key: 'validCount', label: '有效人数', value: 38, unit: '人', hint: '高二1班', status: 'OK', drillDown: '/class?examId=e2&classId=c1' },
-          { key: 'meanScoreRate', label: '平均得分率', value: 72.5, unit: '%', hint: '高二1班', status: 'OK', drillDown: '/class?examId=e2&classId=c1' },
-          { key: 'improveCount', label: '进步人数', value: 12, unit: '人', hint: '进步口径', status: 'OK', drillDown: '/compare?baselineExamId=e1&currentExamId=e2&classId=c1&metricKeys=POINTS&directionFilter=IMPROVE' },
-          { key: 'declineCount', label: '退步人数', value: 8, unit: '人', hint: '退步口径', status: 'OK', drillDown: '/compare?baselineExamId=e1&currentExamId=e2&classId=c1&metricKeys=POINTS&directionFilter=DECLINE' },
-          { key: 'attentionCount', label: '关注信号数', value: 2, unit: '条', hint: '同源', status: 'WARN', drillDown: '/dashboard?focus=attention&examId=e2&classId=c1' }
-        ],
-        trend: [], attention: { total: 2, items: [], distinctStudentCount: 2 },
-        coverage: { overallPercent: 90, complete: 9, partial: 1, missing: 0 }
-      }),
-      attention: fn({
-        items: [
-          { studentId: 's1', studentName: '合成生一', ruleId: 'r-drop', ruleName: '名次下降', metricKey: 'RANK', metricFamily: 'RANK', explanation: '名次下降达到阈值', sourceRefIds: ['sr-1'], measuredValues: [], dataRevision: 7, examIds: ['e1', 'e2'], evidenceIds: ['ev1'], severity: 'REVIEW' },
-          { studentId: 's3', studentName: '合成生三', ruleId: 'r-item', ruleName: '题型低得分', metricKey: 'ITEM_RATE:obj', metricFamily: 'ITEM_RATE', tagId: 'tag-obj', explanation: '题型得分率低', sourceRefIds: [], measuredValues: [], dataRevision: 7, examIds: ['e1', 'e2'], evidenceIds: ['ev2'], severity: 'REVIEW' }
-        ],
-        total: 2, activeTotal: 2, excludedTotal: 1, distinctStudentCount: 2, page: 1, pageSize: 20, rulesUsed: [], dataRevision: 7
-      }),
-      getAttentionRules: fn({ items: [{ id: 'r-drop', name: '名次下降', metricFamily: 'RANK' }], dataRevision: 7 }),
-      setAttentionOverride: fn({ key: 'k', dataRevision: 8 }),
-      source: fn({ id: 'sr-1', sourceKind: 'DIRECT_CELL', sheetName: '成绩表', cellRange: 'B2', description: '数学源单元格', links: [] }),
-      studentProfile: fn({
-        studentId: 's1', displayName: '合成生一', dataRevision: 7, memberships: [],
-        records: [{ examId: 'e2', examName: '十月月考', examDate: '2026-10-01', classLabel: '高二1班', scores: [{ metricId: 'm1', metricCode: 'subject:math:raw', displayName: '数学原始分', subjectCode: 'math', scoreBasis: 'RAW', valueStatus: 'VALID', pointsU: 800000, ranks: [] }] }],
-        followups: []
-      }),
-      classStats: fn({ classId: 'c1', examId: 'e2', items: [], dataRevision: 7, populationMode: 'EXAM_PARTICIPANTS', memberChanges: { commonCount: 0, currentOnlyCount: 0, previousOnlyCount: 0 } })
+      historyExamList: fn({ items: EXAMS, total: 3, dataRevision: 7, latestHistoryExamId: 'e3' }),
+      historyExamOverview: fn(overview()),
+      historyCompare: fn({ comparable: true, reasons: ['同口径'], baselineExamId: 'e1', currentExamId: 'e2', classId: 'c1', metricKey: 'subject:history:raw:SCORE_RATE', metricBase: 'subject:history:raw', populationMode: 'COMMON_STUDENTS', commonStudentCount: 3, baseOnlyCount: 0, currentOnlyCount: 0, improveCount: 1, declineCount: 1, flatCount: 0, comparableCount: 2, notComparableCount: 1, items: compareItems, total: 3, page: 1, pageSize: 200, dataRevision: 7 }),
+      getHistoryAttentionRules: fn({ items: [{ id: 'history-rate-drop', name: '历史得分率明显下降（同口径）', enabled: true, metricFamily: 'SCORE_RATE', baselineSelector: 'PREVIOUS_COMPARABLE', threshold: 5, direction: 'DECLINE', minComparables: 2, requireComparable: true, subjectCode: 'history' }], legacyRules: [{ id: 'rate-drop', name: '得分率明显下降（同口径）', enabled: true, metricFamily: 'SCORE_RATE' }], dataRevision: 7 }),
+      saveHistoryAttentionRules: fn({ rules: [], dataRevision: 8 })
     },
-    followups: { list: fn({ items: [], total: 0 }), create: fn({ item: { id: 'fu1' }, dataRevision: 8 }), addEntry: fn({}), updateState: fn({}), review: fn({}) },
     questions: {
-      list: fn({ items: [], total: 0 }),
-      analysis: fn({ items: [{ id: 'q1', subjectCode: 'math', sectionKey: 'OBJECTIVE' }], total: 1, studentScores: [{ questionId: 'q1', displayNumber: '1', pointsU: 50000, maxU: 50000, status: 'VALID' }], dataRevision: 7 }),
-      typeTrend: fn({ items: [{ tagId: 'tag-obj', tagLabel: '选择题', tagCode: 'obj', examId: 'e2', examName: '十月月考', examDate: '2026-10-01', rate: 55, coverage: 1, comparable: true, reasons: [] }], dataRevision: 7 }),
-      heatmap: fn({ items: [], dataRevision: 7 }),
-      detail: fn(null), reconcile: fn({ items: [] })
+      historyAnalysis: fn({
+        subjectCode: 'history', total: 2, dataRevision: 7,
+        items: [
+          { id: 'q1', displayNumber: 'Q1', maxU: 400000, validCount: 2, expectedParticipantCount: 3, meanU: 275000, scoreRate: 68.8, lossU: 250000, sumMaxU: 800000, sumPointsU: 550000, nonFullCount: 2, absentCount: 1, notSelectedCount: 0, unverifiedCount: 0, verificationState: 'VERIFIED', tags: [{ tagId: 't1', namespace: 'QUESTION_TYPE', role: 'PRIMARY', status: 'CONFIRMED', label: '选择题', code: 'choice' }], sourceRefIds: ['sr2'] },
+          { id: 'q2', displayNumber: 'Q2', maxU: 600000, validCount: 2, expectedParticipantCount: 3, meanU: 450000, scoreRate: 75, lossU: 300000, sumMaxU: 1200000, sumPointsU: 900000, nonFullCount: 2, absentCount: 1, notSelectedCount: 0, unverifiedCount: 0, verificationState: 'VERIFIED', tags: [{ tagId: 't2', namespace: 'KNOWLEDGE', role: 'SECONDARY', status: 'CONFIRMED', label: '近代史', code: 'modern' }], sourceRefIds: ['sr2'] }
+        ],
+        studentScores: []
+      }),
+      setType: fn({ dataRevision: 8 })
     },
     knowledge: {
-      catalog: fn([{ id: 'tag-obj', label: '选择题', code: 'obj', subjectCode: 'math' }, { id: 'tag-sub', label: '解答题', code: 'sub', subjectCode: 'math' }])
-    }
+      catalog: fn([
+        { id: 't1', namespace: 'QUESTION_TYPE', code: 'choice', label: '选择题', active: true, taxonomyVersion: 'v1' },
+        { id: 't2', namespace: 'KNOWLEDGE', code: 'modern', label: '近代史', active: true, taxonomyVersion: 'v1' },
+        { id: 't3', namespace: 'KNOWLEDGE', code: 'timeline', label: '时间线/时序', active: true, taxonomyVersion: 'v1' }
+      ]),
+      upsertTag: fn({ dataRevision: 8 }),
+      archiveTag: fn({ dataRevision: 8 }),
+      map: fn({ dataRevision: 8 })
+    },
+    followups: { list: fn({ items: [], total: 0, page: 1, pageSize: 100, dataRevision: 7 }) }
   };
-  for (const [ns, methods] of Object.entries(overrides)) {
-    base[ns] = { ...(base[ns] || {}), ...methods };
-  }
-  return new Proxy(base, {
-    get(target, prop: string) {
-      if (!(prop in target)) target[prop] = {};
-      const nsObj = target[prop];
-      if (nsObj && typeof nsObj === 'object' && !nsObj.__wrappedNs) {
-        target[prop] = new Proxy(nsObj, {
-          get(nsTarget: any, m: string) {
-            if (!(m in nsTarget)) nsTarget[m] = fn({ items: [], total: 0, dataRevision: 7 });
-            return nsTarget[m];
-          }
-        });
-        Object.defineProperty(target[prop], '__wrappedNs', { value: true, enumerable: false });
-      }
-      return target[prop];
-    }
-  });
 }
 
-function LocationProbe() {
-  const loc = useLocation();
-  return <div data-testid="location-probe">{loc.pathname}{loc.search}</div>;
-}
-
-function NavButton({ to, label }: { to: string; label: string }) {
-  const navigate = useNavigate();
-  return <button type="button" onClick={() => navigate(to)}>{label}</button>;
-}
-
-function renderRoutes(ui: ReactElement, routePath: string, initialEntry: string, extraRoutes?: ReactElement) {
+function renderAt(ui: ReactElement, routePath: string, initialEntry: string, extraRoutes?: ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 }, mutations: { retry: false } } });
   return render(
     <ConfigProvider>
@@ -139,201 +120,110 @@ function renderRoutes(ui: ReactElement, routePath: string, initialEntry: string,
     </ConfigProvider>
   );
 }
+function LocationProbe() {
+  const loc = useLocation();
+  return <div data-testid="location-probe">{loc.pathname}{loc.search}</div>;
+}
 
-let api: ReturnType<typeof makeApi>;
-
+let api: ReturnType<typeof createApiMock>;
 beforeEach(() => {
-  api = makeApi();
+  api = createApiMock();
   (window as any).studyAPI = api;
-  useContextStore.getState().setGlobalClassId(null);
-  useContextStore.getState().setGlobalExamId(null);
-  useContextStore.getState().setGlobalSubjectCode('');
+  useContextStore.setState({ classes: CLASSES, classExams: [{ id: 'e1', name: '历史月考一', examDate: '2026-09-20' }, { id: 'e2', name: '历史月考二', examDate: '2026-10-20' }], recentClassId: 'c1', recentExamId: 'e2', activeScope: { classId: null, className: '', examId: null, examName: null, examDate: null } });
 });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-afterEach(() => {
-  message.destroy();
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-describe('UI gap closure component tests (T04-06/07, T05-03/05)', () => {
-  it('T04-07 Dashboard cards use backend drillDown, attention card stays on Dashboard同源列表, attention query uses multi-exam scope', async () => {
-    renderRoutes(
-      <DashboardPage />, '/dashboard', '/dashboard?classId=c1&examId=e2',
-      <>
-        <Route path="/compare" element={<LocationProbe />} />
-        <Route path="/class" element={<LocationProbe />} />
-        <Route path="/followups" element={<LocationProbe />} />
-      </>
-    );
-    await screen.findByText('12 人');
-    await screen.findByText('2 条 / 2 人');
-
-    // Attention query uses up to 5 recent exams (>=2 here), not just the single selected exam.
-    await waitFor(() => {
-      const calls = (api.analysis.attention as any).mock.calls as any[];
-      expect(calls.some((c) => JSON.stringify(c[0]?.scope?.examIds) === JSON.stringify(['e1', 'e2']))).toBe(true);
-    });
-    const callsAll = (api.analysis.attention as any).mock.calls as any[];
-    const multiCall = callsAll.filter((c) => c[0]?.scope?.examIds?.length > 1).pop()!;
-    expect(multiCall[0].scope.examIds).toEqual(['e1', 'e2']);
-    expect(multiCall[0].scope.classIds).toEqual(['c1']);
-
-    // Improve card navigates to backend card.drillDown with baseline/current/metricKeys/directionFilter.
-    fireEvent.click(screen.getByTestId('card-improve'));
-    const loc1 = await screen.findByTestId('location-probe');
-    expect(loc1.textContent).toContain('/compare?');
-    expect(loc1.textContent).toContain('directionFilter=IMPROVE');
-    expect(loc1.textContent).toContain('baselineExamId=e1');
+describe('V2 exam / settings UI closure', () => {
+  it('ExamsPage lists history status/max/valid/coverage, marks math-only exam missing history, and creates history-only empty exam', async () => {
+    renderAt(<ExamsPage />, '/exams', '/exams?classId=c1', <Route path="/exams/:id" element={<LocationProbe />} />);
+    expect(await screen.findByText('历史月考三')).toBeTruthy();
+    expect(screen.getByText('数学周测')).toBeTruthy();
+    expect(screen.getByText('缺历史数据')).toBeTruthy();
+    expect(screen.getAllByText('满分待确认').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('已齐（2 题）')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('exams-import-btn'));
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe('/exams/import?classId=c1'));
   });
 
-  it('T04-06 Dashboard attention source drawer, manual EXCLUDE with reason audit and includeExcluded toggle work via UI', async () => {
-    renderRoutes(<DashboardPage />, '/dashboard', '/dashboard?classId=c1&examId=e2');
-    await screen.findByTestId('signal-source-s1-r-drop');
-
-    // Source drawer opens real analysis.source.
-    fireEvent.click(screen.getByTestId('signal-source-s1-r-drop'));
-    await waitFor(() => expect(api.analysis.source).toHaveBeenCalledWith({ sourceRefId: 'sr-1' }));
-
-    // EXCLUDE button -> modal -> OK calls setAttentionOverride with EXCLUDE and reason.
-    fireEvent.click(screen.getByTestId('signal-exclude-s1-r-drop'));
-    const okBtn = await screen.findByRole('button', { name: '确认提交' });
-    await act(async () => { fireEvent.click(okBtn); });
-    await waitFor(() => expect(api.analysis.setAttentionOverride).toHaveBeenCalled());
-    const ovArg = (api.analysis.setAttentionOverride as any).mock.calls[0][0] as any;
-    expect(ovArg.studentId).toBe('s1');
-    expect(ovArg.ruleId).toBe('r-drop');
-    expect(ovArg.mode).toBe('EXCLUDE');
-    expect(ovArg.reason.length).toBeGreaterThanOrEqual(2);
-
-    // Toggle includeExcluded switch -> query called with includeExcluded: true.
-    fireEvent.click(screen.getByRole('switch', { name: '显示已排除信号' }));
-    await waitFor(() => {
-      const calls = (api.analysis.attention as any).mock.calls;
-      expect(calls.some((c: any[]) => c[0]?.includeExcluded === true)).toBe(true);
-    });
+  it('ExamsPage quick create empty exam sends only history subject + metric', async () => {
+    renderAt(<ExamsPage />, '/exams', '/exams?classId=c1', <Route path="/exams/:id" element={<LocationProbe />} />);
+    await screen.findByText('历史月考三');
+    fireEvent.click(screen.getByRole('button', { name: '创建空考试' }));
+    expect(await screen.findByText('创建空历史考试')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('create-exam-name'), { target: { value: '历史十二月月考' } });
+    fireEvent.click(screen.getByRole('button', { name: '创建并补充数据' }));
+    await waitFor(() => expect(api.exams.create).toHaveBeenCalled());
+    const payload = (api.exams.create as any).mock.calls[0][0].data;
+    expect(payload.subjects).toEqual([{ subjectCode: 'history', maxRawU: null }]);
+    expect(payload.metrics).toHaveLength(1);
+    expect(payload.metrics[0].metricCode).toBe('subject:history:raw');
+    expect(payload.metrics[0].maxU).toBeNull();
   });
 
-  it('T04-06 ITEM_RATE attention signal converts to followup with kind ITEM_RATE and data.tagId (never inside target)', async () => {
-    renderRoutes(<DashboardPage />, '/dashboard', '/dashboard?classId=c1&examId=e2');
-    await screen.findByText('题型低得分');
-    fireEvent.click(screen.getByTestId('to-followup-s3'));
-    await screen.findByText('将自动信号转为正式教师关注');
-    // Prefill reason already non-empty; submit modal ok.
-    const modalOk = await screen.findByRole('button', { name: /确认创建正式跟进/ });
-    await act(async () => { fireEvent.click(modalOk); });
-    await waitFor(() => expect(api.followups.create).toHaveBeenCalled());
-    const payload = (api.followups.create as any).mock.calls[0][0] as any;
-    expect(payload.data.target.kind).toBe('ITEM_RATE');
-    expect(payload.data.tagId).toBe('tag-obj');
-    expect('tagId' in payload.data.target).toBe(false);
+  it('Exam workspace single scope: overview -> students compare -> questions loss -> knowledge -> data', async () => {
+    renderAt(<ExamDetailPage />, '/exams/:id', '/exams/e2?classId=c1');
+    expect(await screen.findByTestId('exam-workspace-header')).toBeTruthy();
+    expect(screen.getByTestId('exam-workspace-header').textContent).toContain('历史月考二');
+    expect(screen.getByTestId('exam-workspace-header').textContent).toContain('满分 100 分 · 已确认');
+    await waitFor(() => expect(screen.getByTestId('exam-tab-overview')).toBeTruthy());
+    expect(screen.getByText('历史成绩分布')).toBeTruthy();
+    expect(screen.getByText(/共同可比 2 人/)).toBeTruthy();
+    const ovCall = (api.analysis.historyExamOverview as any).mock.calls[0][0];
+    expect(ovCall).toMatchObject({ examId: 'e2', classId: 'c1' });
+    fireEvent.click(screen.getByRole('tab', { name: '学生表现' }));
+    await waitFor(() => expect(screen.getByTestId('exam-tab-students')).toBeTruthy());
+    expect(await screen.findByText(/\+15pp/)).toBeTruthy();
+    expect(screen.getByText(/-10pp/)).toBeTruthy();
+    expect(screen.getByText(/当前考试缺考，不算退步/)).toBeTruthy();
+    const cmpCall = (api.analysis.historyCompare as any).mock.calls[0][0];
+    expect(cmpCall.currentExamId).toBe('e2');
+    expect(cmpCall.populationMode).toBe('COMMON_STUDENTS');
+    fireEvent.click(screen.getByRole('tab', { name: '题目分析' }));
+    await waitFor(() => expect(screen.getByTestId('exam-tab-questions')).toBeTruthy());
+    expect(await screen.findByText('Q1')).toBeTruthy();
+    expect(screen.getByText('Q2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: '知识与讲评' }));
+    await waitFor(() => expect(screen.getByTestId('exam-tab-knowledge')).toBeTruthy());
+    expect(await screen.findByText('近代史')).toBeTruthy();
+    expect(screen.getByText(/待确认标签建议/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: '数据详情' }));
+    await waitFor(() => expect(screen.getByTestId('exam-tab-data')).toBeTruthy());
+    expect(await screen.findByText('历史原始分')).toBeTruthy();
+    expect(screen.getByText('导入批次与安全撤回（高级）')).toBeTruthy();
   });
 
-  it('T04-06 AnalysisRulesPanel renders subjectCode/scoreBasis/tagId columns and saves them with rules', async () => {
-    const richRule = {
-      id: 'r-custom', name: '数学赋分题型下降', enabled: true, metricFamily: 'ITEM_RATE',
-      baselineSelector: 'PREVIOUS_COMPARABLE', threshold: 40, direction: 'BELOW', minComparables: 2,
-      requireComparable: true, subjectCode: 'math', scoreBasis: 'ASSIGNED', tagId: 'tag-obj'
-    };
-    api = makeApi({
-      analysis: {
-        getAttentionRules: fn({ items: [richRule], dataRevision: 7 }),
-        saveAttentionRules: fn({ rules: [richRule], dataRevision: 9 })
-      }
-    });
-    (window as any).studyAPI = api;
-    renderRoutes(<AnalysisRulesPanel />, '/settings', '/settings');
-    await screen.findByDisplayValue('数学赋分题型下降');
-    await screen.findByText('选择题（choice）', { selector: '.ant-select-selection-item, span' }).catch(() => null);
-
-    const subDiv = Array.from(document.querySelectorAll('div[aria-label="规则学科-r-custom"]'))[0] as HTMLElement;
-    const basisDiv = Array.from(document.querySelectorAll('div[aria-label="规则计分口径-r-custom"]'))[0] as HTMLElement;
-    const tagDiv = Array.from(document.querySelectorAll('div[aria-label="规则题型标签-r-custom"]'))[0] as HTMLElement;
-    expect(subDiv).toBeTruthy();
-    expect(subDiv.textContent).toContain('数学');
-    expect(basisDiv.textContent).toContain('ASSIGNED');
-    expect(tagDiv.textContent).toContain('选择题');
-
-    await act(async () => { fireEvent.click(screen.getByTestId('save-attention-rules-btn')); });
-    await waitFor(() => expect(api.analysis.saveAttentionRules).toHaveBeenCalled());
-    const arg = (api.analysis.saveAttentionRules as any).mock.calls[0][0] as any;
-    expect(arg.rules[0]).toMatchObject({ id: 'r-custom', subjectCode: 'math', scoreBasis: 'ASSIGNED', tagId: 'tag-obj' });
+  it('Settings history resources templates only add missing history dimension tags and rules show legacy disabled read-only', async () => {
+    renderAt(<SettingsPage />, '/settings', '/settings?tab=resources&sub=tags');
+    expect(await screen.findByText('历史教学资料：题型 / 知识点 / 教学维度')).toBeTruthy();
+    await screen.findByText('选择题');
+    fireEvent.click(screen.getByRole('button', { name: '按历史学科维度模板补充' }));
+    await waitFor(() => expect(api.knowledge.upsertTag).toHaveBeenCalled());
+    const added = (api.knowledge.upsertTag as any).mock.calls.map((c: any[]) => c[0].data.code);
+    expect(added).not.toContain('timeline');
+    expect(added).toEqual(expect.arrayContaining(['historical_source', 'causal_compare', 'material_analysis', 'argumentation']));
+    expect((api.knowledge.upsertTag as any).mock.calls.every((c: any[]) => c[0].data.subjectCode === 'history')).toBe(true);
   });
 
-  it('T05-03 StudentDetailPage "去逐题分析" navigates with tab=analysis, studentId, subjectCode and examId', async () => {
-    renderRoutes(
-      <StudentDetailPage />, '/students/:id', '/students/s1',
-      <Route path="/questions" element={<LocationProbe />} />
-    );
-    const btn = await screen.findByTestId('student-detail-go-questions');
-    await screen.findByText(/题型与个人逐题摘要/);
-    fireEvent.click(btn);
-    const loc = await screen.findByTestId('location-probe');
-    expect(loc.textContent).toContain('/questions?');
-    expect(loc.textContent).toContain('tab=analysis');
-    expect(loc.textContent).toContain('studentId=s1');
-    expect(loc.textContent).toContain('subjectCode=math');
-    expect(loc.textContent).toContain('examId=e2');
+  it('Settings history rules keep legacy non-history rules isolated and save only history rules', async () => {
+    renderAt(<SettingsPage />, '/settings', '/settings?tab=rules');
+    expect(await screen.findByText('历史关注规则（仅历史学科，自动提示需教师复核）')).toBeTruthy();
+    await waitFor(() => expect(screen.getByDisplayValue('历史得分率明显下降（同口径）')).toBeTruthy());
+    expect(screen.getByText('非历史 · 已停用（只读保留）')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '保存历史规则' }));
+    await waitFor(() => expect(api.analysis.saveHistoryAttentionRules).toHaveBeenCalled());
+    const payload = (api.analysis.saveHistoryAttentionRules as any).mock.calls[0][0];
+    expect(payload.rules.every((r: any) => r.subjectCode === 'history')).toBe(true);
   });
 
-  it('T05-03 QuestionsPage reacts to URL searchParams changes and passes sectionKey filter to questions.analysis', async () => {
-    renderRoutes(
-      <>
-        <NavButton label="跳转URL" to="/questions?tab=analysis&studentId=s2&subjectCode=english&examId=e2&sectionKey=SUBJECTIVE" />
-        <QuestionsPage />
-      </>,
-      '/questions', '/questions?tab=list&subjectCode=math&examId=e2'
-    );
-    await screen.findByText('逐题列表');
-    expect(api.questions.analysis).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByText('跳转URL'));
-    await screen.findByText('当前指定学生逐题得分表');
-    await waitFor(() => {
-      expect(api.questions.analysis).toHaveBeenCalledWith(expect.objectContaining({
-        examId: 'e2', subjectCode: 'english', studentId: 's2', sectionKey: 'SUBJECTIVE'
-      }));
-    });
-  });
-
-  it('T05-05 QuestionsPage type trend entry navigates to FollowupsPage and auto-opens prefilled ITEM_RATE modal with tag select', async () => {
-    renderRoutes(
-      <QuestionsPage />, '/questions', '/questions?tab=typeTrend&subjectCode=math&examId=e2&studentId=s1',
-      <Route path="/followups" element={<FollowupsPage />} />
-    );
-    const btn = await screen.findByTestId('type-trend-followup-tag-obj');
-    fireEvent.click(btn);
-
-    await screen.findByText('新建关注与阶段目标');
-    await waitFor(() => expect(api.knowledge.catalog).toHaveBeenCalledWith(expect.objectContaining({ namespace: 'QUESTION_TYPE' })));
-    const kindSelect = document.querySelector('div[aria-label="目标类型"]') as HTMLElement;
-    expect(kindSelect?.textContent).toContain('ITEM_RATE');
-    const tagSelect = document.querySelector('div[aria-label="关注标签ID"]') as HTMLElement;
-    await waitFor(() => expect(tagSelect?.textContent).toContain('选择题'));
-
-    // Fill reason and student prefilled s1; submit create -> tagId and ITEM_RATE target sent.
-    const reasonInput = screen.getByLabelText('关注原因') as HTMLTextAreaElement;
-    fireEvent.change(reasonInput, { target: { value: '题型连续低于阈值需课堂指导' } });
-    const createBtn = screen.getByRole('button', { name: '创建关注' });
-    await act(async () => { fireEvent.click(createBtn); });
-    await waitFor(() => expect(api.followups.create).toHaveBeenCalled());
-    const arg = (api.followups.create as any).mock.calls[0][0] as any;
-    expect(arg.data.studentId).toBe('s1');
-    expect(arg.data.tagId).toBe('tag-obj');
-    expect(arg.data.target.kind).toBe('ITEM_RATE');
-  });
-
-  it('T05-05 ClassAnalysisPage header entry navigates to /followups with create=1 and classId/examId prefilled', async () => {
-    renderRoutes(
-      <ClassAnalysisPage />, '/class', '/class?classId=c1&examId=e2',
-      <Route path="/followups" element={<LocationProbe />} />
-    );
-    const btn = await screen.findByTestId('class-create-followup-btn');
-    fireEvent.click(btn);
-    const loc = await screen.findByTestId('location-probe');
-    expect(loc.textContent).toContain('/followups?');
-    expect(loc.textContent).toContain('create=1');
-    expect(loc.textContent).toContain('classId=c1');
-    expect(loc.textContent).toContain('examId=e2');
+  it('Settings diagnostics About panel shows version, build id, mode and local paths without developer-only data revision', async () => {
+    renderAt(<SettingsPage />, '/settings', '/settings?tab=data&sub=security');
+    const about = await screen.findByTestId('about-info');
+    await waitFor(() => expect(about.textContent).toContain('2.0.0+bb3f93138d0a-modified'));
+    expect(about.textContent).toContain('2.0.0');
+    expect(about.textContent).toContain('安装/打包版');
+    expect(about.textContent).toContain('C:\\Demo\\workspace');
+    expect(about.textContent).toContain('bb3f93138d0a');
+    expect(about.textContent).not.toContain('数据版本');
+    expect(api.system.getAboutInfo).toHaveBeenCalled();
   });
 });

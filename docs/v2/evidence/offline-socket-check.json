@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-23T14:57:11.834Z",
+  "version": "V2",
+  "exe": "out/study-track-win32-x64/study-track.exe",
+  "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
+  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "userDataIsolated": true,
+  "workResult": {
+    "wsId": "f4f7e9b7-74c0-4963-a76d-ede748b52f48",
+    "classId": "e99bdba3-f4b4-4dff-b619-314e9e7a27b6",
+    "examId": "b07ad356-6da6-46b6-b47c-86d061d60424",
+    "batchId": "a77f5362-dd69-4b66-ae58-92708dbdb87b",
+    "batchReady": true,
+    "foundStudentA": true,
+    "dashboardHasData": true,
+    "dashboardValid": 2,
+    "aiRunId": "70e71516-a6c6-4531-b7c5-66382342df0d",
+    "aiMessageCount": 2,
+    "aiEngine": "langchain",
+    "diagnosticTaskCount": 0,
+    "profileCount": 1
+  },
+  "passed": true,
+  "nonLoopbackEstablishedTotal": 0,
+  "samples": [
+    {
+      "route": "#/exams",
+      "at": "2026-12-23T14:57:20.486Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "route": "#/students",
+      "at": "2026-12-23T14:57:25.486Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "route": "#/followups",
+      "at": "2026-12-23T14:57:30.480Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "route": "#/assistant",
+      "at": "2026-12-23T14:57:35.473Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "route": "#/settings?tab=ai",
+      "at": "2026-12-23T14:57:40.375Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    },
+    {
+      "route": "#/dashboard",
+      "at": "2026-12-23T14:57:45.400Z",
+      "processCount": 5,
+      "totalTcpConnections": 12,
+      "establishedTotal": 6,
+      "nonLoopbackEstablished": []
+    }
+  ],
+  "userDataCleaned": true,
+  "appAsarUnchangedDuringTest": true,
+  "note": "V2 打包应用真实启动：建班/历史考试/历史粘贴导入提交/历史首页/本地确定性 AI 问答/诊断任务读取，并切换历史考试、学生、教学跟进、AI 助教、设置、工作台页面，全程采样进程树 TCP 表，验证 0 非回环 Established 外连；绑定当前 app.asar 与源码指纹。"
+}

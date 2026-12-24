@@ -1,29 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Input, Layout, Menu, Select, Space, Tag, Tooltip, Typography } from 'antd';
+import { Alert, Button, Input, Layout, Menu, Select, Space, Typography } from 'antd';
 import {
-  BarChartOutlined, DashboardOutlined, DatabaseOutlined, FileTextOutlined, FundOutlined,
-  LockOutlined, ProfileOutlined, ReadOutlined, SettingOutlined, TeamOutlined, UnorderedListOutlined
+  DashboardOutlined, FileTextOutlined, LockOutlined, MessageOutlined, ProfileOutlined,
+  SettingOutlined, TeamOutlined
 } from '@ant-design/icons';
 import { useContextStore } from '../stores/context';
 import { callApi } from '../api';
+import { tokens } from '../theme/tokens';
 import GlobalAIAssistant from '../features/ai-panel/GlobalAIAssistant';
 
 const { Sider, Header, Content } = Layout;
 
 const NAV_ITEMS = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: '工作台' },
-  { key: '/students', icon: <TeamOutlined />, label: '学生档案' },
-  { key: '/exams', icon: <ProfileOutlined />, label: '考试管理' },
-  { key: '/compare', icon: <BarChartOutlined />, label: '进退步对比' },
-  { key: '/class', icon: <FundOutlined />, label: '班级学情' },
-  { key: '/questions', icon: <UnorderedListOutlined />, label: '逐题与题型' },
-  { key: '/knowledge', icon: <ReadOutlined />, label: '知识点体系' },
+  { key: '/dashboard', icon: <DashboardOutlined />, label: '今日工作台' },
+  { key: '/exams', icon: <ProfileOutlined />, label: '历史考试' },
+  { key: '/students', icon: <TeamOutlined />, label: '学生' },
   { key: '/followups', icon: <FileTextOutlined />, label: '教学跟进' },
-  { key: '/data', icon: <DatabaseOutlined />, label: '数据中心' },
-  { key: '/reports', icon: <ProfileOutlined />, label: '报告中心' },
-  { key: '/settings', icon: <SettingOutlined />, label: '设置' }
+  { key: '/assistant', icon: <MessageOutlined />, label: 'AI 助教' }
 ];
 
 export default function AppShell() {
@@ -31,19 +26,13 @@ export default function AppShell() {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const dataRevision = useContextStore((s) => s.dataRevision);
-  const globalClassId = useContextStore((s) => s.globalClassId);
-  const globalExamId = useContextStore((s) => s.globalExamId);
-  const globalSubjectCode = useContextStore((s) => s.globalSubjectCode);
   const setWorkspace = useContextStore((s) => s.setWorkspace);
   const setDataRevision = useContextStore((s) => s.setDataRevision);
-  const setGlobalClassId = useContextStore((s) => s.setGlobalClassId);
-  const setGlobalExamId = useContextStore((s) => s.setGlobalExamId);
-  const setGlobalSubjectCode = useContextStore((s) => s.setGlobalSubjectCode);
+  const setClasses = useContextStore((s) => s.setClasses);
+  const classes = useContextStore((s) => s.classes);
+  const setRecentScope = useContextStore((s) => s.setRecentScope);
+  const activeScope = useContextStore((s) => s.activeScope);
 
-  const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([]);
-  const [exams, setExams] = useState<Array<{ id: string; name: string; examDate: string }>>([]);
-  const [subjects, setSubjects] = useState<Array<{ code: string; displayName: string }>>([]);
   const [initError, setInitError] = useState<string | null>(null);
   const [appLock, setAppLock] = useState<{ enabled: boolean; unlocked: boolean }>({ enabled: false, unlocked: true });
   const [password, setPassword] = useState('');
@@ -55,18 +44,9 @@ export default function AppShell() {
       const init = await callApi<any>(() => window.studyAPI.system.initialize());
       setWorkspace(String(init.workspaceId), Number(init.dataRevision || 0));
       if (init.lock) setAppLock({ enabled: Boolean(init.lock.enabled), unlocked: Boolean(init.lock.unlocked) });
-      const [cls, ex, subRaw] = await Promise.all([
-        callApi<any>(() => window.studyAPI.classes.list({ page: 1, pageSize: 200 })),
-        callApi<any>(() => window.studyAPI.exams.list({ filter: { status: 'ACTIVE' }, page: 1, pageSize: 200 })),
-        callApi<any>(() => window.studyAPI.classes.listSubjects({ includeInactive: false }))
-      ]);
-      const sub: any = subRaw;
-      const clItems = cls.items || [];
-      setClasses(clItems);
-      setExams(ex.items || []);
-      setSubjects(Array.isArray(sub) ? sub : (sub?.items || []));
-      if (!globalClassId && clItems.length) setGlobalClassId(clItems[0].id);
-      if (!globalExamId && (ex.items || []).length) setGlobalExamId(ex.items[0].id);
+      const cls = await callApi<any>(() => window.studyAPI.classes.list({ filter: { status: 'ACTIVE' }, page: 1, pageSize: 200 }));
+      const items = (cls.items || []).map((c: any) => ({ id: String(c.id), name: String(c.name || '未命名班级') }));
+      setClasses(items);
       setInitError(null);
     } catch (err) {
       setInitError(err instanceof Error ? err.message : String(err));
@@ -75,15 +55,15 @@ export default function AppShell() {
         setAppLock(lock);
       } catch { /* ignore */ }
     }
-  }, [globalClassId, globalExamId, setDataRevision, setGlobalClassId, setGlobalExamId, setWorkspace]);
+  }, [setClasses, setDataRevision, setWorkspace]);
 
-  useEffect(() => { void refreshLists(); }, []);
+  useEffect(() => { void refreshLists(); }, [refreshLists]);
 
   useEffect(() => {
     const onLockChanged = () => {
       void callApi<{ enabled?: boolean; unlocked?: boolean }>(() => window.studyAPI.system.getAccessLockStatus())
         .then((st) => setAppLock({ enabled: Boolean(st.enabled), unlocked: Boolean(st.unlocked) }))
-        .catch(() => { /* lock status refresh failure is non-fatal */ });
+        .catch(() => { /* non-fatal */ });
     };
     window.addEventListener('studytrack:access-lock-changed', onLockChanged);
     return () => window.removeEventListener('studytrack:access-lock-changed', onLockChanged);
@@ -96,9 +76,10 @@ export default function AppShell() {
       void refreshLists();
     });
     return () => { if (typeof u1 === 'function') u1(); };
-  }, [queryClient, setDataRevision, refreshLists]);
+  }, [queryClient, refreshLists, setDataRevision]);
 
-  const selectedMenuKey = NAV_ITEMS.find((it) => location.pathname === it.key || location.pathname.startsWith(it.key + '/'))?.key || '/dashboard';
+  const selectedMenuKey = NAV_ITEMS.find((it) => location.pathname === it.key || location.pathname.startsWith(it.key + '/'))?.key
+    || (location.pathname.startsWith('/settings') ? '/settings' : '/dashboard');
   const isLocked = appLock.enabled && !appLock.unlocked;
 
   const unlock = async () => {
@@ -116,9 +97,9 @@ export default function AppShell() {
 
   return (
     <Layout style={{ height: '100vh', overflow: 'hidden' }}>
-      <Sider width={196} collapsedWidth={64} collapsible collapsed={siderCollapsed} onCollapse={setSiderCollapsed} theme="dark" style={{ background: '#12324f' }}>
-        <div style={{ height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: siderCollapsed ? 14 : 16, letterSpacing: 0.5, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          {siderCollapsed ? '学迹' : '学业成长追踪'}
+      <Sider width={204} collapsedWidth={64} collapsible collapsed={siderCollapsed} onCollapse={setSiderCollapsed} theme="dark" style={{ background: tokens.color.siderBg }}>
+        <div style={{ height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', fontWeight: 700, fontSize: siderCollapsed ? 14 : 17, letterSpacing: 0.4, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          {siderCollapsed ? '史' : '历史学情助手'}
         </div>
         <Menu
           theme="dark"
@@ -126,64 +107,58 @@ export default function AppShell() {
           selectedKeys={[selectedMenuKey]}
           items={NAV_ITEMS}
           onClick={({ key }) => navigate(key)}
-          style={{ background: '#12324f', fontSize: 13, marginTop: 6 }}
+          style={{ background: tokens.color.siderBg, fontSize: 14, marginTop: 8, borderInlineEnd: 0 }}
         />
-        <div style={{ position: 'absolute', bottom: 14, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
-          {siderCollapsed ? '' : '本地存储 · 离线可用'}
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 8px 14px', borderTop: '1px solid rgba(255,255,255,0.08)', background: tokens.color.siderBg }}>
+          <Button
+            type="text"
+            icon={<SettingOutlined />}
+            onClick={() => navigate('/settings')}
+            data-testid="nav-settings"
+            style={{ width: '100%', justifyContent: siderCollapsed ? 'center' : 'flex-start', color: location.pathname.startsWith('/settings') ? '#fff' : tokens.color.siderText, fontSize: 14, height: 38 }}
+          >
+            {siderCollapsed ? '' : '设置'}
+          </Button>
+          {!siderCollapsed ? <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.42)', fontSize: 11, marginTop: 4 }}>本地存储 · 离线可用</div> : null}
         </div>
       </Sider>
 
       <Layout style={{ minWidth: 0, height: '100vh', overflow: 'hidden' }}>
-        <Header style={{ height: 54, lineHeight: 'normal', background: '#fff', padding: '8px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid #e2e8f0', flexShrink: 0 }}>
-          <Space size={8} wrap={false} style={{ overflow: 'hidden' }}>
-            <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>当前班级</span>
+        <Header style={{ height: 58, lineHeight: 'normal', background: '#fff', padding: '8px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottom: `1px solid ${tokens.color.border}`, flexShrink: 0 }}>
+          <Space size={10} wrap={false} style={{ overflow: 'hidden' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', background: tokens.color.accentSoft, color: tokens.color.accent, borderRadius: 999, padding: '2px 12px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>历史</span>
+            <span style={{ fontSize: 12, color: tokens.color.textMuted, whiteSpace: 'nowrap' }}>当前班级</span>
             <Select
               size="small"
-              aria-label="全局班级选择"
+              aria-label="当前班级"
+              data-testid="scope-class-select"
               placeholder="选择班级"
-              allowClear
-              style={{ width: 150 }}
-              value={globalClassId || undefined}
-              onChange={(v) => setGlobalClassId(v || null)}
+              style={{ width: 168 }}
+              value={activeScope.classId || undefined}
+              onChange={(v) => {
+                if (!v) return;
+                setRecentScope(v, null);
+                navigate(`${location.pathname.startsWith('/students/') || location.pathname.startsWith('/exams/') && !location.pathname.startsWith('/exams/import') ? location.pathname : location.pathname}?${new URLSearchParams({ classId: v }).toString()}`);
+              }}
               options={classes.map((c) => ({ value: c.id, label: c.name }))}
             />
-            <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>当前考试</span>
-            <Select
-              size="small"
-              aria-label="全局考试选择"
-              placeholder="选择考试"
-              allowClear
-              style={{ width: 200 }}
-              value={globalExamId || undefined}
-              onChange={(v) => setGlobalExamId(v || null)}
-              options={exams.map((e) => ({ value: e.id, label: `${e.name}（${e.examDate.slice(5)}）` }))}
-            />
-            <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>学科</span>
-            <Select
-              size="small"
-              aria-label="全局学科选择"
-              placeholder="总分/全科"
-              allowClear
-              style={{ width: 110 }}
-              value={globalSubjectCode || undefined}
-              onChange={(v) => setGlobalSubjectCode(v || '')}
-              options={subjects.map((s) => ({ value: s.code, label: s.displayName }))}
-            />
+            {activeScope.examName ? (
+              <span data-testid="scope-exam-label" style={{ fontSize: 13, color: tokens.color.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 320 }}>
+                当前考试：<strong>{activeScope.examName}</strong>{activeScope.examDate ? <span style={{ color: tokens.color.textMuted }}> · {activeScope.examDate}</span> : null}
+              </span>
+            ) : null}
           </Space>
           <Space size={8}>
-            <Tooltip title="每次确认写入递增；分析与 AI 均标注所依据的数据版本">
-              <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>数据版本 R{dataRevision}</Tag>
-            </Tooltip>
-            <Tag color={initError ? 'orange' : 'green'} style={{ marginInlineEnd: 0 }}>{initError ? '初始化/数据读取异常' : '本地库正常'}</Tag>
+            <Button size="small" icon={<MessageOutlined />} onClick={() => window.dispatchEvent(new Event('studytrack:open-ai'))} data-testid="header-ask-ai">问 AI</Button>
             {appLock.enabled ? (
               <Button size="small" icon={<LockOutlined />} onClick={async () => { await callApi(() => window.studyAPI.system.lockApp({})); const st = await callApi<any>(() => window.studyAPI.system.getAccessLockStatus({})); setAppLock(st); window.dispatchEvent(new Event('studytrack:access-lock-changed')); }}>锁定</Button>
             ) : null}
           </Space>
         </Header>
 
-        <Content className="app-content-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', padding: 16, minHeight: 0, position: 'relative' }}>
+        <Content className="app-content-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', padding: '20px 24px 28px', minHeight: 0, position: 'relative', background: tokens.color.bgLayout }}>
           {initError && !isLocked ? <Alert type="warning" showIcon message="初始化或数据读取提示" description={initError} style={{ marginBottom: 12 }} /> : null}
-          <div style={{ maxWidth: 1760, margin: '0 auto' }}>
+          <div style={{ maxWidth: 1480, margin: '0 auto' }}>
             <Outlet />
           </div>
         </Content>
@@ -191,11 +166,10 @@ export default function AppShell() {
 
       <GlobalAIAssistant disabledByAppLock={isLocked} />
 
-      {/* App access lock overlay (P1; explicitly not disk encryption) */}
       {isLocked ? (
         <div data-testid="app-lock-overlay" style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(15,35,58,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ background: '#fff', width: 380, borderRadius: 10, padding: 26, boxShadow: '0 16px 48px rgba(0,0,0,0.3)' }}>
-            <Typography.Title level={4} style={{ marginTop: 0, color: '#133a5e' }}><LockOutlined /> 应用已锁定</Typography.Title>
+            <Typography.Title level={4} style={{ marginTop: 0, color: tokens.color.primary }}><LockOutlined /> 应用已锁定</Typography.Title>
             <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>请输入本地访问口令继续使用。本锁只控制应用入口，不等同于磁盘加密。</Typography.Paragraph>
             <Input.Password value={password} onChange={(e) => setPassword(e.target.value)} placeholder="输入访问口令" onPressEnter={() => void unlock()} data-testid="unlock-input" />
             {lockError ? <Alert style={{ marginTop: 10 }} type="error" message={lockError} /> : null}

@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-23T15:01:01.188Z",
+  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
+  "entriesScanned": 29047,
+  "forbiddenPatterns": [
+    "PROJECT_TEST_OR_DOCS",
+    "FIXTURE_OR_TEST_TREE",
+    "DB_OR_CHECKPOINT",
+    "SECRET_OR_KEY",
+    "LOG_FILE",
+    "FIXTURE_FILENAME"
+  ],
+  "forbiddenHits": [],
+  "forbiddenHitCount": 0,
+  "hasMainBundle": true,
+  "hasServiceWorker": true,
+  "hasParserWorker": true,
+  "passed": true
+}

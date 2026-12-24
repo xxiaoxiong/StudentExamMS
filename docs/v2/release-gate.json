@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T14:51:44.319Z",
+  "status": "LOCAL_PREVIEW_READY",
+  "levels": {
+    "LOCAL_PREVIEW_READY": true,
+    "HISTORY_RELEASE_READY": false,
+    "AGENT_RELEASE_READY": false
+  },
+  "checks": {
+    "testsFresh": true,
+    "unitOk": true,
+    "integrationOk": true,
+    "goldenOk": true,
+    "e2eOk": true,
+    "offlineOk": true,
+    "privacyOk": true,
+    "packageBuilt": true,
+    "packageBoundToSource": true,
+    "packageBoundToOffline": true,
+    "cleanEnvRecorded": false,
+    "p0AllDone": true,
+    "historyTasksAllDone": false,
+    "aiAllDone": false,
+    "realModelVerified": false
+  },
+  "blockers": [
+    "history V2-605=BLOCKED_ENV",
+    "clean Windows environment acceptance not completed"
+  ],
+  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "packageSha256": null,
+  "gates": [
+    {
+      "id": "G0",
+      "title": "基线、范围、夹具与原型",
+      "ownStatus": "PASS",
+      "chainStatus": "PASS",
+      "notDone": []
+    },
+    {
+      "id": "G1",
+      "title": "历史单科化、范围一致性与导航",
+      "ownStatus": "PASS",
+      "chainStatus": "PASS",
+      "notDone": []
+    },
+    {
+      "id": "G2",
+      "title": "导入快速通道与首个成功任务",
+      "ownStatus": "PASS",
+      "chainStatus": "PASS",
+      "notDone": []
+    },
+    {
+      "id": "G3",
+      "title": "考试、学生与教学闭环",
+      "ownStatus": "PASS",
+      "chainStatus": "PASS",
+      "notDone": []
+    },
+    {
+      "id": "G4",
+      "title": "框架模型型 AI 主链路",
+      "ownStatus": "BLOCKED_EXTERNAL",
+      "chainStatus": "BLOCKED_EXTERNAL",
+      "notDone": [
+        {
+          "id": "V2-405",
+          "status": "BLOCKED_AUTH"
+        },
+        {
+          "id": "V2-409",
+          "status": "BLOCKED_AUTH"
+        }
+      ]
+    },
+    {
+      "id": "G5",
+      "title": "限定复杂 Agent 与持久化",
+      "ownStatus": "PASS",
+      "chainStatus": "NOT_PASSED",
+      "notDone": []
+    },
+    {
+      "id": "G6",
+      "title": "迁移、打包、离线与发布裁决",
+      "ownStatus": "BLOCKED_EXTERNAL",
+      "chainStatus": "BLOCKED_EXTERNAL",
+      "notDone": [
+        {
+          "id": "V2-605",
+          "status": "BLOCKED_ENV"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { idSchema, isoDateSchema, writeGuardSchema, reasonGuardSchema } from './common';
+import {
+  HistoryDashboardInputSchema,
+  HistoryExamListInputSchema,
+  HistoryExamOverviewInputSchema,
+  HistoryStudentTimelineInputSchema,
+  HistoryCompareInputSchema,
+  HistoryQuestionAnalysisInputSchema
+} from '../history-domain';
 
 export const IPC_EVENT_CHANNELS = ['imports:job', 'system:revisionChanged', 'ai:runEvent', 'backup:job'] as const;
 export type IpcEventChannel = (typeof IPC_EVENT_CHANNELS)[number];
@@ -165,6 +173,7 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   m('system.runScheduledBackupNow', z.object({ guard }).strict(), '立即触发一次定期备份策略'),
   m('system.listBackups', z.object({}).strict(), '列出备份清单与最近状态'),
   m('system.getDiagnostics', z.object({ maxLines: int().min(10).max(500).default(200) }).strict(), '读取已脱敏的运行诊断日志尾部'),
+  m('system.getAboutInfo', z.object({}).strict(), '读取版本、build id、提交、运行模式与本地数据路径（关于/诊断）'),
 
   // Classes and subjects
   w('classes.list', z.object({ filter: z.object({ search: str(80).optional(), status: z.enum(['ACTIVE', 'ARCHIVED', 'ALL']).optional(), academicYear: str(30).optional(), grade: str(30).optional() }).strict().optional(), ...pageShape, includeArchived: z.boolean().optional() }).strict(), '班级列表', 'classes.list'),
@@ -247,6 +256,16 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   w('analysis.setAttentionOverride', z.object({ studentId: idSchema, ruleId: str(60), mode: z.enum(['EXCLUDE', 'INCLUDE', 'RESET']), reason: reqStr(300), guard }).strict(), '人工纳入/排除/恢复关注信号', 'analysis.setAttentionOverride'),
   w('analysis.source', z.object({ sourceRefId: idSchema }).strict(), '来源单元格与推断链查询', 'analysis.getSourceEvidence'),
   w('analysis.dataQuality', z.object({ examId: idSchema, subjectCode: str(30).optional() }).strict(), '考试数据质量服务', 'analysis.getDataQuality'),
+  // V2 history-only façade (rejects non-history metrics/workspace/class references at worker boundary)
+  w('analysis.historyDashboard', HistoryDashboardInputSchema, '历史今日工作台（仅历史数据，不回落总分/其它科）', 'analysis.historyDashboard'),
+  w('analysis.historyExamList', HistoryExamListInputSchema, '历史考试列表（含历史满分/有效人数/逐题状态）', 'analysis.historyExamList'),
+  w('analysis.historyExamOverview', HistoryExamOverviewInputSchema, '单场历史考试概况与可比变化', 'analysis.historyExamOverview'),
+  w('analysis.historyStudentTimeline', HistoryStudentTimelineInputSchema, '学生历史成绩与诊断时间线', 'analysis.historyStudentTimeline'),
+  w('analysis.historyStudents', z.object({ classId: idSchema.optional(), search: str(80).optional(), reviewOnly: z.boolean().optional(), page: z.number().int().min(1).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict(), '历史学生列表（最近历史成绩/变化/排名/待复核/跟进）', 'analysis.historyStudents'),
+  w('analysis.historyCompare', HistoryCompareInputSchema, '历史同口径共同学生进退步对比', 'analysis.historyCompare'),
+  w('analysis.getHistoryAttentionRules', z.object({}).strict(), '读取历史关注规则（含旧非历史规则只读隔离信息）', 'analysis.getHistoryAttentionRules'),
+  w('analysis.saveHistoryAttentionRules', z.object({ rules: z.array(rec()).max(30), guard, reason: str(300).optional() }).strict(), '保存历史关注规则（不改写旧规则）', 'analysis.saveHistoryAttentionRules'),
+  w('questions.historyAnalysis', HistoryQuestionAnalysisInputSchema, '历史逐题/题型分析（固定 subjectCode=history）', 'questions.historyAnalysis'),
 
   // Questions / item & type
   w('questions.list', z.object({ examId: idSchema, subjectCode: str(30).optional(), examSubjectId: idSchema.optional(), nodeKind: z.enum(['LEAF', 'GROUP', 'PAPER_SUMMARY', 'ALL']).optional(), includeSummaries: z.boolean().optional(), ...pageShape }).strict(), '题目结构列表', 'questions.listQuestions'),
@@ -275,7 +294,7 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   w('followups.review', z.object({ followupId: idSchema, currentExamId: idSchema.optional() }).strict(), '复查目标指标可比变化预览', 'followups.reviewFollowup'),
 
   // Reports
-  m('reports.preview', z.object({ reportType: z.enum(['COMPARE', 'STUDENT', 'CLASS', 'SUBJECT', 'QUESTION_ISSUES']), scope: analysisScopeSchema, fieldSelection: z.object({ includeName: z.boolean().optional(), includeIdentifiers: z.boolean().optional(), fields: z.array(str(80)).max(50).optional(), format: z.enum(['XLSX', 'CSV', 'HTML', 'PDF']).optional() }).strict().optional(), studentIds: z.array(idSchema).max(500).optional(), directionFilter: z.enum(['IMPROVE', 'DECLINE', 'FLAT', 'ALL']).optional(), metricKeys: z.array(str(120)).max(40).optional(), sort: str(80).optional(), rankScope: scopeTypeSchema.optional() }).strict(), '生成报告快照预览'),
+  m('reports.preview', z.object({ reportType: z.enum(['COMPARE', 'STUDENT', 'CLASS', 'SUBJECT', 'QUESTION_ISSUES', 'FOLLOWUP_SUMMARY']), scope: analysisScopeSchema, fieldSelection: z.object({ includeName: z.boolean().optional(), includeIdentifiers: z.boolean().optional(), fields: z.array(str(80)).max(50).optional(), format: z.enum(['XLSX', 'CSV', 'HTML', 'PDF']).optional() }).strict().optional(), studentIds: z.array(idSchema).max(500).optional(), directionFilter: z.enum(['IMPROVE', 'DECLINE', 'FLAT', 'ALL']).optional(), metricKeys: z.array(str(120)).max(40).optional(), sort: str(80).optional(), rankScope: scopeTypeSchema.optional() }).strict(), '生成报告快照预览'),
   m('reports.export', z.object({ snapshotId: idSchema, saveToken: idSchema, confirmation: z.literal(true), format: z.enum(['XLSX', 'CSV', 'HTML', 'PDF']).optional() }).strict(), '导出报告快照到安全目标'),
   w('reports.history', z.object({ ...pageShape }).strict(), '历史报告版本记录', 'reports.listReportHistory'),
 
@@ -285,6 +304,15 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   m('ai.deleteProfile', z.object({ profileId: idSchema }).strict(), '删除模型配置'),
   m('ai.test', z.object({ profileId: idSchema.optional(), profile: rec().optional(), apiKey: str(500).optional() }).strict(), '测试模型连接与能力探测'),
   m('ai.setEnabled', z.object({ enabled: z.boolean() }).strict(), '启用或禁用 AI 助手'),
+  m('ai.getRuntimeEngine', z.object({}).strict(), '读取 AI 运行时引擎（langchain 默认 / legacy 显式回滚）'),
+  m('ai.setRuntimeEngine', z.object({ engine: z.enum(['langchain', 'legacy']) }).strict(), '切换 AI 运行时引擎（不并行运行两套工具循环）'),
+  m('ai.startExamAnalysisTask', z.object({ examId: idSchema, baselineExamId: idSchema.nullable().optional(), classId: idSchema.nullable().optional(), title: str(160).optional(), dataRevision: z.number().int().min(0).optional() }).strict(), '启动历史考试讲评诊断 Graph（LangGraph，可回退持久化）'),
+  m('ai.startFollowupReviewTask', z.object({ studentId: idSchema.nullable().optional(), classId: idSchema.nullable().optional(), examId: idSchema.nullable().optional(), title: str(160).optional(), dataRevision: z.number().int().min(0).optional() }).strict(), '启动上次跟进复查诊断 Graph'),
+  m('ai.resumeDiagnosticTask', z.object({ taskId: idSchema, decision: z.enum(['APPROVED', 'REJECTED']), note: str(500).optional(), editedBody: str(20000).optional(), createFollowup: z.boolean().optional() }).strict(), '教师审核/确认或拒绝对话诊断草稿（revision 校验，幂等）'),
+  m('ai.getDiagnosticTask', z.object({ taskId: idSchema }).strict(), '读取诊断任务状态/步骤/事实/草稿'),
+  m('ai.listDiagnosticTasks', z.object({ limit: z.number().int().min(1).max(100).optional() }).strict(), '列出本地诊断任务'),
+  m('ai.cancelDiagnosticTask', z.object({ taskId: idSchema }).strict(), '取消诊断任务'),
+  m('ai.clearDiagnosticTasks', z.object({}).strict(), '清理本地诊断任务与 checkpoint'),
   m('ai.getStatus', z.object({}).strict(), 'AI 运行状态'),
   m('ai.openSession', z.object({ context: pageContextSchema, sessionId: idSchema.optional(), scopeMode: str(30).optional() }).strict(), '打开/创建 AI 会话'),
   m('ai.listSessions', z.object({ search: str(100).optional(), limit: z.number().int().min(1).max(200).optional() }).strict(), '搜索本地会话历史'),

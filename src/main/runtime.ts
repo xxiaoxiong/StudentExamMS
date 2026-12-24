@@ -14,6 +14,18 @@ import { createElectronCredentialProtector } from './system/credentials';
 import { renderHtmlToPdf } from './system/pdf';
 import { WorkspaceManager } from './system/workspace';
 
+declare const __STUDYTRACK_BUILD_ID__: string | undefined;
+declare const __STUDYTRACK_COMMIT__: string | undefined;
+declare const __STUDYTRACK_COMMIT_DIRTY__: boolean | undefined;
+
+function runtimeBuildInfo(appVersion: string) {
+  return {
+    buildId: typeof __STUDYTRACK_BUILD_ID__ === 'string' ? __STUDYTRACK_BUILD_ID__ : `${appVersion}+unknown`,
+    commit: typeof __STUDYTRACK_COMMIT__ === 'string' ? __STUDYTRACK_COMMIT__ : 'unknown',
+    commitDirty: typeof __STUDYTRACK_COMMIT_DIRTY__ === 'boolean' ? __STUDYTRACK_COMMIT_DIRTY__ : false
+  };
+}
+
 interface RuntimeAiBridge {
   getDataRevision(): Promise<number>;
   toolQuery(canonicalToolName: string, resolvedArgs: Record<string, unknown>, injected: { workspaceId: string; allowedClassIds?: string[]; allowCrossClass: boolean; dataRevision: number; maxRows: number }): Promise<unknown>;
@@ -31,6 +43,7 @@ interface RuntimeAiBridge {
   saveDraft(record: Record<string, unknown>): Promise<void>;
   updateDraft(id: string, patch: Record<string, unknown>): Promise<void>;
   listDrafts(options?: Record<string, unknown>): Promise<unknown>;
+  createConfirmedFollowup?(input: Record<string, any>): Promise<{ id: string; dataRevision: number }>;
 }
 
 type DynamicMod = Record<string, any>;
@@ -179,12 +192,32 @@ export class AppRuntime {
       deleteSessionData: async (sessionIds: string[]) => worker.call('ai.deleteSessionData', { sessionIds }),
       saveDraft: async (record: Record<string, unknown>) => { await worker.call('ai.saveDraft', { record }); },
       updateDraft: async (id: string, patch: Record<string, unknown>) => { await worker.call('ai.updateDraft', { id, patch }); },
-      listDrafts: async (options?: Record<string, unknown>) => worker.call('ai.listDrafts', options || {})
+      listDrafts: async (options?: Record<string, unknown>) => worker.call('ai.listDrafts', options || {}),
+      createConfirmedFollowup: async (input: Record<string, any>) => {
+        const expectedRevision = Number(await worker.call('ai.getDataRevision'));
+        const res: any = await worker.call('followups.createFollowup', {
+          data: {
+            studentId: input.studentId,
+            classId: input.classId || null,
+            examId: input.examId || null,
+            metricRef: 'subject:history:raw',
+            reason: String(input.reason || '').slice(0, 1000),
+            target: {
+              kind: 'SCORE_RATE', subjectCode: 'history', metricCode: 'subject:history:raw',
+              ...(input.baselineExamId ? { baselineExamId: input.baselineExamId } : {})
+            },
+            source: 'AI_DRAFT_CONFIRMED'
+          },
+          guard: { expectedRevision, reason: '教师已审阅确认 AI 复查草稿并转为正式教学跟进' }
+        });
+        return { id: String(res?.item?.id || res?.id || ''), dataRevision: Number(res?.dataRevision ?? expectedRevision + 1) };
+      }
     };
 
     this.ai = new aiMod.AIManager({
       configDir: path.join(this.opts.userDataDir, 'ai'),
       secureDir: this.secureDir,
+      workspaceDir: this.currentWorkspaceDir,
       protector: createElectronCredentialProtector(),
       bridge,
       getWorkspaceId: () => this.currentWorkspaceId,
@@ -505,6 +538,25 @@ export class AppRuntime {
         const lines = loggerMod.readRedactedLogTail(path.join(this.currentWorkspaceDir, 'logs'), input.maxLines || 200);
         return { lines };
       }
+      case 'system.getAboutInfo': {
+        // Version/build identity for the About panel and bats; data revision is only exposed in developer mode.
+        let dataRevision: number | undefined;
+        if (!this.opts.isPackaged) {
+          try { dataRevision = (await this.workerClient.call('ai.getDataRevision')) as number; } catch { dataRevision = undefined; }
+        }
+        return {
+          appVersion: this.opts.appVersion,
+          ...runtimeBuildInfo(this.opts.appVersion),
+          mode: this.opts.isPackaged ? 'PACKAGED' : 'DEV',
+          userDataDir: this.opts.userDataDir,
+          workspaceDir: this.currentWorkspaceDir,
+          workspaceId: this.currentWorkspaceId,
+          electron: process.versions.electron || null,
+          chrome: process.versions.chrome || null,
+          node: process.versions.node || null,
+          ...(dataRevision !== undefined ? { dataRevision } : {})
+        };
+      }
 
       // Native file dialogs and tokens
       case 'imports.selectFiles': {
@@ -618,6 +670,15 @@ export class AppRuntime {
       case 'ai.test': return this.callAi('testProfile', input);
       case 'ai.setEnabled': await this.callAi('setDisabled', !input.enabled); return this.ai.getStatus();
       case 'ai.getStatus': return this.ai.getStatus();
+      case 'ai.getRuntimeEngine': return this.callAi('getRuntimeEngine');
+      case 'ai.setRuntimeEngine': return this.callAi('setRuntimeEngine', input.engine);
+      case 'ai.startExamAnalysisTask': return this.callAi('startExamAnalysisTask', input);
+      case 'ai.startFollowupReviewTask': return this.callAi('startFollowupReviewTask', input);
+      case 'ai.resumeDiagnosticTask': return this.callAi('resumeDiagnosticTask', input);
+      case 'ai.getDiagnosticTask': return this.callAi('getDiagnosticTask', input);
+      case 'ai.listDiagnosticTasks': return this.callAi('listDiagnosticTasks', input);
+      case 'ai.cancelDiagnosticTask': return this.callAi('cancelDiagnosticTask', input);
+      case 'ai.clearDiagnosticTasks': return this.callAi('clearDiagnosticTasks');
       case 'ai.openSession': return this.callAi('openSession', input);
       case 'ai.listSessions': return this.callAi('listSessions', input);
       case 'ai.renameSession': return this.callAi('renameSession', input.sessionId, input.title);

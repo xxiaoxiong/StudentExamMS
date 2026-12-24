@@ -10,6 +10,7 @@ import * as examsMod from './application/exams';
 import * as followupsMod from './application/followups';
 import * as settingsMod from './application/settings';
 import * as analysisMod from './application/analysis';
+import * as historyMod from './application/history-analysis';
 import * as questionsMod from './application/questions';
 import * as knowledgeMod from './application/knowledge';
 import * as reportsMod from './application/reports';
@@ -249,6 +250,16 @@ export const WORKER_HANDLERS: Record<string, ServiceHandler> = {
   'analysis.setAttentionOverride': (ctx, p) => analysisMod.setAttentionOverride(ctx, p),
   'analysis.getSourceEvidence': (ctx, p) => analysisMod.getSourceEvidence(ctx, p),
   'analysis.getDataQuality': (ctx, p) => analysisMod.getDataQuality(ctx, p),
+  // V2 history-only façade
+  'analysis.historyDashboard': (ctx, p) => historyMod.historyDashboard(ctx, p),
+  'analysis.historyExamList': (ctx, p) => historyMod.historyExamList(ctx, p),
+  'analysis.historyExamOverview': (ctx, p) => historyMod.historyExamOverview(ctx, p),
+  'analysis.historyStudentTimeline': (ctx, p) => historyMod.historyStudentTimeline(ctx, p),
+  'analysis.historyStudents': (ctx, p) => historyMod.historyStudents(ctx, p),
+  'analysis.historyCompare': (ctx, p) => historyMod.historyCompare(ctx, p),
+  'analysis.getHistoryAttentionRules': (ctx) => historyMod.getHistoryAttentionRulesPayload(ctx),
+  'analysis.saveHistoryAttentionRules': (ctx, p) => historyMod.setHistoryAttentionRules(ctx, p),
+  'questions.historyAnalysis': (ctx, p) => historyMod.historyQuestions(ctx, p),
 
   // Questions
   'questions.listQuestions': (ctx, p) => questionsMod.listQuestions(ctx, p),

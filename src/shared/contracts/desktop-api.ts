@@ -11,7 +11,7 @@ export interface StudyApi {
     selectSavePath: ApiCall; selectBackupFile: ApiCall; backupPreview: ApiCall; backupCreate: ApiCall;
     restorePreview: ApiCall; restore: ApiCall; cleanupStorage: ApiCall;
     getAccessLockStatus: ApiCall; setupAccessLock: ApiCall; unlockApp: ApiCall; lockApp: ApiCall;
-    changeAccessPassword: ApiCall; disableAccessLock: ApiCall; runScheduledBackupNow: ApiCall; listBackups: ApiCall; getDiagnostics: ApiCall;
+    changeAccessPassword: ApiCall; disableAccessLock: ApiCall; runScheduledBackupNow: ApiCall; listBackups: ApiCall; getDiagnostics: ApiCall; getAboutInfo: ApiCall;
   };
   classes: { list: ApiCall; create: ApiCall; update: ApiCall; archive: ApiCall; listSubjects: ApiCall; saveSubject: ApiCall };
   students: {
@@ -40,8 +40,10 @@ export interface StudyApi {
     classStats: ApiCall; classTrend: ApiCall; cohortCompare: ApiCall;
     attention: ApiCall; getAttentionRules: ApiCall; saveAttentionRules: ApiCall; setAttentionOverride: ApiCall;
     source: ApiCall; dataQuality: ApiCall;
+    historyDashboard: ApiCall; historyExamList: ApiCall; historyExamOverview: ApiCall; historyStudentTimeline: ApiCall; historyStudents: ApiCall;
+    historyCompare: ApiCall; getHistoryAttentionRules: ApiCall; saveHistoryAttentionRules: ApiCall;
   };
-  questions: { list: ApiCall; detail: ApiCall; analysis: ApiCall; setType: ApiCall; typeTrend: ApiCall; reconcile: ApiCall; heatmap: ApiCall };
+  questions: { list: ApiCall; detail: ApiCall; analysis: ApiCall; historyAnalysis: ApiCall; setType: ApiCall; typeTrend: ApiCall; reconcile: ApiCall; heatmap: ApiCall };
   knowledge: {
     catalog: ApiCall; upsertTag: ApiCall; archiveTag: ApiCall; map: ApiCall; confirm: ApiCall; trend: ApiCall;
     suggestTags: ApiCall; curriculumPreview: ApiCall; curriculumCommit: ApiCall;
@@ -50,6 +52,9 @@ export interface StudyApi {
   reports: { preview: ApiCall; export: ApiCall; history: ApiCall };
   ai: {
     listProfiles: ApiCall; saveProfile: ApiCall; deleteProfile: ApiCall; test: ApiCall; setEnabled: ApiCall; getStatus: ApiCall;
+    getRuntimeEngine: ApiCall; setRuntimeEngine: ApiCall;
+    startExamAnalysisTask: ApiCall; startFollowupReviewTask: ApiCall; resumeDiagnosticTask: ApiCall;
+    getDiagnosticTask: ApiCall; listDiagnosticTasks: ApiCall; cancelDiagnosticTask: ApiCall; clearDiagnosticTasks: ApiCall;
     openSession: ApiCall; listSessions: ApiCall; renameSession: ApiCall; listMessages: ApiCall;
     send: ApiCall; resolveClarification: ApiCall; authorize: ApiCall; cancel: ApiCall; getEvidence: ApiCall; clearHistory: ApiCall;
     createDraft: ApiCall; editDraft: ApiCall; listDrafts: ApiCall; confirmDraft: ApiCall; discardDraft: ApiCall;

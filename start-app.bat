@@ -13,9 +13,20 @@ set "PACKAGED_EXE=%ROOT_DIR%\out\study-track-win32-x64\study-track.exe"
 if not exist "%PACKAGED_EXE%" goto :dev_mode
 
 echo ============================================
-echo   学业成长追踪系统 StudyTrack - 启动
+echo   学业成长追踪系统 StudyTrack - 启动（打包版）
 echo ============================================
-echo 检测到已打包程序，正在直接启动免安装版：
+where node >nul 2>nul
+if errorlevel 1 goto :packaged_no_node
+if not exist "%ROOT_DIR%\scripts\print-build-info.mjs" goto :packaged_launch
+node "%ROOT_DIR%\scripts\print-build-info.mjs" --mode packaged
+goto :packaged_launch
+
+:packaged_no_node
+echo 本机未安装 Node.js：版本与 Build ID 请在应用内「设置 - 数据与备份 / 诊断 - 关于与版本」查看。
+echo 源模式说明：默认优先启动 out 下已打包程序（安装/打包版）；传入 dev 参数可强制以源码开发模式启动。
+
+:packaged_launch
+echo 正在启动免安装版：
 echo   %PACKAGED_EXE%
 echo 说明：本软件是本地单机桌面应用，无独立后台服务，关闭软件窗口即退出。
 start "" "%PACKAGED_EXE%"
@@ -24,8 +35,9 @@ exit /b 0
 
 :dev_mode
 echo ============================================
-echo   学业成长追踪系统 StudyTrack - 开发模式启动
+echo   学业成长追踪系统 StudyTrack - 开发模式启动（源码模式）
 echo ============================================
+echo 源模式说明：开发模式固定使用独立数据目录 %%APPDATA%%\study-track-dev，不覆盖已安装版的真实 userData（%%APPDATA%%\study-track）。
 where node >nul 2>nul
 if errorlevel 1 goto :no_node
 where npm >nul 2>nul
@@ -43,6 +55,7 @@ if errorlevel 1 goto :fail
 echo 正在检查 Electron 原生模块环境...
 node scripts\ensure-electron-native.mjs
 if errorlevel 1 goto :fail
+if exist "%ROOT_DIR%\scripts\print-build-info.mjs" node "%ROOT_DIR%\scripts\print-build-info.mjs" --mode dev
 
 echo 正在启动应用，日志输出在本窗口；关闭应用窗口后自动结束。
 call npm start

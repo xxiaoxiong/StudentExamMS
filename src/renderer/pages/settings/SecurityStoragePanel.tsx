@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, Input, Modal, Popconfirm, Select, Space, Tag, Typography, message } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Card, Descriptions, Input, Modal, Popconfirm, Select, Space, Tag, Typography, message } from 'antd';
 import { callApi } from '../../api';
 import { friendlyError } from '../../utils/format';
+import { tokens } from '../../theme/tokens';
 import { SELECT_COMMON } from '../data/import-shared';
 import { StoragePanel } from '../data/StoragePanel';
 
@@ -33,6 +35,12 @@ export function SecurityStoragePanel() {
   const [diagLines, setDiagLines] = useState<string[]>([]);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState<string | null>(null);
+
+  const aboutQ = useQuery({
+    queryKey: ['system', 'aboutInfo'],
+    queryFn: () => callApi<any>(() => window.studyAPI.system.getAboutInfo({}))
+  });
+  const about = aboutQ.data;
 
   const loadLockStatus = useCallback(async () => {
     setLockLoading(true);
@@ -140,6 +148,33 @@ export function SecurityStoragePanel() {
 
   return (
     <Space direction="vertical" size={14} style={{ width: '100%' }}>
+      <div data-testid="about-info">
+      <Card
+        size="small" title="关于与版本（本机诊断）"
+        extra={<span style={{ fontSize: 12, color: tokens.color.textMuted }}>用于核对安装包与反馈问题；不包含学生成绩或密钥</span>}
+      >
+        {aboutQ.isError ? <Alert type="error" showIcon message="读取版本信息失败" description={friendlyError(aboutQ.error)} /> : null}
+        <Descriptions column={1} size="small" bordered
+          items={[
+            { key: 'version', label: '应用版本', children: about?.appVersion || '读取中…' },
+            { key: 'build', label: 'Build ID', children: about?.buildId || '读取中…' },
+            {
+              key: 'commit', label: '代码提交',
+              children: about ? `${about.commit || 'unknown'}${about.commitDirty ? '（工作区含未提交修改）' : ''}` : '读取中…'
+            },
+            {
+              key: 'mode', label: '运行模式',
+              children: about ? (about.mode === 'PACKAGED' ? '安装/打包版（本地单机，默认启动）' : '开发模式（源码运行，使用独立开发数据目录）') : '读取中…'
+            },
+            { key: 'workspace', label: '本地工作区路径', children: <Typography.Text copyable={about?.workspaceDir ? { text: about.workspaceDir } : false} code style={{ fontSize: 12 }}>{about?.workspaceDir || '—'}</Typography.Text> },
+            { key: 'userdata', label: '用户配置目录', children: <Typography.Text copyable={about?.userDataDir ? { text: about.userDataDir } : false} code style={{ fontSize: 12 }}>{about?.userDataDir || '—'}</Typography.Text> },
+            { key: 'runtime', label: '运行时', children: about ? `Electron ${about.electron || '—'} · Chromium ${about.chrome || '—'} · Node ${about.node || '—'}` : '—' },
+            ...(about?.dataRevision !== undefined ? [{ key: 'rev', label: '数据版本（开发者模式显示）', children: `R${about.dataRevision}` }] : [])
+          ]}
+        />
+      </Card>
+      </div>
+
       <Card
         size="small" title="共享电脑访问口令保护（FR-SEC-07 / T11-06）"
         extra={<Button size="small" loading={lockLoading} onClick={() => void loadLockStatus()}>刷新状态</Button>}

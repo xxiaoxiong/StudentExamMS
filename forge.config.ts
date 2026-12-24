@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import pkg from './package.json';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
@@ -12,6 +13,8 @@ const config: ForgeConfig = {
     icon: 'resources/icon.ico',
     asar: { unpack: '**/*.node' },
     prune: true,
+    // Optional local Electron zip directory for offline/slow-network packaging; default behavior is unchanged.
+    ...(process.env.STUDYTRACK_ELECTRON_ZIP_DIR ? { electronZipDir: path.resolve(process.env.STUDYTRACK_ELECTRON_ZIP_DIR) } : {}),
     // Forge Vite plugin defaults to ignoring everything outside /.vite, which skips /node_modules entirely
     // before prune runs. Allow node_modules paths here; packager's prune filter still excludes devDependency module roots.
     ignore: (file: string) => {
@@ -23,6 +26,12 @@ const config: ForgeConfig = {
       if (file === '/' || file.startsWith('/.vite')) return false;
       if (file === '/package.json') return false;
       if (file === '/node_modules' || file.startsWith('/node_modules/')) {
+        // AI framework runtime is bundled into main.js by Vite; do not ship the dependency package trees
+        // (which contain their own testing/fixture files) inside the installer.
+        if (/^\/node_modules\/(@langchain|langchain|langsmith)(\/|$)/.test(file)) return true;
+        // Never ship dependency test/docs/fixture trees (V2-607 package hygiene: no fixtures/tests in installer).
+        const parts = file.split('/').filter(Boolean);
+        if (parts.some((p) => /^(tests?|__tests__|testing|fixtures?|docs|examples?|__fixtures__)$/i.test(p))) return true;
         if (/\.(map|ts|tsx)$/.test(file) && !/better-sqlite3/.test(file)) {
           // Keep runtime .js/.cjs/.mjs/.json/.node; strip source maps to reduce package size.
           return /\.map$/.test(file);

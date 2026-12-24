@@ -102,6 +102,11 @@ export interface AiServiceBridge {
     patch: { body?: string; state?: 'DRAFT' | 'CONFIRMED' | 'ARCHIVED' }
   ): Promise<void>;
   listDrafts(options?: { sessionId?: string; state?: string }): Promise<Array<Record<string, unknown>>>;
+  /** Teacher-approved diagnostic draft to formal followup (revision checked, idempotent via task state). */
+  createConfirmedFollowup?(input: {
+    studentId: string; classId: string | null; examId: string | null; baselineExamId: string | null;
+    metricRef: string; reason: string; source: 'AI_DRAFT_CONFIRMED'; idempotencyKey: string;
+  }): Promise<{ id: string; dataRevision: number }>;
 }
 
 export interface QuestionCatalogInfo {
@@ -120,6 +125,7 @@ export interface AuthorizedAccess {
 export interface AIManagerDeps {
   configDir: string;
   secureDir: string;
+  workspaceDir?: string;
   protector?: CredentialProtector;
   bridge: AiServiceBridge;
   getWorkspaceId: () => string;

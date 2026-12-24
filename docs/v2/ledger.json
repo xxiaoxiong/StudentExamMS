@@ -1,0 +1,1728 @@
+{
+  "schemaVersion": 2,
+  "baseline": "StudentExamMS 历史教师专用版：产品重构与 Agent 升级任务书 V2.0",
+  "baselineFile": "docs/StudentExamMS_历史教师专用版_产品重构与Agent升级任务书_V2.0.md",
+  "v1Ledger": "docs/execution/ledger.json",
+  "v1Policy": "V1 历史账本与证据保持只读、不改写；V1 非范围项映射为 NOT_IN_V2 / DEFERRED_BY_SCOPE，不伪造 DONE。",
+  "currentPhase": "06",
+  "updatedAt": "2026-12-23T14:51:44.319Z",
+  "tasks": [
+    {
+      "id": "V2-001",
+      "title": "基线登记、旧包识别",
+      "priority": "P0",
+      "phase": "00",
+      "status": "DONE",
+      "dependencies": [],
+      "acceptance": "记录 commit、依赖、ABI、out/build id、目录和测试命令结果；验证默认 bat 与 dev 启动路径。",
+      "changedFiles": [
+        "docs/v2/evidence/baseline.json"
+      ],
+      "checks": [
+        "npm run typecheck",
+        "npm run package"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-001.md"
+      ],
+      "blocker": null,
+      "nextAction": "—",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-002",
+      "title": "V2 范围与兼容性 ADR",
+      "priority": "P0",
+      "phase": "00",
+      "status": "DONE",
+      "dependencies": [
+        "V2-001"
+      ],
+      "acceptance": "明确历史单科、原数据保留、无 HTTP/Docker；旧 V1 要求分类；新增 V2 账本与 release gate。",
+      "changedFiles": [
+        "docs/v2/PRODUCT-SPEC.md",
+        "docs/v2/ADR-01-history-scope.md",
+        "docs/v2/ADR-02-ai-runtime.md",
+        "docs/v2/ledger.json",
+        "scripts/lib/v2-ledger.mjs",
+        "scripts/sync-v2-ledger.mjs",
+        "scripts/generate-v2-reports.mjs"
+      ],
+      "checks": [
+        "npm run verify:v2:tasks"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-002.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-003",
+      "title": "真实数据安全检查与测试资产",
+      "priority": "P0",
+      "phase": "00",
+      "status": "DONE",
+      "dependencies": [
+        "V2-001"
+      ],
+      "acceptance": "隐私扫描报告；纯合成历史 E1/E2/E3 夹具；新测试不依赖用户本地真实目录。",
+      "changedFiles": [
+        "scripts/generate-v2-fixtures.mjs",
+        "tests/fixtures/v2/v2-e2-summary.xlsx",
+        "tests/fixtures/v2/v2-e3-summary.xlsx"
+      ],
+      "checks": [
+        "npm run privacy:scan",
+        "node scripts/generate-v2-fixtures.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-003.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "新增 V2 对比夹具由仓库内去标识合成 fixture 复用其合成身份生成，仍为纯合成/去标识数据；真实学生原件不在仓库（.gitignore 排除 resources 下 xlsx/png）。"
+    },
+    {
+      "id": "V2-004",
+      "title": "UX 现状复现与目标原型",
+      "priority": "P0",
+      "phase": "00",
+      "status": "DONE",
+      "dependencies": [
+        "V2-001",
+        "V2-002"
+      ],
+      "acceptance": "1366×768 与 1920×1080 原型及路径图；对照 §3 评审结构。",
+      "changedFiles": [
+        "docs/v2/UX-TEST.md",
+        "docs/v2/evidence/layout-check.json"
+      ],
+      "checks": [
+        "node scripts/v2-capture-screenshots.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-004.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "改造前基线截图位于 docs/execution/evidence/screenshots；改造后 24 个视口页面 + 3 个 125% 缩放截图位于 docs/v2/evidence/screenshots。"
+    },
+    {
+      "id": "V2-101",
+      "title": "HistoryScope 与 DTO/校验",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-002",
+        "V2-003"
+      ],
+      "acceptance": "共享历史范围类型与 Zod 校验；历史缺失不回落其他科；跨班/工作区拒绝。",
+      "changedFiles": [
+        "src/shared/history-domain/index.ts",
+        "tests/integration/history-v2.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-101.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-102",
+      "title": "工作台/分析服务专用化",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101"
+      ],
+      "acceptance": "historyDashboard 等 façade 仅用历史数据决定有无数据、最近考试、指标、覆盖、对比与关注。",
+      "changedFiles": [
+        "src/service-worker/application/history-analysis.ts",
+        "src/service-worker/registry.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/preload/index.ts"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-102.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-103",
+      "title": "全链路默认历史指标",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101",
+        "V2-102"
+      ],
+      "acceptance": "各页面默认与真实查询均为 history；默认满分未确认保留 unknown；API 拒绝绕过。",
+      "changedFiles": [
+        "src/service-worker/application/history-analysis.ts",
+        "src/renderer/pages/dashboard/DashboardPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-103.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "旧 analysis.* API 为 V1 兼容保留但 V2 前台不调用；历史 façade 显式拒绝非历史指标与跨工作区范围。"
+    },
+    {
+      "id": "V2-104",
+      "title": "统一上下文 store / 路由",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101"
+      ],
+      "acceptance": "URL/store/AI/导出一致；切班、切考试、archived/restore/back/旧 URL 测试。",
+      "changedFiles": [
+        "src/renderer/stores/context.ts",
+        "src/renderer/hooks/useHistoryScope.ts",
+        "tests/unit/ui-core-pages.test.tsx"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-104.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-105",
+      "title": "导航/壳层改造",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-004",
+        "V2-104"
+      ],
+      "acceptance": "5 主导航 + 设置齿轮；旧路径兼容跳转；去除学科选择与重复状态条；1366/1920 无遮挡。",
+      "changedFiles": [
+        "src/renderer/app/AppShell.tsx",
+        "src/renderer/app/router.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/v2-capture-screenshots.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-105.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-106",
+      "title": "主题/共享组件和错误态",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-004",
+        "V2-105"
+      ],
+      "acceptance": "Design tokens 与共享组件；人类可读文案与可恢复错误；前后截图对比。",
+      "changedFiles": [
+        "src/renderer/theme/tokens.ts",
+        "src/renderer/components/history-ui.tsx",
+        "src/renderer/main.tsx"
+      ],
+      "checks": [
+        "node scripts/v2-capture-screenshots.mjs",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-106.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-107",
+      "title": "空首页与首次导入入口",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-102",
+        "V2-105",
+        "V2-106"
+      ],
+      "acceptance": "清洁库首页仅首要任务；可导入名册或首个成绩单；不显示 6 个空卡。",
+      "changedFiles": [
+        "src/renderer/pages/dashboard/DashboardPage.tsx"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-107.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-108",
+      "title": "真实数据首页与可操作待办",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-102",
+        "V2-104",
+        "V2-106"
+      ],
+      "acceptance": "真实历史指标、最近考试、待复核项目；一考不虚构进退步；空/缺失有修复动作。",
+      "changedFiles": [
+        "src/renderer/pages/dashboard/DashboardPage.tsx",
+        "src/service-worker/application/history-analysis.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-108.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-109",
+      "title": "历史规则与旧配置隔离",
+      "priority": "P0",
+      "phase": "01",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101",
+        "V2-103"
+      ],
+      "acceptance": "非历史默认规则标注并停用（不删记录）；历史阈值明确；无非历史提醒。",
+      "changedFiles": [
+        "src/service-worker/application/history-analysis.ts",
+        "src/renderer/pages/settings/SettingsPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts",
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-109.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-201",
+      "title": "导入状态机/草稿与 API 设计",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101",
+        "V2-103",
+        "V2-107"
+      ],
+      "acceptance": "导入 UI 编排与事务服务拆开；确认、stale token、失败重试与取消；无孤儿记录。",
+      "changedFiles": [
+        "src/renderer/pages/import/ImportPage.tsx",
+        "src/renderer/pages/import/useImportJob.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-201.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-202",
+      "title": "历史快速建班/建考",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-201"
+      ],
+      "acceptance": "内嵌必要字段，默认历史单科；日期/名称/满分有依据；学年不写死；失败取消无虚假正式考试。",
+      "changedFiles": [
+        "src/renderer/pages/import/StageSelect.tsx",
+        "src/renderer/pages/import/ImportPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-202.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "快速新建考试先以 DRAFT 状态创建并在提交后激活；取消/离开/失败会归档清理草稿考试，不残留正式可见考试。"
+    },
+    {
+      "id": "V2-203",
+      "title": "智能文件识别与历史字段投影",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-201",
+        "V2-202"
+      ],
+      "acceptance": "多科/逐题/花名册/粘贴/CSV/目录识别；列出识别结果与参与人数；跨考确认；规则指纹变化警告。",
+      "changedFiles": [
+        "src/renderer/pages/import/import-helpers.ts",
+        "src/renderer/pages/import/StageReview.tsx",
+        "tests/unit/v2-import-helpers.test.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-203.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-204",
+      "title": "友好映射与异常处理",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-203"
+      ],
+      "acceptance": "无争议不强迫手动；唯一/冲突身份、非法分、缺满分、分数冲突、未知表头、同名提供解释与动作。",
+      "changedFiles": [
+        "src/renderer/pages/import/StageReview.tsx",
+        "src/renderer/pages/import/import-helpers.ts",
+        "tests/unit/v2-import-helpers.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-204.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "未知版式手动列映射在真实文件解析草稿基础上工作，并有 6 列表头回退；极端合并单元格版式仍建议使用粘贴或标准模板；规则指纹变化时拒绝静默套用并要求教师确认。"
+    },
+    {
+      "id": "V2-205",
+      "title": "逐题附件与历史名单还原",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-203",
+        "V2-204"
+      ],
+      "acceptance": "满足完整名单+集合匹配才还原；官方分与逐题不符保留官方分；群体数据不伪造个人。",
+      "changedFiles": [
+        "src/renderer/pages/import/StageReview.tsx",
+        "src/service-worker/application/import-validation.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-205.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-206",
+      "title": "确认、原子提交、撤回、成功跳转",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-201",
+        "V2-202",
+        "V2-203",
+        "V2-204",
+        "V2-205"
+      ],
+      "acceptance": "影响预览统计正确；事务提交；重复导入幂等；stale 回核对；成功直达分析；撤回安全。",
+      "changedFiles": [
+        "src/renderer/pages/import/StageConfirm.tsx",
+        "src/renderer/pages/import/ImportPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-206.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-207",
+      "title": "导入 UI 拆分及导入历史高级区",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-204",
+        "V2-206"
+      ],
+      "acceptance": "拆分 ImportWizard；数据中心降级为高级管理；支持错误批次、来源定位、撤回预览。",
+      "changedFiles": [
+        "src/renderer/pages/import/*",
+        "src/renderer/pages/settings/SettingsPage.tsx",
+        "src/renderer/pages/exams/workspace/ExamDataTab.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-207.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "原 DataCenterPage/ImportWizard 等废弃页面已删除；导入批次/撤回/规则/格式仍在设置“数据与备份/诊断”中可找。"
+    },
+    {
+      "id": "V2-208",
+      "title": "首次和重复导入 E2E",
+      "priority": "P0",
+      "phase": "02",
+      "status": "DONE",
+      "dependencies": [
+        "V2-206",
+        "V2-207"
+      ],
+      "acceptance": "Playwright 在打包 Electron 操作真实文件选择/导入/冲突/取消/重启；执行真实 Worker/SQLite。",
+      "changedFiles": [
+        "tests/e2e/10-v2-teacher-flow.spec.ts",
+        "tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-208.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-301",
+      "title": "历史考试列表/详情工作区",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-105",
+        "V2-206"
+      ],
+      "acceptance": "最近优先，名称/日期/班级/满分状态，直接补数据；单一上下文中整合概况/学生/题目/知识/数据。",
+      "changedFiles": [
+        "src/renderer/pages/exams/ExamsPage.tsx",
+        "src/renderer/pages/exams/ExamDetailPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-301.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-302",
+      "title": "考试概况和真实群体比较",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-102",
+        "V2-301"
+      ],
+      "acceptance": "均分、有效人数、分布、同来源真实对照；不同满分/口径/未知 N 明确限制。",
+      "changedFiles": [
+        "src/renderer/pages/exams/workspace/ExamOverviewTab.tsx"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-302.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-303",
+      "title": "学生与考试对比",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-104",
+        "V2-301",
+        "V2-302"
+      ],
+      "acceptance": "默认最近可比基线可切换；只比较共同有效学生；缺考不算退步；显示比较分母与 scope。",
+      "changedFiles": [
+        "src/renderer/pages/exams/workspace/ExamStudentsTab.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-303.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-304",
+      "title": "逐题/题型讲评工作区",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-205",
+        "V2-301"
+      ],
+      "acceptance": "题目 LEAF、样本、得分率、失分贡献及题型按失分排序；点击看证据；缺逐题有补录入口。",
+      "changedFiles": [
+        "src/renderer/pages/exams/workspace/ExamQuestionsTab.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts",
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-304.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-305",
+      "title": "知识点与历史教学资料",
+      "priority": "P1",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-304"
+      ],
+      "acceptance": "轻量可选课程树、题型/维度/知识点维护；PROPOSED 不进统计；覆盖不足待验证；附件隐私。",
+      "changedFiles": [
+        "src/renderer/pages/exams/workspace/ExamKnowledgeTab.tsx",
+        "src/renderer/pages/settings/SettingsPage.tsx"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-305.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "轻量标签目录与历史学科维度模板（时间线/史料解释/因果与比较/材料分析/论证）已提供；不强制初始化整套教材树，也不虚构教材版本；确认日志与 PROPOSED 隔离。"
+    },
+    {
+      "id": "V2-306",
+      "title": "学生列表与历史成长页",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-103",
+        "V2-303",
+        "V2-304"
+      ],
+      "acceptance": "默认历史分趋势、可比变化、题型与证据；档案编号下沉；搜索与返回恢复；换考号/转班连续。",
+      "changedFiles": [
+        "src/renderer/pages/students/StudentsPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/service-worker/application/history-analysis.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-306.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-307",
+      "title": "教学跟进最小闭环",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-303",
+        "V2-306"
+      ],
+      "acceptance": "学生/题目创建跟进（信号转正），明确依据与目标，状态可编辑，创建需教师确认。",
+      "changedFiles": [
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/followups/FollowupsPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-307.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-308",
+      "title": "上次教学行动复查",
+      "priority": "P1",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-307",
+        "V2-206"
+      ],
+      "acceptance": "按原目标基线、当前数据与相同 scope 判可比；状态待复查→继续/完成；旧证据不丢；AI 不自动关单。",
+      "changedFiles": [
+        "src/renderer/pages/followups/FollowupsPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-308.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-309",
+      "title": "报告上下文与历史专用模板",
+      "priority": "P1",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-301",
+        "V2-306",
+        "V2-308"
+      ],
+      "acceptance": "考试讲评、学生成长、跟进汇总；当前 scope 预览；导出 Excel/PDF 与本地数据核对。",
+      "changedFiles": [
+        "src/service-worker/application/reports.ts",
+        "src/renderer/components/ReportPreviewModal.tsx",
+        "src/renderer/pages/followups/FollowupsPage.tsx",
+        "src/renderer/pages/exams/ExamDetailPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "tests/unit/ui-core-pages.test.tsx"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-309.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成；后续教师打开导出文件做人工可读性复核。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T14:51:44.214Z",
+      "knownLimitations": "提供历史讲评（CLASS）、学生成长（STUDENT）、跟进汇总（FOLLOWUP_SUMMARY）三类上下文报告预览与导出；导出 Excel/PDF 复用既有安全导出链（真实安装包内导出与核对见 V1 归档的 PDF/导出集成测试及 V2 安装验证）。"
+    },
+    {
+      "id": "V2-310",
+      "title": "设置与数据治理整理",
+      "priority": "P1",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-105",
+        "V2-207",
+        "V2-309"
+      ],
+      "acceptance": "班级、资料、模型、数据/备份、诊断分组；高级审计/撤回可找；隐藏跨科工具和未生效开关。",
+      "changedFiles": [
+        "src/renderer/pages/settings/SettingsPage.tsx"
+      ],
+      "checks": [
+        "node scripts/v2-capture-screenshots.mjs",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-310.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-311",
+      "title": "教师全链路端到端测试",
+      "priority": "P0",
+      "phase": "03",
+      "status": "DONE",
+      "dependencies": [
+        "V2-301",
+        "V2-302",
+        "V2-303",
+        "V2-304",
+        "V2-305",
+        "V2-306",
+        "V2-307",
+        "V2-308",
+        "V2-309",
+        "V2-310"
+      ],
+      "acceptance": "E1→E2→学生→题目→跟进→E3→复查→报告真实 Electron 全过程。",
+      "changedFiles": [
+        "tests/e2e/10-v2-teacher-flow.spec.ts",
+        "tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-e2e.mjs tests/e2e/11-v2-import-edge.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-311.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "E2E 使用纯合成/去标识 fixture；真实教师试用见 UX-20 待外部人员。"
+    },
+    {
+      "id": "V2-401",
+      "title": "框架 PoC 与 ADR",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-001",
+        "V2-101"
+      ],
+      "acceptance": "锁定 LangChain JS/@langchain/openai/@langchain/langgraph 版本；核验 ABI/Vite/Zod/打包/代理/取消/许可；真实 PoC。",
+      "changedFiles": [
+        "package.json",
+        "package-lock.json",
+        "scripts/poc-v2-framework.mjs",
+        "docs/v2/ADR-02-ai-runtime.md",
+        "tests/unit/v2-ai-framework.test.ts"
+      ],
+      "checks": [
+        "node scripts/poc-v2-framework.mjs",
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-401.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-402",
+      "title": "运行时接口与三引擎隔离",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-401"
+      ],
+      "acceptance": "提取 AgentRuntime 接口；保留 local-deterministic 与显式 legacy；新框架 engine 负责模型型对话。",
+      "changedFiles": [
+        "src/main/ai/runtime-interface.ts",
+        "src/main/ai/index.ts",
+        "src/main/ai/orchestrator.ts",
+        "tests/unit/ui-core-pages.test.tsx"
+      ],
+      "checks": [
+        "npm run test"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-402.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成；后续回归运行 npm run verify:v2。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T14:51:44.319Z",
+      "knownLimitations": "本地确定性助手在历史学科"
+    },
+    {
+      "id": "V2-403",
+      "title": "安全模型适配及能力检测",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-401",
+        "V2-402"
+      ],
+      "acceptance": "BaseURL + credential + 能力测试；Main-only 安全 fetch；origin 钉住/禁重定向/超时/取消/预算。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts",
+        "src/main/ai/provider.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-403.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "安全模型适配经 fake-provider 与本地确定性回放全量验证；真实外部模型兼容性需经授权后补测（V2-405/409）。"
+    },
+    {
+      "id": "V2-404",
+      "title": "历史领域工具适配",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-101",
+        "V2-103",
+        "V2-402"
+      ],
+      "acceptance": "既有只读 tool schema 转为框架工具；注入 scope/revision；匿名别名；禁止跨班/原始 ID/写工具。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts",
+        "src/main/ai/tools.ts",
+        "src/main/ai/orchestrator.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-404.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-405",
+      "title": "LangChain agent 真实主链路",
+      "priority": "P1",
+      "phase": "04",
+      "status": "BLOCKED_AUTH",
+      "dependencies": [
+        "V2-403",
+        "V2-404"
+      ],
+      "acceptance": "createAgent + tools + middleware；多轮历史事实/进退步/题型真实模型请求；不支持工具时明确回退。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-405.md"
+      ],
+      "blocker": "当前环境未提供经批准外部模型服务的可用凭据/API Key，无法执行真实模型多轮历史事实/进退步/题型工具请求验收；按任务书不得用 fake-provider/本地确定性结果冒充真实模型验收。",
+      "nextAction": "在设置中配置经批准的 OpenAI 兼容模型与凭据后，用真实模型运行历史多轮工具调用用例，核验证据卡/数据版本/预算/拒绝外发，并更新本任务与 V2-409 证据。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "LangChain createAgent 主链路与 15 项既有编排/安全回归测试已通过 fake-provider 重放，打包应用默认走该引擎。"
+    },
+    {
+      "id": "V2-406",
+      "title": "多轮语义、范围与安全回放",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-404",
+        "V2-405"
+      ],
+      "acceptance": "连续提问、切学生/班级/考试、会话锁定语义、历史消息脱敏、revision 查验。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts",
+        "src/renderer/pages/assistant/AssistantPage.tsx",
+        "tests/unit/v2-ai-framework.test.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-406.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {
+        "V2-405": "核心多轮语义/范围/脱敏/revision 代码与 fake-provider 安全回放已完成；真实自然语言模型验收依赖 V2-405 外部授权。"
+      },
+      "updatedAt": "2026-12-23T13:42:35.270Z",
+      "knownLimitations": "AI 主工作区在会话对象切换时显示非静默提示（ai-target-changed）；真实模型多轮验收受 V2-405 BLOCKED_AUTH 限制，fake-provider/本地确定性已覆盖多轮与安全回放。"
+    },
+    {
+      "id": "V2-407",
+      "title": "证据与结构化答案桥",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-405"
+      ],
+      "acceptance": "模型声明→已有核验函数→事实卡；禁止虚构分数/名次/人数；核验失败降级至本地事实。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts",
+        "src/main/ai/evidence.ts"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-integration.mjs tests/integration/history-v2.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-407.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {
+        "V2-405": "证据/结构化答案桥为本地确定性核验函数，通过既有安全回归与集成测试；不依赖真实模型授权。"
+      },
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-408",
+      "title": "AI 专用工作区与内嵌入口",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-105",
+        "V2-406",
+        "V2-407"
+      ],
+      "acceptance": "会话列表、当前对象、输入、示例、取消、证据限制、建议草稿；窄窗口侧栏；模型设置高级化。",
+      "changedFiles": [
+        "src/renderer/pages/assistant/AssistantPage.tsx",
+        "src/renderer/features/ai-panel/GlobalAIAssistant.tsx",
+        "src/renderer/app/AppShell.tsx",
+        "tests/unit/v2-ai-framework.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/v2-capture-screenshots.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-408.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T13:42:35.378Z",
+      "knownLimitations": "AI 工作区与侧栏引导问题按空库/有考试/无逐题/学生上下文动态显示，全部为历史口径；默认本地确定性离线可用，模型出站需逐次授权。"
+    },
+    {
+      "id": "V2-409",
+      "title": "AI 运行可靠性与评测",
+      "priority": "P1",
+      "phase": "04",
+      "status": "BLOCKED_AUTH",
+      "dependencies": [
+        "V2-403",
+        "V2-404",
+        "V2-405",
+        "V2-406",
+        "V2-407",
+        "V2-408"
+      ],
+      "acceptance": "真实批准模型与 fake provider 失败注入分开记录；覆盖 §5.5 任务与红队。",
+      "changedFiles": [
+        "src/main/ai/framework-engine.ts",
+        "docs/v2/AI-COMPATIBILITY.md"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/v2-offline-sockets.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-409.md"
+      ],
+      "blocker": "真实批准模型下的可靠性/红队/多轮评测未执行：环境缺少经批准外部模型凭据；fake-policy 失败注入与本地确定性离线验收已单独记录，不冒充真实模型结果。",
+      "nextAction": "获得真实模型授权后执行 AI 场景分类评测（多轮/退步/题型/阈值/范围/拒答/限流/超时/预算）并写入 v2-test-evidence.json。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "已覆盖 fake-provider 失败注入、非法工具 TOOL_NOT_ALLOWED、预算 LIMIT_EXCEEDED、超时、脱敏、证据核验降级。"
+    },
+    {
+      "id": "V2-410",
+      "title": "框架切换与退役自研循环",
+      "priority": "P1",
+      "phase": "04",
+      "status": "DONE",
+      "dependencies": [
+        "V2-409"
+      ],
+      "acceptance": "新框架为支持工具模型默认主链路；旧 handler 仅显式兼容/回滚；移除无引用重复循环。",
+      "changedFiles": [
+        "src/main/ai/index.ts",
+        "src/main/ai/runtime-interface.ts",
+        "src/renderer/pages/settings/SettingsPage.tsx"
+      ],
+      "checks": [
+        "npm run test",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-410.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {
+        "V2-409": "框架默认切换与 legacy 显式回滚已在 fake-provider 与打包 E2E 验证；真实模型可靠性评测待 V2-409 外部授权。"
+      },
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "旧 runModelOrchestration 保留为 allowTools=false / 显式 legacy 回滚协议；默认主链路为 createAgent，两者不并行。"
+    },
+    {
+      "id": "V2-501",
+      "title": "LangGraph 教学诊断 graph",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DONE",
+      "dependencies": [
+        "V2-410",
+        "V2-307",
+        "V2-304"
+      ],
+      "acceptance": "设计 state/边与 scope/revision：确认→数据检查→班级/比较→题目→证据核验→报告草稿。",
+      "changedFiles": [
+        "src/main/ai/diagnostic-tasks.ts",
+        "tests/integration/v2-diagnostic-graph.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-diagnostic-graph.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-501.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-502",
+      "title": "Durable checkpoints / 任务可恢复",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DONE",
+      "dependencies": [
+        "V2-401",
+        "V2-501"
+      ],
+      "acceptance": "官方 SQLite checkpointer；打包 native ABI 兼容；线程/工作区绑定；恢复清理；revision/consent 复核。",
+      "changedFiles": [
+        "src/main/ai/diagnostic-tasks.ts",
+        "src/main/runtime.ts",
+        "package.json",
+        "forge.config.ts"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-diagnostic-graph.test.ts",
+        "node scripts/poc-v2-framework.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-502.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "checkpoint 存于工作区独立 ai-checkpoints.sqlite，不污染 academic.sqlite；清理会话/任务时同时删除对应线程。"
+    },
+    {
+      "id": "V2-503",
+      "title": "教师审核与草稿转正式",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DONE",
+      "dependencies": [
+        "V2-501",
+        "V2-502",
+        "V2-308"
+      ],
+      "acceptance": "interrupt 审核节点；草稿可编辑确认；revision/幂等；拒绝不写；重复确认只生效一次。",
+      "changedFiles": [
+        "src/main/ai/diagnostic-tasks.ts",
+        "src/renderer/components/DiagnosticTaskDrawer.tsx"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-diagnostic-graph.test.ts",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-503.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "确认生成 CONFIRMED 本地草稿；跟进复查确认可选创建正式教学跟进（source=AI_DRAFT_CONFIRMED），重复确认幂等且不自动关闭原跟进/不改成绩。"
+    },
+    {
+      "id": "V2-504",
+      "title": "复杂任务 UI / 进度 / 取消",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DONE",
+      "dependencies": [
+        "V2-501",
+        "V2-502",
+        "V2-503",
+        "V2-408"
+      ],
+      "acceptance": "教师看到步骤、已完成事实与缺口、暂停/继续、取消、失败重试；重启恢复。",
+      "changedFiles": [
+        "src/renderer/components/DiagnosticTaskDrawer.tsx",
+        "src/renderer/pages/exams/ExamDetailPage.tsx",
+        "src/renderer/pages/students/StudentDetailPage.tsx",
+        "src/renderer/pages/assistant/AssistantPage.tsx"
+      ],
+      "checks": [
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/run-integration.mjs tests/integration/v2-diagnostic-graph.test.ts",
+        "node scripts/v2-capture-screenshots.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-504.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-505",
+      "title": "上次跟进复查 Agent",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DONE",
+      "dependencies": [
+        "V2-503",
+        "V2-308"
+      ],
+      "acceptance": "原目标、证据版本、当前可比结果、合理限制与待审建议；确认后才写；不改成绩不自动闭单。",
+      "changedFiles": [
+        "src/main/ai/diagnostic-tasks.ts",
+        "src/main/runtime.ts",
+        "tests/integration/v2-diagnostic-graph.test.ts"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-diagnostic-graph.test.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-505.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z"
+    },
+    {
+      "id": "V2-506",
+      "title": "DeepAgents 价值试验（条件任务）",
+      "priority": "P2",
+      "phase": "05",
+      "status": "DEFERRED_BY_SCOPE",
+      "dependencies": [
+        "V2-501",
+        "V2-502",
+        "V2-503",
+        "V2-504",
+        "V2-505"
+      ],
+      "acceptance": "若有计划/子 Agent 需求做最小 PoC；无收益则 DEFERRED_BY_SCOPE。",
+      "changedFiles": [],
+      "checks": [
+        "npm run verify:v2:tasks"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-506.md"
+      ],
+      "blocker": null,
+      "nextAction": "若未来出现可验证的复杂多步骤计划需求，再单独提交 PoC/ADR。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "当前无足以证明计划/子 Agent/长上下文收益的真实历史教师需求证据；按任务书条件不启用 DeepAgents，不引入第三套运行时（见 ADR-02）。"
+    },
+    {
+      "id": "V2-601",
+      "title": "旧用户数据升级/回退",
+      "priority": "P0",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-103",
+        "V2-206",
+        "V2-310",
+        "V2-410"
+      ],
+      "acceptance": "备份旧库→打开 V2→历史结果一致；旧其它科/原件/审计/身份/备份无损；可回退 V1。",
+      "changedFiles": [
+        "tests/integration/v2-migration-compat.test.ts",
+        "docs/v2/MIGRATION-ROLLBACK.md"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-migration-compat.test.ts",
+        "node scripts/test-installer.mjs --from 1.0.1 --to 2.0.0 --setup1 tmp/v1-setup/StudyTrack-1.0.1-Setup.exe --out docs/v2/evidence/installer-report.json --upgrade-out docs/v2/evidence/installer-upgrade-report.json"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-601.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "V2 未引入破坏性 schema 迁移；测试验证 V1 全科数据/审计/身份保留与 V2 历史 façade 隔离；Squirrel 1.0.1→2.0.0 升级保留数据通过。",
+      "rollbackOrRecovery": "卸载 V2 不删除数据目录，可重装 V1 并打开原数据；若需完全恢复则使用升级前备份替换 academic.sqlite（关闭应用后删除 -wal/-shm）。"
+    },
+    {
+      "id": "V2-602",
+      "title": "性能及可靠性基准",
+      "priority": "P0",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-311",
+        "V2-409"
+      ],
+      "acceptance": "合成 60 学生×30 考×40 题历史规模；记录 p50/p95、硬件、磁盘与包体变化。",
+      "changedFiles": [
+        "tests/integration/v2-performance.test.ts",
+        "docs/v2/evidence/performance.json",
+        "scripts/v2-package-size.mjs"
+      ],
+      "checks": [
+        "node scripts/run-integration.mjs tests/integration/v2-performance.test.ts",
+        "node scripts/v2-package-size.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-602.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成；后续回归运行 npm run verify:v2 与 node scripts/v2-package-size.mjs。",
+      "dependencyWaivers": {
+        "V2-409": "性能基准测试对象为本地历史分析服务与 SQLite 查询，不依赖真实模型服务。"
+      },
+      "updatedAt": "2026-12-23T13:40:12.591Z",
+      "knownLimitations": "基准覆盖 60 学生×30 考×40 题（另测 1/10 考规模档位）、缺考/真 0/频繁切换/重启重开，记录 p50/p95、硬件、磁盘、SQLite 占用与 V1 1.0.1→V2 2.0.0 安装包体积变化（package-size.json）；AI 并发/取消/预算由 V2-409 的受控 fake-provider 与 AI 可靠性测试覆盖。"
+    },
+    {
+      "id": "V2-603",
+      "title": "去噪、布局和可用性终检",
+      "priority": "P0",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-311",
+        "V2-408",
+        "V2-504"
+      ],
+      "acceptance": "1366×768、1920×1080、125% 缩放核心路径截图；可用性试用标准。",
+      "changedFiles": [
+        "docs/v2/UX-TEST.md",
+        "docs/v2/evidence/layout-check.json",
+        "docs/v2/evidence/screenshots/"
+      ],
+      "checks": [
+        "node scripts/v2-capture-screenshots.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-603.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "1366×768、1920×1080、125% 缩放截图与横向溢出检查全部通过；外部真实历史教师可用性试用（UX-20）未进行，内部预览可按 QUICKSTART 试用。"
+    },
+    {
+      "id": "V2-604",
+      "title": "打包脚本和启动验证",
+      "priority": "P0",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-601",
+        "V2-602",
+        "V2-603"
+      ],
+      "acceptance": "package/make/更新 bat；最终包自检 ABI；Windows 双击无命令行服务；dev 不覆盖真实 userData。",
+      "changedFiles": [
+        "forge.config.ts",
+        "package.json",
+        "docs/v2/evidence/package-binding.json",
+        "start-app.bat",
+        "build-package.bat",
+        "scripts/print-build-info.mjs",
+        "config/vite/vite.main.config.ts",
+        "src/main/index.ts",
+        "src/main/runtime.ts",
+        "src/shared/contracts/ipc.ts",
+        "src/shared/contracts/desktop-api.ts",
+        "src/preload/index.ts",
+        "src/renderer/pages/settings/SecurityStoragePanel.tsx",
+        "tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "checks": [
+        "npm run package",
+        "npm run make",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts",
+        "node scripts/print-build-info.mjs",
+        "npm run verify:v2"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-604.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成；后续回归运行 npm run verify:v2，外部补测见阻塞项与已知限制。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T13:40:12.476Z",
+      "knownLimitations": "所有自动化测试与安装验证均使用隔离 STUDYTRACK_USER_DATA 临时目录；源码开发模式固定使用 %APPDATA%\\study-track-dev 独立数据目录，不覆盖安装版真实 userData；Windows 下双击打包 exe、Squirrel 安装后启动与应用内"
+    },
+    {
+      "id": "V2-605",
+      "title": "本地离线、安装/升级/卸载",
+      "priority": "P0",
+      "phase": "06",
+      "status": "BLOCKED_ENV",
+      "dependencies": [
+        "V2-604"
+      ],
+      "acceptance": "最终包 SHA/source fingerprint；隔离 userData 离线、关闭 worker、升级保留、恢复；干净 Windows 实测或阻塞记录。",
+      "changedFiles": [
+        "scripts/v2-installer-verify.mjs",
+        "docs/v2/evidence/installer-screenshots/"
+      ],
+      "checks": [
+        "node scripts/test-installer.mjs --out docs/v2/evidence/installer-report.json --upgrade-out docs/v2/evidence/installer-upgrade-report.json --skip-upgrade",
+        "node scripts/test-installer.mjs --from 1.0.1 --to 2.0.0 --setup1 tmp/v1-setup/StudyTrack-1.0.1-Setup.exe --out docs/v2/evidence/installer-report.json --upgrade-out docs/v2/evidence/installer-upgrade-report.json",
+        "node scripts/v2-offline-sockets.mjs",
+        "node scripts/v2-installer-verify.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-605.md"
+      ],
+      "blocker": "缺少无 Node/npm/构建工具的干净 Windows 11 目标机或虚拟机，无法完成“干净目标机无开发依赖”终验；本机已完成最终包离线 0 外连、Squirrel 全新安装/1.0.1→2.0.0 升级保留/卸载数据保留/备份恢复等本地验证。",
+      "nextAction": "在干净 Windows 11 环境运行 scripts/clean-machine 便携验收工具（安装最终 Setup，验证启动/离线/恢复/卸载），将报告与最终安装包哈希绑定后更新此任务与发布裁决。",
+      "dependencyWaivers": {},
+      "updatedAt": "2026-12-23T13:22:32.324Z",
+      "knownLimitations": "本机存在 Node/npm/构建工具，按任务书不得把本机结果冒充干净目标机验收。"
+    },
+    {
+      "id": "V2-606",
+      "title": "用户体验短手册与 V2 发布裁决",
+      "priority": "P1",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-605",
+        "V2-407",
+        "V2-409"
+      ],
+      "acceptance": "3 分钟快速入门、首次导入样例、指标说明、日常跟进、模型配置与隐私、回滚；机器生成 V2 裁决。",
+      "changedFiles": [
+        "docs/v2/QUICKSTART-V2.md",
+        "docs/v2/ACCEPTANCE.md",
+        "docs/v2/release-gate.json"
+      ],
+      "checks": [
+        "node scripts/generate-v2-reports.mjs",
+        "node scripts/run-e2e.mjs tests/e2e/10-v2-teacher-flow.spec.ts"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-606.md"
+      ],
+      "blocker": null,
+      "nextAction": "已完成；外部真实教师试用（UX-20）仍需邀请实际教师按 QUICKSTART 完成无培训验收。",
+      "dependencyWaivers": {
+        "V2-605": "操作手册与机械发布裁决已完成；干净目标机外部实测阻塞使裁决保持 LOCAL_PREVIEW_READY/待终验，不阻塞文档交付。",
+        "V2-409": "手册与裁决覆盖模型配置与隐私边界；真实模型评测待外部授权后更新裁决。"
+      },
+      "updatedAt": "2026-12-23T13:40:12.700Z",
+      "knownLimitations": "发布裁决由脚本机械计算，当前因 cleanVm 未实测与真实模型未授权保持不高于 LOCAL_PREVIEW_READY；真实教师阅读体验待外部试用。"
+    },
+    {
+      "id": "V2-607",
+      "title": "隐私与最终代码卫生",
+      "priority": "P0",
+      "phase": "06",
+      "status": "DONE",
+      "dependencies": [
+        "V2-003",
+        "V2-604",
+        "V2-605"
+      ],
+      "acceptance": "隐私扫描、公开仓库复核；安装包不含真学生/夹具/密钥/日志/checkpoint；清理废弃 UI。",
+      "changedFiles": [
+        "scripts/v2-audit-package.mjs",
+        "forge.config.ts",
+        "docs/v2/evidence/package-hygiene.json"
+      ],
+      "checks": [
+        "npm run privacy:scan",
+        "node scripts/v2-audit-package.mjs"
+      ],
+      "evidencePaths": [
+        "docs/v2/evidence/V2-607.md"
+      ],
+      "blocker": null,
+      "nextAction": "读取任务书与依赖证据后实施",
+      "dependencyWaivers": {
+        "V2-605": "隐私扫描与最终包 app.asar 卫生审计已完成；干净目标机实测属于外部环境验收项，不阻塞本机包卫生扫描。"
+      },
+      "updatedAt": "2026-12-23T12:56:16.690Z",
+      "knownLimitations": "打包排除依赖 tests/docs/fixtures/testing 目录；审计 app.asar 无项目 tests/docs/src/resources、无 sqlite/checkpoint/密钥/日志/夹具文件名；旧废弃 UI 页面已删除，旧 deep-link 保留跳转。"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "phase": "00",
+      "title": "基线、范围、夹具与原型",
+      "requires": [
+        "V2-001",
+        "V2-002",
+        "V2-003",
+        "V2-004"
+      ]
+    },
+    {
+      "id": "G1",
+      "phase": "01",
+      "title": "历史单科化、范围一致性与导航",
+      "requires": [
+        "V2-101",
+        "V2-102",
+        "V2-103",
+        "V2-104",
+        "V2-105",
+        "V2-106",
+        "V2-107",
+        "V2-108",
+        "V2-109"
+      ]
+    },
+    {
+      "id": "G2",
+      "phase": "02",
+      "title": "导入快速通道与首个成功任务",
+      "requires": [
+        "V2-201",
+        "V2-202",
+        "V2-203",
+        "V2-204",
+        "V2-205",
+        "V2-206",
+        "V2-207",
+        "V2-208"
+      ]
+    },
+    {
+      "id": "G3",
+      "phase": "03",
+      "title": "考试、学生与教学闭环",
+      "requires": [
+        "V2-301",
+        "V2-302",
+        "V2-303",
+        "V2-304",
+        "V2-305",
+        "V2-306",
+        "V2-307",
+        "V2-308",
+        "V2-309",
+        "V2-310",
+        "V2-311"
+      ]
+    },
+    {
+      "id": "G4",
+      "phase": "04",
+      "title": "框架模型型 AI 主链路",
+      "requires": [
+        "V2-401",
+        "V2-402",
+        "V2-403",
+        "V2-404",
+        "V2-405",
+        "V2-406",
+        "V2-407",
+        "V2-408",
+        "V2-409",
+        "V2-410"
+      ]
+    },
+    {
+      "id": "G5",
+      "phase": "05",
+      "title": "限定复杂 Agent 与持久化",
+      "requires": [
+        "V2-501",
+        "V2-502",
+        "V2-503",
+        "V2-504",
+        "V2-505"
+      ],
+      "conditional": [
+        "V2-506"
+      ]
+    },
+    {
+      "id": "G6",
+      "phase": "06",
+      "title": "迁移、打包、离线与发布裁决",
+      "requires": [
+        "V2-601",
+        "V2-602",
+        "V2-603",
+        "V2-604",
+        "V2-605",
+        "V2-606",
+        "V2-607"
+      ]
+    }
+  ],
+  "releaseGate": {
+    "statuses": [
+      "NOT_READY",
+      "LOCAL_PREVIEW_READY",
+      "HISTORY_RELEASE_READY",
+      "AGENT_RELEASE_READY"
+    ],
+    "rules": {
+      "LOCAL_PREVIEW_READY": "P0 phases 00/01/02/03 tasks all DONE, unit+integration+golden+e2e current-source passed, package built",
+      "HISTORY_RELEASE_READY": "LOCAL_PREVIEW_READY + all P0/P1 history tasks DONE + phase06 V2-601..607 DONE/BLOCKED_ENV clearly recorded? NO: all V2-601..607 DONE + final package/offline evidence bound",
+      "AGENT_RELEASE_READY": "HISTORY_RELEASE_READY + V2-401..410 and V2-501..505 DONE + real approved model evidence bound"
+    },
+    "nonScopeMapping": {
+      "other-five-subject-real-formats": "NOT_IN_V2",
+      "homeroom-all-subject-dashboard": "NOT_IN_V2",
+      "online-multi-user-collaboration": "NOT_IN_V2",
+      "generic-rag-multi-agent-platform": "DEFERRED_BY_SCOPE",
+      "browser-terminal-tools": "NOT_IN_V2",
+      "auto-teaching-action-without-teacher-confirm": "NOT_IN_V2"
+    }
+  }
+}

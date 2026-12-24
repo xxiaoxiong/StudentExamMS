@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { AppError, METRIC_VERSION, newId } from '../../shared/contracts/common';
 import type {
   AIRequest,
@@ -47,7 +49,9 @@ import { ProfileStore, createLocalDeterministicProfile, LOCAL_DETERMINISTIC_PROF
 import { requestChatCompletion, testConnection } from './provider';
 import { normalizeBaseUrl } from './url';
 import { extractJsonFromText, buildLocalFactTable } from './evidence';
-import { runLocalDeterministic, runModelOrchestration, type RunHost } from './orchestrator';
+import { runLocalDeterministic, type RunHost } from './orchestrator';
+import { selectAgentRuntime, type AIRuntimeEngine } from './runtime-interface';
+import { DiagnosticTaskService, type DiagnosticTaskDTO } from './diagnostic-tasks';
 
 export interface SessionScopeOpenInput {
   context: PageContext;
@@ -107,6 +111,10 @@ function examDateOf(item: { extra?: Record<string, unknown> }): string {
 export class AIManager implements RunHost {
   readonly deps: AIManagerDeps;
   disabled = false;
+  private runtimeEngine: AIRuntimeEngine = 'langchain';
+  private readonly runtimeEnginePath: string;
+  private diagnosticTasks: DiagnosticTaskService | null = null;
+  private readonly diagnosticDbPath: string;
 
   private readonly profileStore: ProfileStore;
   private readonly runs = new Map<string, RunRecord>();
@@ -130,6 +138,15 @@ export class AIManager implements RunHost {
       throw new AppError('INVALID_ARGUMENT', 'AIManager 初始化缺少必要依赖（bridge/getWorkspaceId/onEvent）');
     }
     this.deps = deps;
+    this.runtimeEnginePath = path.join(deps.configDir, 'ai-runtime-engine.json');
+    // Dedicated local SQLite for LangGraph checkpoints + diagnostic tasks; never stored in academic.sqlite.
+    this.diagnosticDbPath = path.join(deps.workspaceDir || deps.configDir, 'ai-checkpoints.sqlite');
+    try {
+      if (fs.existsSync(this.runtimeEnginePath)) {
+        const parsed = JSON.parse(fs.readFileSync(this.runtimeEnginePath, 'utf8')) as { engine?: string };
+        if (parsed.engine === 'legacy' || parsed.engine === 'langchain') this.runtimeEngine = parsed.engine;
+      }
+    } catch { this.runtimeEngine = 'langchain'; }
     this.profileStore = new ProfileStore({
       configDir: deps.configDir,
       secureDir: deps.secureDir,
@@ -1011,7 +1028,8 @@ export class AIManager implements RunHost {
       this.setState(run, 'VALIDATING_SCOPE');
     }
 
-    await runModelOrchestration(this, run, profile);
+    const runtime = selectAgentRuntime(this.runtimeEngine, profile);
+    await runtime.run(this, run, profile);
   }
 
   private requestConsentAndWait(opts: {
@@ -1736,7 +1754,7 @@ export class AIManager implements RunHost {
     return { enabled: !res.disabled, disabled: res.disabled };
   }
 
-  getStatus(): { enabled: boolean; disabled: boolean; activeRuns: number; workspaceId: string } {
+  getStatus(): { enabled: boolean; disabled: boolean; activeRuns: number; workspaceId: string; runtimeEngine: AIRuntimeEngine } {
     let active = 0;
     for (const r of this.runs.values()) {
       if (!r.doneSent) active++;
@@ -1745,8 +1763,61 @@ export class AIManager implements RunHost {
       enabled: !this.disabled,
       disabled: this.disabled,
       activeRuns: active,
-      workspaceId: this.deps.getWorkspaceId()
+      workspaceId: this.deps.getWorkspaceId(),
+      runtimeEngine: this.runtimeEngine
     };
+  }
+
+  getRuntimeEngine(): { engine: AIRuntimeEngine; defaultEngine: AIRuntimeEngine } {
+    return { engine: this.runtimeEngine, defaultEngine: 'langchain' };
+  }
+
+  private getDiagnosticService(): DiagnosticTaskService {
+    if (!this.diagnosticTasks) {
+      this.diagnosticTasks = new DiagnosticTaskService({
+        dbPath: this.diagnosticDbPath, bridge: this.deps.bridge, workspaceId: this.deps.getWorkspaceId()
+      });
+    }
+    return this.diagnosticTasks;
+  }
+
+  async startExamAnalysisTask(input: { examId: string; baselineExamId?: string | null; classId?: string | null; title?: string; dataRevision?: number }): Promise<DiagnosticTaskDTO> {
+    return this.getDiagnosticService().startExamAnalysis(input);
+  }
+
+  async startFollowupReviewTask(input: { studentId?: string | null; classId?: string | null; examId?: string | null; title?: string; dataRevision?: number }): Promise<DiagnosticTaskDTO> {
+    return this.getDiagnosticService().startFollowupReview(input);
+  }
+
+  async resumeDiagnosticTask(input: { taskId: string; decision: 'APPROVED' | 'REJECTED'; note?: string; editedBody?: string; createFollowup?: boolean }): Promise<DiagnosticTaskDTO> {
+    return this.getDiagnosticService().resumeTask(input);
+  }
+
+  getDiagnosticTask(input: { taskId: string }): DiagnosticTaskDTO {
+    return this.getDiagnosticService().getTask(input.taskId);
+  }
+
+  listDiagnosticTasks(input?: { limit?: number }): DiagnosticTaskDTO[] {
+    return this.getDiagnosticService().listTasks(input || {});
+  }
+
+  cancelDiagnosticTask(input: { taskId: string }): DiagnosticTaskDTO {
+    return this.getDiagnosticService().cancelTask(input.taskId);
+  }
+
+  async clearDiagnosticTasks(): Promise<{ deleted: number }> {
+    if (!this.diagnosticTasks) return { deleted: 0 };
+    return this.diagnosticTasks.clearTasks();
+  }
+
+  async setRuntimeEngine(engine: AIRuntimeEngine): Promise<{ engine: AIRuntimeEngine }> {
+    if (engine !== 'langchain' && engine !== 'legacy') throw new AppError('INVALID_ARGUMENT', 'AI 运行时引擎仅支持 langchain 或 legacy');
+    this.runtimeEngine = engine;
+    try {
+      fs.mkdirSync(path.dirname(this.runtimeEnginePath), { recursive: true });
+      fs.writeFileSync(this.runtimeEnginePath, JSON.stringify({ engine }, null, 2));
+    } catch { /* keep in-memory for this session */ }
+    return { engine: this.runtimeEngine };
   }
 
   async openSession(input: SessionScopeOpenInput): Promise<{ sessionId: string; scopeMode: string }> {
@@ -1918,6 +1989,9 @@ export class AIManager implements RunHost {
     }
     await Promise.all(affectedRuns.map((r) => r.promise.catch(() => undefined)));
 
+    if (scope === 'ALL' && this.diagnosticTasks) {
+      try { await this.diagnosticTasks.clearTasks(); } catch { /* checkpoint cleanup best-effort */ }
+    }
     const result = await this.deps.bridge.deleteSessionData(sessionIds);
 
     for (const sid of sessionIds) {

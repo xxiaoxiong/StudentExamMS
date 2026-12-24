@@ -1,7 +1,7 @@
 {
   "name": "study-track",
   "productName": "学业成长追踪系统",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "本地单机学生学业成长追踪与考试诊断系统",
   "main": ".vite/build/main.js",
   "author": "StudyTrack",
@@ -27,6 +27,15 @@
     "reports:generate": "node scripts/generate-execution-reports.mjs",
     "release:manifest": "node scripts/sync-ledger.mjs && node scripts/aggregate-at.mjs && node scripts/generate-release-manifest.mjs && node scripts/generate-execution-reports.mjs",
     "build:workers": "node scripts/build-worker-bundles.mjs",
+    "sync:v2:tasks": "node scripts/sync-v2-ledger.mjs",
+    "verify:v2:tasks": "node scripts/sync-v2-ledger.mjs --check",
+    "reports:v2": "node scripts/generate-v2-reports.mjs",
+    "verify:v2:reports": "node scripts/generate-v2-reports.mjs --check",
+    "evidence:v2": "node scripts/v2-collect-evidence.mjs",
+    "verify:v2:offline": "node scripts/v2-offline-sockets.mjs",
+    "verify:v2:installer": "node scripts/v2-installer-verify.mjs",
+    "verify:v2:full": "node scripts/v2-run-verification.mjs",
+    "verify:v2": "node scripts/v2-run-verification.mjs",
     "fixtures:generate": "node scripts/generate-fixtures.mjs",
     "privacy:scan": "node scripts/check-privacy.mjs",
     "build": "npm run package",
@@ -36,8 +45,15 @@
     "make": "electron-forge make",
     "verify": "npm run verify:tasks && npm run typecheck && npm run lint && npm run test && npm run test:integration && npm run package && cross-env STUDYTRACK_SKIP_PACKAGE=1 npm run test:e2e && npm run test:offline && npm run test:golden && npm run acceptance:aggregate && node scripts/generate-release-manifest.mjs && npm run reports:generate && npm run verify:tasks && npm run verify:reports && npm run privacy:scan"
   },
+  "overrides": {
+    "better-sqlite3": "12.4.1"
+  },
   "dependencies": {
     "@ant-design/icons": "5.6.1",
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/langgraph-checkpoint-sqlite": "1.1.1",
+    "@langchain/openai": "1.9.1",
     "@tanstack/react-query": "5.108.9",
     "antd": "5.29.3",
     "archiver": "7.0.1",
@@ -45,6 +61,7 @@
     "dayjs": "1.11.13",
     "echarts": "5.6.0",
     "echarts-for-react": "3.0.2",
+    "langchain": "1.6.14",
     "mammoth": "1.10.0",
     "pdf-parse": "1.1.1",
     "react": "18.3.1",

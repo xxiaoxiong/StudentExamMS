@@ -1,0 +1,425 @@
+{
+  "generatedAt": "2026-12-23T14:56:02.302Z",
+  "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
+  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "userDataIsolated": true,
+  "viewports": [
+    "1366x768",
+    "1920x1080"
+  ],
+  "pages": [
+    {
+      "viewport": "1366x768",
+      "page": "empty-dashboard",
+      "file": "screenshots/1366x768-empty-dashboard.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1162,
+        "contentClientWidth": 1162,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "empty-dashboard",
+      "file": "screenshots/1920x1080-empty-dashboard.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "dashboard",
+      "file": "screenshots/1366x768-dashboard.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "exams",
+      "file": "screenshots/1366x768-exams.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1162,
+        "contentClientWidth": 1162,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "exam-overview",
+      "file": "screenshots/1366x768-exam-overview.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "exam-students",
+      "file": "screenshots/1366x768-exam-students.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "exam-data",
+      "file": "screenshots/1366x768-exam-data.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "students",
+      "file": "screenshots/1366x768-students.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1162,
+        "contentClientWidth": 1162,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "student-detail",
+      "file": "screenshots/1366x768-student-detail.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "followups",
+      "file": "screenshots/1366x768-followups.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1162,
+        "contentClientWidth": 1162,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "assistant",
+      "file": "screenshots/1366x768-assistant.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "settings-resources",
+      "file": "screenshots/1366x768-settings-resources.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1162,
+        "contentClientWidth": 1162,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "page": "settings-rules",
+      "file": "screenshots/1366x768-settings-rules.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "dashboard",
+      "file": "screenshots/1920x1080-dashboard.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1706,
+        "contentClientWidth": 1706,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "exams",
+      "file": "screenshots/1920x1080-exams.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "exam-overview",
+      "file": "screenshots/1920x1080-exam-overview.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "exam-students",
+      "file": "screenshots/1920x1080-exam-students.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1706,
+        "contentClientWidth": 1706,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "exam-data",
+      "file": "screenshots/1920x1080-exam-data.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "students",
+      "file": "screenshots/1920x1080-students.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "student-detail",
+      "file": "screenshots/1920x1080-student-detail.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1706,
+        "contentClientWidth": 1706,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "followups",
+      "file": "screenshots/1920x1080-followups.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "assistant",
+      "file": "screenshots/1920x1080-assistant.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1706,
+        "contentClientWidth": 1706,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "settings-resources",
+      "file": "screenshots/1920x1080-settings-resources.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "page": "settings-rules",
+      "file": "screenshots/1920x1080-settings-rules.png",
+      "layout": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "contentScrollWidth": 1716,
+        "contentClientWidth": 1716,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    }
+  ],
+  "zoomChecks": [
+    {
+      "name": "dashboard",
+      "zoom": 1.25,
+      "file": "screenshots/1366x768-zoom125-dashboard.png",
+      "layout": {
+        "innerWidth": 1093,
+        "innerHeight": 614,
+        "docScrollWidth": 1093,
+        "docClientWidth": 1093,
+        "contentScrollWidth": 881,
+        "contentClientWidth": 881,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "name": "exam-overview",
+      "zoom": 1.25,
+      "file": "screenshots/1366x768-zoom125-exam-overview.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    },
+    {
+      "name": "assistant",
+      "zoom": 1.25,
+      "file": "screenshots/1366x768-zoom125-assistant.png",
+      "layout": {
+        "innerWidth": 1366,
+        "innerHeight": 768,
+        "docScrollWidth": 1366,
+        "docClientWidth": 1366,
+        "contentScrollWidth": 1152,
+        "contentClientWidth": 1152,
+        "horizontalOverflow": false,
+        "hasMain": true
+      }
+    }
+  ],
+  "passed": true,
+  "seed": {
+    "classId": "289aa3d4-8490-405f-b1b0-240db6c16bf4",
+    "e1": "63ba4f4a-8d18-44f3-ba4d-c7998ddb276f",
+    "e2": "b2cae492-4682-424b-a87d-b47bbd2c8765"
+  }
+}

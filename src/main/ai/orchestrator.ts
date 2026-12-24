@@ -1842,14 +1842,21 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     const sortDirection = /退步|下降|下滑/.test(text) ? 'DECLINE' : 'IMPROVEMENT';
     const limit = parseChineseLimit(text, 5, 1, 20);
     const subj = explicitSubject;
+    // V2 history rule: comparing history "成绩/得分" defaults to score rate (same-scale, COMPARABLE);
+    // raw score differences remain honest CAUTION and are only selected when 原始分/分数 is explicitly asked.
+    const historyScoreRateDefault = subj === 'history' && /成绩|得分率|得分/.test(text) && !/原始分/.test(text);
     const metricKey =
-      subj && /分数|成绩|得分/.test(text)
-        ? `subject:${subj}:raw:POINTS`
-        : subj
-          ? `subject:${subj}:raw:RANK`
-          : /分数|成绩|得分/.test(text)
-            ? 'POINTS'
-            : 'RANK';
+      historyScoreRateDefault
+        ? 'subject:history:raw:SCORE_RATE'
+        : subj && /分数|成绩|得分/.test(text)
+          ? `subject:${subj}:raw:POINTS`
+          : subj
+            ? `subject:${subj}:raw:RANK`
+            : /得分率/.test(text)
+              ? 'SCORE_RATE'
+              : /分数|成绩|得分/.test(text)
+                ? 'POINTS'
+                : 'RANK';
     const args: Record<string, unknown> = {
       baselineId,
       currentId,

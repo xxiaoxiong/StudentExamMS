@@ -1,122 +1,120 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, cleanup, within, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup, act } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { ConfigProvider, message } from 'antd';
-import { ComparePage, formatCompareCellText } from '../../src/renderer/pages/compare/ComparePage';
+import { ConfigProvider } from 'antd';
+import { DashboardPage } from '../../src/renderer/pages/dashboard/DashboardPage';
 import { StudentsPage } from '../../src/renderer/pages/students/StudentsPage';
 import { StudentDetailPage } from '../../src/renderer/pages/students/StudentDetailPage';
-import { buildStudentTrendModel } from '../../src/renderer/pages/students/StudentTrendSection';
-import { DashboardPage } from '../../src/renderer/pages/dashboard/DashboardPage';
-import { ClassAnalysisPage } from '../../src/renderer/pages/class/ClassAnalysisPage';
+import { FollowupsPage } from '../../src/renderer/pages/followups/FollowupsPage';
 import { useContextStore } from '../../src/renderer/stores/context';
+import { useHistoryScope } from '../../src/renderer/hooks/useHistoryScope';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-
 if (!window.matchMedia) {
   window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn()
+    matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn()
   })) as unknown as typeof window.matchMedia;
 }
-
-class ResizeObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+class ResizeObserverMock { observe() {} unobserve() {} disconnect() {} }
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 const rawGetComputedStyle = window.getComputedStyle.bind(window);
-window.getComputedStyle = ((elt: Element, pseudo?: string | null) => {
-  void pseudo;
-  return rawGetComputedStyle(elt);
-}) as typeof window.getComputedStyle;
+window.getComputedStyle = ((elt: Element, pseudo?: string | null) => { void pseudo; return rawGetComputedStyle(elt); }) as typeof window.getComputedStyle;
 window.scrollTo = vi.fn() as any;
 Element.prototype.scrollTo = vi.fn() as any;
 HTMLElement.prototype.scrollIntoView = vi.fn() as any;
-
-// jsdom has no canvas; replace only third-party chart renderer, never the page components under test.
 vi.mock('echarts-for-react', () => ({
-  default: (props: any) => (
-    <div data-testid="echarts-instance" data-option={JSON.stringify(props.option)}>
-      {props.onEvents?.click ? (
-        <button type="button" data-testid="echarts-click-0" onClick={() => props.onEvents.click({ dataIndex: 0 })}>模拟点击第一个点</button>
-      ) : null}
-    </div>
-  )
+  default: (props: any) => <div data-testid="echarts-instance" data-option={JSON.stringify(props.option)} />
 }));
 
 const okRes = (data: any) => ({ ok: true, data, requestId: 't' });
+const fn = (data: any) => vi.fn(async (_input?: any) => okRes(data));
+
+const CLASSES = [{ id: 'c1', name: '高二1班' }, { id: 'c2', name: '高二2班' }];
 
 function createApiMock() {
-  const fn = (data: any) => vi.fn(async (_input?: any) => okRes(data));
   return {
     system: {
       getStorageSummary: fn({ dataRevision: 7 }),
-      selectSavePath: fn({ canceled: false, saveToken: 'save-tok-1', displayName: '全班进退步对比.xlsx' })
+      getSettings: fn({ thresholds: { pass: 60, excellent: 80, low: 30 } }),
+      updateSettings: fn({ dataRevision: 8 }),
+      selectSavePath: fn({ canceled: true }),
+      initialize: fn({ workspaceId: 'ws-1', dataRevision: 7 })
     },
-    classes: {
-      list: fn({ items: [], total: 0, page: 1, pageSize: 200 }),
-      listSubjects: fn([])
-    },
+    classes: { list: fn({ items: CLASSES, total: 2, page: 1, pageSize: 200 }) },
     students: {
-      list: fn({ items: [], total: 0, page: 1, pageSize: 20 }),
-      get: fn(null),
-      create: fn({ item: { id: 'new-s' }, dataRevision: 8, warnings: [] }),
-      update: fn({ item: {}, dataRevision: 8 }),
-      archive: fn({ item: {}, dataRevision: 8 }),
-      memberships: { set: fn({ item: {}, dataRevision: 8 }) },
-      previewMerge: fn({ mergeToken: 'mt-1', canAutoMerge: true }),
-      commitMerge: fn({ mergeRecordId: 'mr-1', dataRevision: 8 }),
-      unmergeStudent: fn({ mergeRecordId: 'mr-1', restoredStudentIds: [], dataRevision: 8 }),
-      notes: { add: fn({ item: {}, dataRevision: 8 }) }
-    },
-    exams: {
-      list: fn({ items: [], total: 0, page: 1, pageSize: 200 }),
-      get: fn({ id: 'e2', name: '考试2', examDate: '2026-11-01', subjects: [], metrics: [], cohorts: [] }),
-      create: fn({ item: {}, dataRevision: 8 }),
-      update: fn({ item: {}, dataRevision: 8 }),
-      archive: fn({ item: {}, dataRevision: 8 }),
-      configure: fn({ canApply: true, item: {}, preview: {} }),
-      coverage: fn({ examId: 'e1', expectedParticipants: null, participantRecords: 0, knownAbsent: 0, unknownNotInTable: null, items: [], summary: { complete: 0, partial: 0, missing: 0, unverified: 0 }, dataRevision: 7 }),
-      attachments: { list: fn([]), add: fn({ item: {} }), extractText: fn({ text: '试卷文本', truncated: false, charCount: 4 }) },
-      selectAttachmentFile: fn({ canceled: false, fileToken: 'ft-1', displayName: 'paper.pdf' })
-    },
-    imports: {
-      listBatches: fn({ items: [], total: 0, page: 1, pageSize: 10 })
+      list: fn({ items: [{ id: 's1', displayName: '学生甲' }], total: 1, page: 1, pageSize: 200 }),
+      get: fn({ id: 's1', displayName: '学生甲', status: 'ACTIVE', identifiers: [{ id: 'id1', kind: 'CANDIDATE_NO', valueText: '2026000001', verified: true }], memberships: [{ id: 'm1', className: '高二1班', classId: 'c1', fromDate: '2025-09-01', toDate: null }] })
     },
     analysis: {
-      dashboard: fn({ hasData: false, cards: [], trend: [], attention: { total: 0, items: [] }, coverage: { overallPercent: null, complete: 0, partial: 0, missing: 0 }, dataRevision: 7 }),
-      studentProfile: fn({ studentId: 's', displayName: '学生', dataRevision: 7, metricVersion: '1', memberships: [], records: [], followups: [] }),
-      compare: fn({ metricKeys: ['RANK'], items: [], total: 0, dataRevision: 7, resolvedColumns: [] }),
-      classStats: fn({ classId: null, examId: null, items: [], dataRevision: 7, populationMode: 'EXAM_PARTICIPANTS', memberChanges: { commonCount: 0, currentOnlyCount: 0, previousOnlyCount: 0 } }),
-      classTrend: fn({ series: [], dataRevision: 7, memberChanges: { commonCount: 0, currentOnlyCount: 0, previousOnlyCount: 0 } }),
-      cohortCompare: fn({ items: [], localItems: [], hasExternalData: false, warnings: ['无同口径学校来源统计，不虚构横向对比'], dataRevision: 7 }),
-      attention: fn({ items: [], total: 0, page: 1, pageSize: 20 }),
-      source: fn(null)
-    },
-    followups: {
-      list: fn({ items: [], total: 0, page: 1, pageSize: 20 }),
-      create: fn({ item: {}, dataRevision: 8 }),
-      addEntry: fn({ item: {}, dataRevision: 8 }),
-      updateState: fn({ item: {}, dataRevision: 8 }),
-      review: fn({ comparable: false, sufficient: false, message: '数据不足', reasons: [], teacherDecisionRequired: true })
+      historyDashboard: fn({
+        workspaceId: 'ws-1', dataRevision: 7, generatedAt: '2026-12-23T00:00:00.000Z', hasData: true,
+        scope: { subject: 'history', subjectName: '历史', classId: 'c1', className: '高二1班', classIds: ['c1'], examId: 'e2', examName: '历史月考二', examDate: '2026-10-20', metricCode: 'subject:history:raw', metricBasis: 'RAW', maxU: 1000000, maxPoints: 100, maxConfirmed: true, populationMode: 'EXAM_PARTICIPANTS' },
+        metrics: { validCount: 2, expectedCount: 3, absentCount: 1, unknownCount: 0, notSelectedCount: 0, meanPoints: 72.5, meanScoreRate: 72.5, maxPoints: 100, maxStatus: 'CONFIRMED', baselineExamId: 'e1', baselineExamName: '历史月考一', deltaRate: 2.5, deltaUnit: 'pp', comparisonAvailable: true, comparisonReason: null, improveCount: 1, declineCount: 1, flatCount: 0, comparableCount: 2, notComparableCount: 1, reviewCount: 1 },
+        attendee: { validCount: 2, expectedCount: 3 },
+        trend: [{ examId: 'e1', examName: '历史月考一', examDate: '2026-09-20', meanRate: 46.7, meanPoints: 46.7, validCount: 3, maxPoints: 100, maxConfirmed: true }, { examId: 'e2', examName: '历史月考二', examDate: '2026-10-20', meanRate: 72.5, meanPoints: 72.5, validCount: 2, maxPoints: 100, maxConfirmed: true }],
+        practice: { questionCount: 2, questionStatus: 'COMPLETE', confirmedTypeTags: 1, confirmedKnowledgeTags: 0, rankAvailable: true, coverage: { score: { available: 2, expected: 3, complete: false }, rank: { available: 2, expected: 3, status: 'COMPLETE' }, questions: { status: 'COMPLETE' }, tags: { confirmedType: 1, confirmedKnowledge: 0, proposed: 1 } } },
+        attention: { activeTotal: 1, distinctStudentCount: 1, items: [] },
+        todos: [{ kind: 'REVIEW_SIGNAL', title: '复核 学生乙', detail: '历史得分率明显下降：-10pp', targetExamId: 'e2', targetStudentId: 's2', targetRoute: '/students/s2?examId=e2', severity: 'WARN' }],
+        recentExams: [{ id: 'e2', name: '历史月考二', examDate: '2026-10-20', examType: 'EXAM', status: 'ACTIVE', hasHistorySubject: true, hasHistoryScores: true, metricCode: 'subject:history:raw', metricBasis: 'RAW', maxU: 1000000, maxPoints: 100, maxConfirmed: true, validCount: 2, absentCount: 1, participantCount: 3, expectedCount: 3, unknownCount: 0, questionStatus: 'COMPLETE', questionCount: 2, rankAvailable: true, revision: 1 }]
+      }),
+      historyExamList: fn({ items: [{ id: 'e1', name: '历史月考一', examDate: '2026-09-20', examType: 'EXAM' }, { id: 'e2', name: '历史月考二', examDate: '2026-10-20', examType: 'EXAM' }], total: 2, dataRevision: 7, latestHistoryExamId: 'e2' }),
+      historyStudents: fn({
+        items: [{
+          id: 's1', displayName: '学生甲', currentClassName: '高二1班',
+          latest: { examId: 'e2', valueStatus: 'VALID' }, latestValid: { examId: 'e2', examName: '历史月考二', examDate: '2026-10-20', points: 75, maxPoints: 100, maxConfirmed: true, valueStatus: 'VALID' },
+          deltaRate: 15, deltaPoints: null, comparisonReason: null, rank: 4, rankScope: 'SCHOOL', rankPopulationN: 100,
+          reviewSignals: [{ ruleId: 'history-rank-drop', ruleName: '历史校排名明显下降', explanation: '下降 6 名' }], followupOpenCount: 0, followupLatestState: null
+        }],
+        total: 1, page: 1, pageSize: 50, reviewCount: 1, dataRevision: 7
+      }),
+      historyStudentTimeline: fn({
+        studentId: 's1', displayName: '学生甲', currentClassId: 'c1', currentClassName: '高二1班', dataRevision: 7,
+        records: [
+          { examId: 'e1', examName: '历史月考一', examDate: '2026-09-20', historicalClassId: 'c1', participationState: 'PARTICIPATING', metricCode: 'subject:history:raw', metricBasis: 'RAW', pointsU: 600000, points: 60, maxU: 1000000, maxPoints: 100, maxConfirmed: true, valueStatus: 'VALID', scoreRate: 60, rank: 10, rankScope: 'SCHOOL', rankCohortLabel: '全体历史考生', rankPopulationN: 100, sourceRefId: 'sr1', quality: 'VERIFIED' },
+          { examId: 'e2', examName: '历史月考二', examDate: '2026-10-20', historicalClassId: 'c1', participationState: 'PARTICIPATING', metricCode: 'subject:history:raw', metricBasis: 'RAW', pointsU: 750000, points: 75, maxU: 1000000, maxPoints: 100, maxConfirmed: true, valueStatus: 'VALID', scoreRate: 75, rank: 4, rankScope: 'SCHOOL', rankCohortLabel: '全体历史考生', rankPopulationN: 100, sourceRefId: 'sr2', quality: 'VERIFIED' }
+        ],
+        latest: { examId: 'e2', examName: '历史月考二', points: 75, maxPoints: 100, valueStatus: 'VALID' },
+        previousComparable: { examId: 'e1', examName: '历史月考一', points: 60, maxPoints: 100 },
+        deltaRate: 15, deltaPoints: 15, comparisonReason: null,
+        followups: [{ id: 'f1', state: 'OPEN', reason: '材料题失分，计划讲评', metricRef: 'subject:history:raw', target: { kind: 'SCORE_RATE' } }],
+        warnings: []
+      }),
+      source: fn({ id: 'sr2', sourceKind: 'DIRECT_CELL', sheetName: '历史', cellRange: 'B2', fileDisplayName: '历史成绩.xlsx', description: '合成来源' })
     },
     questions: {
-      analysis: fn({ items: [], total: 0, studentScores: [], dataRevision: 7 })
+      historyAnalysis: fn({
+        subjectCode: 'history', total: 2, items: [
+          { id: 'q1', displayNumber: 'Q1', maxU: 400000, validCount: 2, expectedParticipantCount: 3, meanU: 275000, scoreRate: 68.8, lossU: 250000, nonFullCount: 2, absentCount: 1, notSelectedCount: 0, unverifiedCount: 0, verificationState: 'VERIFIED', tags: [{ tagId: 't1', namespace: 'QUESTION_TYPE', role: 'PRIMARY', status: 'CONFIRMED', label: '选择题', code: 'choice' }], sourceRefIds: ['sr2'] },
+          { id: 'q2', displayNumber: 'Q2', maxU: 600000, validCount: 2, expectedParticipantCount: 3, meanU: 450000, scoreRate: 75, lossU: 300000, nonFullCount: 2, absentCount: 1, notSelectedCount: 0, unverifiedCount: 0, verificationState: 'VERIFIED', tags: [{ tagId: 't2', namespace: 'KNOWLEDGE', role: 'SECONDARY', status: 'PROPOSED', label: '近代史', code: 'modern' }], sourceRefIds: ['sr2'] }
+        ],
+        studentScores: [
+          { questionId: 'q1', displayNumber: 'Q1', pointsU: 300000, maxU: 400000, status: 'VALID', quality: 'VERIFIED' },
+          { questionId: 'q2', displayNumber: 'Q2', pointsU: 250000, maxU: 600000, status: 'VALID', quality: 'VERIFIED' }
+        ],
+        dataRevision: 7
+      })
     },
-    reports: {
-      preview: fn({ snapshotId: 'snap-1', totalRows: 1, dataRevision: 7, rows: [], warnings: [], filterSummary: 'COMPARE' }),
-      export: fn({ saved: true, displayName: '全班进退步对比.xlsx', sizeBytes: 2048, sha256: 'abcdef1234567890', dataRevision: 7 })
-    }
+    followups: {
+      list: fn({
+        items: [{
+          id: 'f1', studentId: 's1', studentName: '学生甲', classId: 'c1', examId: 'e1', metricRef: 'subject:history:raw', reason: '材料题失分，计划讲评', target: { kind: 'SCORE_RATE', targetValue: 70 }, state: 'OPEN',
+          reviewPreview: { state: 'READY_FOR_REVIEW', message: '已找到可比历史证据', comparison: { delta: 10, unit: 'pp', direction: 'IMPROVE', comparability: 'COMPARABLE' }, baselineExamId: 'e1', reviewExamId: 'e2' }
+        }],
+        total: 1, page: 1, pageSize: 100, dataRevision: 7
+      }),
+      review: fn({ followupId: 'f1', state: 'OPEN', baselineExamId: 'e1', reviewExamId: 'e2', comparison: { base: { value: 60 }, current: { value: 75 }, delta: 15, unit: 'pp', direction: 'IMPROVE', comparability: 'COMPARABLE', reasons: ['同口径历史得分率'] }, comparable: true, sufficient: true, teacherDecisionRequired: true, message: '同口径可比：+15pp', reasons: [], evidenceSourceRefs: ['sr2'] }),
+      create: fn({ item: { id: 'f2' }, dataRevision: 8 }),
+      updateState: fn({ item: {}, dataRevision: 8 }),
+      addEntry: fn({ item: {}, dataRevision: 8 })
+    },
+    exams: { coverage: fn({ items: [], participantRecords: 0, matchedStudents: 0, effectiveParticipants: 0, knownAbsent: 0, dataRevision: 7 }) },
+    imports: { listBatches: fn({ items: [], total: 0, page: 1, pageSize: 50 }), getBatch: fn({}) },
+    knowledge: { catalog: fn([]) },
+    reports: { preview: fn({ snapshotId: 's', rows: [], columns: [], notes: [], warnings: [], totalRows: 0, dataRevision: 7 }), export: fn({}) }
   };
 }
 
@@ -135,374 +133,140 @@ function renderAt(ui: ReactElement, routePath: string, initialEntry: string, ext
     </ConfigProvider>
   );
 }
-
 function LocationProbe() {
   const loc = useLocation();
   return <div data-testid="location-probe">{loc.pathname}{loc.search}</div>;
 }
 
 let api: ReturnType<typeof createApiMock>;
-
 beforeEach(() => {
   api = createApiMock();
   (window as any).studyAPI = api;
-  useContextStore.getState().setGlobalClassId(null);
-  useContextStore.getState().setGlobalExamId(null);
-  useContextStore.getState().setGlobalSubjectCode('');
+  useContextStore.setState({ classes: CLASSES, classExams: [], recentClassId: null, recentExamId: null, activeScope: { classId: null, className: '', examId: null, examName: null, examDate: null } });
 });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-afterEach(() => {
-  message.destroy();
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-describe('UI-A 核心学情页面组件测试', () => {
-  it('ComparePage：渲染进步与 30、校区混比不可比、缺考/未参评绝不显示 0，并传递严格 scope 参数', async () => {
-    api.exams.list.mockResolvedValue(okRes({
-      items: [
-        { id: 'e1', name: '九月月考', examDate: '2026-10-01', status: 'ACTIVE' },
-        { id: 'e2', name: '十月期中', examDate: '2026-11-01', status: 'ACTIVE' }
-      ],
-      total: 2
-    }));
-    api.exams.get.mockResolvedValue(okRes({
-      id: 'e2', name: '十月期中', examDate: '2026-11-01',
-      metrics: [{ metricCode: 'subject:math:raw', kind: 'SUBJECT', scoreBasis: 'RAW', displayName: '数学成绩', maxU: 1500000 }]
-    }));
-    api.analysis.compare.mockResolvedValue(okRes({
-      baselineExamId: 'e1', currentExamId: 'e2', baselineExamName: '九月月考', currentExamName: '十月期中',
-      metricKeys: ['RANK', 'POINTS'],
-      resolvedColumns: [
-        { key: 'RANK', label: '总分·名次(SCHOOL)', mode: 'RANK', rankScope: 'SCHOOL' },
-        { key: 'POINTS', label: '总分·分数', mode: 'POINTS' }
-      ],
-      populationMode: 'COMMON_STUDENTS', commonStudentCount: 2, baseOnlyCount: 0, currentOnlyCount: 1,
-      total: 3, page: 1, pageSize: 50, dataRevision: 12,
-      items: [
-        {
-          studentId: 's-a', studentName: '张三', participationBase: true, participationCurrent: true,
-          metrics: {
-            RANK: { baseValue: 80, currentValue: 50, delta: 30, unit: 'rank', direction: 'IMPROVE', comparability: 'COMPARABLE', reasons: [], sourceRefIds: [] },
-            POINTS: { baseValue: 70, currentValue: 85, delta: 15, unit: 'point', direction: 'IMPROVE', comparability: 'CAUTION', reasons: ['试卷难度差异'], sourceRefIds: [] }
-          }
-        },
-        {
-          studentId: 's-b', studentName: '李四', participationBase: true, participationCurrent: true,
-          metrics: {
-            RANK: { baseValue: 30, currentValue: 40, delta: null, unit: 'rank', direction: 'UNKNOWN', comparability: 'NOT_COMPARABLE', reasons: ['校区混比：排名群体语义不一致'], sourceRefIds: [] },
-            POINTS: { baseValue: 60, currentValue: 70, delta: null, unit: 'point', direction: 'UNKNOWN', comparability: 'NOT_COMPARABLE', reasons: ['满分不同不可比'], sourceRefIds: [] }
-          }
-        },
-        {
-          studentId: 's-c', studentName: '王五', participationBase: false, participationCurrent: true, baseStatus: 'ABSENT_IN_EXAM', currentStatus: 'ABSENT',
-          metrics: {
-            RANK: { baseValue: null, currentValue: null, delta: null, unit: 'rank', direction: 'UNKNOWN', comparability: 'NOT_COMPARABLE', reasons: ['当次考试无参与记录（未参加）'], sourceRefIds: [] },
-            POINTS: { baseValue: null, currentValue: null, delta: null, unit: 'point', direction: 'UNKNOWN', comparability: 'NOT_COMPARABLE', reasons: ['成绩状态为 ABSENT，不作为有效分数'], sourceRefIds: [] }
-          }
-        }
-      ]
-    }));
-
-    renderAt(<ComparePage />, '/compare', '/compare');
-    await screen.findByText('张三', {}, { timeout: 5000 });
-    expect(screen.getByTestId('compare-baseline-select')).toBeTruthy();
-    expect(screen.getByTestId('compare-current-select')).toBeTruthy();
-    expect(screen.getByTestId('compare-baseline-select').tagName).toBeTruthy();
-
-    const arg = api.analysis.compare.mock.calls[0][0] as any;
-    expect(arg.baselineExamId).toBe('e1');
-    expect(arg.currentExamId).toBe('e2');
-    expect(arg.scope.populationMode).toBe('COMMON_STUDENTS');
-    expect(arg.scope.cohort).toEqual({ scopeType: 'SCHOOL' });
-    expect(arg.rankScope).toBe('SCHOOL');
-    expect(arg.directionFilter).toBe('ALL');
-    expect(arg.sort).toBe('delta_desc');
-    expect(arg.pageSize).toBe(50);
-
-    expect(screen.getAllByText(/进步/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/\+30/).textContent).toContain('30');
-    expect(screen.getAllByText('不可比').length).toBeGreaterThanOrEqual(2);
-
-    const rowLi = screen.getByText('李四').closest('tr')!;
-    expect(within(rowLi).getAllByTitle(/校区混比/).length).toBeGreaterThan(0);
-
-    const rowWang = screen.getByText('王五').closest('tr')!;
-    expect(rowWang.textContent).toMatch(/未参评|缺考/);
-    expect(rowWang.textContent).not.toContain('0');
-
-    const summary = screen.getByTestId('compare-scope-summary');
-    expect(summary.textContent).toContain('commonStudentCount：2');
-    expect(summary.textContent).toContain('baseOnlyCount：0');
-    expect(summary.textContent).toContain('数据版本 12');
-    await waitFor(() => expect(useContextStore.getState().pageContext.pageId).toBe('compare'));
-
-    // Pure check: true missing/absent states never turn into numeric 0.
-    expect(formatCompareCellText({ currentStatus: 'ABSENT', baseStatus: 'ABSENT' }, { baseValue: null, currentValue: null, unit: 'point', reasons: ['ABSENT'] }, 'POINTS')).toBe('缺考');
-    expect(formatCompareCellText({}, { baseValue: 0, currentValue: 0, unit: 'point' }, 'POINTS')).toBe('0 / 0');
+describe('V2 UI core pages', () => {
+  it('DashboardPage empty clean DB shows single primary import action and no empty card ocean', async () => {
+    api.classes.list = fn({ items: [], total: 0, page: 1, pageSize: 200 });
+    useContextStore.setState({ classes: [], recentClassId: null, recentExamId: null });
+    renderAt(<DashboardPage />, '/dashboard', '/dashboard', <Route path="/exams/import" element={<LocationProbe />} />);
+    expect(await screen.findByText('开始分析历史考试')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '导入历史成绩' })).toBeTruthy();
+    expect(screen.queryByTestId('card-valid-count')).toBeNull();
+    expect(screen.queryByTestId('card-mean-score')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '导入历史成绩' }));
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe('/exams/import'));
   });
 
-  it('ComparePage：点击导出按 preview → selectSavePath → export(confirmation:true) 顺序执行并展示文件名与 SHA-256 前 12 位', async () => {
-    api.exams.list.mockResolvedValue(okRes({
-      items: [
-        { id: 'e1', name: '九月月考', examDate: '2026-10-01', status: 'ACTIVE' },
-        { id: 'e2', name: '十月期中', examDate: '2026-11-01', status: 'ACTIVE' }
-      ],
-      total: 2
-    }));
-    api.analysis.compare.mockResolvedValue(okRes({
-      baselineExamId: 'e1', currentExamId: 'e2', baselineExamName: '九月月考', currentExamName: '十月期中',
-      metricKeys: ['RANK', 'POINTS'], populationMode: 'COMMON_STUDENTS',
-      commonStudentCount: 1, baseOnlyCount: 0, currentOnlyCount: 0, total: 1, page: 1, pageSize: 50, dataRevision: 7,
-      items: [{
-        studentId: 's-a', studentName: '张三', participationBase: true, participationCurrent: true,
-        metrics: {
-          RANK: { baseValue: 5, currentValue: 3, delta: 2, unit: 'rank', direction: 'IMPROVE', comparability: 'COMPARABLE', reasons: [], sourceRefIds: [] },
-          POINTS: { baseValue: 80, currentValue: 88, delta: 8, unit: 'point', direction: 'IMPROVE', comparability: 'COMPARABLE', reasons: [], sourceRefIds: [] }
-        }
-      }]
-    }));
-
-    const order: string[] = [];
-    api.reports.preview.mockImplementation(async () => {
-      order.push('preview');
-      return okRes({ snapshotId: 'snap-99', totalRows: 1, dataRevision: 7, rows: [], warnings: [], filterSummary: 'COMPARE' });
-    });
-    api.system.selectSavePath.mockImplementation(async () => {
-      order.push('selectSavePath');
-      return okRes({ canceled: false, saveToken: 'save-token-xyz', displayName: '全班进退步对比.xlsx' });
-    });
-    api.reports.export.mockImplementation(async () => {
-      order.push('export');
-      return okRes({ saved: true, displayName: '全班进退步对比.xlsx', sizeBytes: 3072, sha256: '0123456789abcdef', dataRevision: 7 });
-    });
-
-    renderAt(<ComparePage />, '/compare', '/compare?baselineExamId=e1&examId=e2');
-    await screen.findByText('张三');
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('export-compare-btn'));
-    });
-
-    await waitFor(() => expect(order).toEqual(['preview', 'selectSavePath', 'export']), { timeout: 5000 });
-    expect(api.reports.preview).toHaveBeenCalledWith(expect.objectContaining({
-      reportType: 'COMPARE',
-      fieldSelection: { includeName: true }
-    }));
-    expect((api.reports.preview.mock.calls[0][0] as any).scope.examIds).toEqual(['e1', 'e2']);
-    expect(api.system.selectSavePath).toHaveBeenCalledWith({ kind: 'REPORT', suggestedName: '全班进退步对比.xlsx', format: 'XLSX' });
-    expect(api.reports.export).toHaveBeenCalledWith({
-      snapshotId: 'snap-99', saveToken: 'save-token-xyz', confirmation: true, format: 'XLSX'
-    });
-    expect(await screen.findByText('0123456789ab')).toBeTruthy();
+  it('DashboardPage with data renders 4 core metrics, todo, trend and passes history scope', async () => {
+    renderAt(<DashboardPage />, '/dashboard', '/dashboard?classId=c1&examId=e2', <Route path="/exams/:id" element={<LocationProbe />} />);
+    expect(await screen.findByText('今日工作台')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('card-mean-score').textContent).toContain('72.5'));
+    expect(screen.getByTestId('card-valid-count').textContent).toContain('2');
+    expect(screen.getByTestId('card-delta').textContent).toContain('+2.5pp');
+    expect(screen.getByTestId('card-delta').textContent).toContain('进步');
+    expect(screen.getByTestId('card-review').textContent).toContain('1');
+    expect(screen.getByTestId('dashboard-todos').textContent).toContain('复核 学生乙');
+    expect(screen.getByTestId('echarts-instance')).toBeTruthy();
+    const dashCall = (api.analysis.historyDashboard as any).mock.calls[0][0];
+    expect(dashCall.scope.metricCode).toBe('subject:history:raw');
+    expect(dashCall.scope.classIds).toEqual(['c1']);
+    expect(dashCall.scope.examId).toBe('e2');
+    fireEvent.click(screen.getByRole('button', { name: '查看本次分析' }));
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toContain('/exams/e2'));
   });
 
-  it('StudentsPage：搜索与筛选参数传给 students.list，手动建档 Modal 打开并带最新 revision guard 提交', async () => {
-    api.classes.list.mockResolvedValue(okRes({
-      items: [{ id: 'c1', name: '高二1班', status: 'ACTIVE', selectionGroup: '历政地' }],
-      total: 1
-    }));
-    api.students.list.mockResolvedValue(okRes({
-      items: [{
-        id: 'st-1', displayName: '王小明', gender: '男', status: 'ACTIVE', mergedIntoId: null,
-        currentClassId: 'c1', currentClassName: '高二1班', examCount: 3, followupCount: 1, revision: 1,
-        identifiers: [{ id: 'i1', studentId: 'st-1', kind: 'STUDENT_NO', valueText: '20260101', verified: true }]
-      }],
-      total: 1, page: 1, pageSize: 20, dataRevision: 7
-    }));
+  it('StudentsPage uses historyStudents summary, review filter and jumps to student with scope', async () => {
+    renderAt(<StudentsPage />, '/students', '/students?classId=c1&examId=e2', <Route path="/students/:id" element={<LocationProbe />} />);
+    expect(await screen.findByText('学生甲')).toBeTruthy();
+    expect(screen.getByText('75 / 100')).toBeTruthy();
+    expect(screen.getByText('待复核 1')).toBeTruthy();
+    expect(screen.getByText(/4 名/)).toBeTruthy();
+    expect(screen.getByText(/N=100/)).toBeTruthy();
+    const call = (api.analysis.historyStudents as any).mock.calls[0][0];
+    expect(call.classId).toBe('c1');
+    fireEvent.click(screen.getByTestId('students-review-only'));
+    await waitFor(() => expect((api.analysis.historyStudents as any).mock.calls.some((c: any[]) => c[0].reviewOnly === true)).toBe(true));
+    expect(await screen.findByText('学生甲')).toBeTruthy();
+    fireEvent.click(screen.getAllByText('学生甲')[0]);
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toContain('/students/s1?classId=c1'));
+  });
 
-    renderAt(<StudentsPage />, '/students', '/students');
-    await screen.findByText('王小明');
-    expect(screen.getByTestId('students-page')).toBeTruthy();
+  it('StudentDetailPage shows history trend first, creates followup with history metric, and keeps identity in drawer', async () => {
+    renderAt(<StudentDetailPage />, '/students/:id', '/students/s1?classId=c1&examId=e2');
+    expect(await screen.findByText('学生甲')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('echarts-instance')).toBeTruthy());
+    expect(screen.getByText('75')).toBeTruthy();
+    expect(screen.getByText('进步 +15pp')).toBeTruthy();
+    expect(screen.queryByText('2026000001')).toBeNull();
+    fireEvent.click(screen.getByTestId('student-add-followup'));
+    expect(await screen.findByText('添加历史教学跟进')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('followup-reason'), { target: { value: '材料题失分，计划讲评并复查' } });
+    fireEvent.click(screen.getByRole('button', { name: '确认创建跟进' }));
+    await waitFor(() => expect(api.followups.create).toHaveBeenCalled());
+    const payload = (api.followups.create as any).mock.calls[0][0];
+    expect(payload.data.metricRef).toBe('subject:history:raw');
+    expect(payload.data.target.subjectCode).toBe('history');
+    expect(payload.data.target.kind).toBe('SCORE_RATE');
+    fireEvent.click(screen.getByRole('button', { name: '档案与编号' }));
+    expect(await screen.findByText('2026000001')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /报\s*告/ }));
+    await waitFor(() => expect(api.reports.preview).toHaveBeenCalled());
+    const reportArg = (api.reports.preview as any).mock.calls.at(-1)[0];
+    expect(reportArg.reportType).toBe('STUDENT');
+    expect(reportArg.studentIds).toEqual(['s1']);
+    expect(reportArg.scope.examIds).toEqual(['e1', 'e2']);
+  });
 
-    fireEvent.change(screen.getByTestId('student-search-input'), { target: { value: '王小明' } });
-    await waitFor(() => {
-      const calls = api.students.list.mock.calls;
-      const last = calls[calls.length - 1][0] as any;
-      expect(last.filter.search).toBe('王小明');
-      expect(last.filter.status).toBe('ACTIVE');
-      expect(last.page).toBe(1);
-      expect(last.pageSize).toBe(20);
-    });
-    const lastFilter = (api.students.list.mock.calls.at(-1)![0] as any).filter;
-    for (const k of Object.keys(lastFilter)) {
-      expect(['search', 'classId', 'status']).toContain(k);
-    }
-
-    fireEvent.click(screen.getByTestId('student-create-btn'));
-    const nameInput = await screen.findByTestId('student-create-name');
-    const submitBtn = screen.getByTestId('student-create-submit');
-    fireEvent.change(nameInput, { target: { value: '李新同学' } });
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => expect(api.students.create).toHaveBeenCalledTimes(1), { timeout: 5000 });
-    expect(api.system.getStorageSummary).toHaveBeenCalled();
-    const payload = api.students.create.mock.calls[0][0] as any;
-    expect(payload.data.displayName).toBe('李新同学');
-    expect(payload.data.gender).toBeNull();
-    expect(payload.data.fromDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it('FollowupsPage shows new comparable evidence and requires explicit teacher decision to resolve', async () => {
+    renderAt(<FollowupsPage />, '/followups', '/followups?classId=c1');
+    expect(await screen.findByText('有可比新证据')).toBeTruthy();
+    expect(screen.getByText('材料题失分，计划讲评')).toBeTruthy();
+    expect(api.followups.updateState).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '查看复查' }));
+    expect(await screen.findByText('已找到可比的历史证据')).toBeTruthy();
+    expect(screen.getAllByText(/\+15pp/).length).toBeGreaterThanOrEqual(1);
+    fireEvent.change(screen.getByTestId('followup-decision-note'), { target: { value: '教师确认已改善并完成本次跟进' } });
+    fireEvent.click(screen.getByTestId('followup-confirm-complete'));
+    await waitFor(() => expect(api.followups.updateState).toHaveBeenCalled());
+    const payload = (api.followups.updateState as any).mock.calls[0][0];
+    expect(payload.state).toBe('RESOLVED');
     expect(payload.guard.expectedRevision).toBe(7);
-    for (const k of Object.keys(payload.data)) {
-      expect(['displayName', 'gender', 'classId', 'fromDate', 'identifiers']).toContain(k);
+    expect(payload.note).toContain('教师确认');
+    fireEvent.click(screen.getByTestId('followups-export-btn'));
+    await waitFor(() => expect(api.reports.preview).toHaveBeenCalled());
+    const reportArg = (api.reports.preview as any).mock.calls.at(-1)[0];
+    expect(reportArg.reportType).toBe('FOLLOWUP_SUMMARY');
+    expect(Array.isArray(reportArg.scope.examIds)).toBe(true);
+    expect(reportArg.scope.examIds).toEqual(['e1', 'e2']);
+  });
+
+  it('useHistoryScope resets stale URL exam to current class latest history exam and clears exam on class switch', async () => {
+    api.analysis.historyExamList = vi.fn(async (input: any) => okRes({
+      items: input?.classId === 'c2'
+        ? [{ id: 'e9', name: '二班历史考', examDate: '2026-11-01', examType: 'EXAM' }]
+        : [{ id: 'e1', name: '历史月考一', examDate: '2026-09-20', examType: 'EXAM' }, { id: 'e2', name: '历史月考二', examDate: '2026-10-20', examType: 'EXAM' }],
+      total: 1, dataRevision: 7,
+      latestHistoryExamId: input?.classId === 'c2' ? 'e9' : 'e2'
+    }));
+    function Probe() {
+      const s = useHistoryScope();
+      return (
+        <div>
+          <div data-testid="resolved">{s.classId}|{s.examId}|{s.examName}|{s.resetNotice || ''}</div>
+          <button type="button" onClick={() => s.setClass('c2')}>switch-class</button>
+          <LocationProbe />
+        </div>
+      );
     }
-  });
-
-  it('StudentDetailPage：无考试记录显示明确空态而不展示假成绩、context 含 studentId；有缺失分数时趋势以 null 断线且可点开来源抽屉', async () => {
-    api.students.get.mockResolvedValue(okRes({
-      id: 's-empty', displayName: '无考记录生', gender: null, status: 'ACTIVE', mergedIntoId: null,
-      currentClassId: null, currentClassName: null, examCount: 0, followupCount: 0, revision: 1,
-      identifiers: [{ id: 'id1', studentId: 's-empty', issuer: '学校', kind: 'STUDENT_NO', valueText: '0099', validFrom: null, validTo: null, examId: null, verified: false }],
-      memberships: [], notes: []
-    }));
-    api.analysis.studentProfile.mockResolvedValue(okRes({
-      studentId: 's-empty', displayName: '无考记录生', dataRevision: 7, metricVersion: '1.0.0',
-      memberships: [], records: [], followups: []
-    }));
-
-    const first = renderAt(<StudentDetailPage />, '/students/:id', '/students/s-empty');
-    await screen.findByText('无考记录生 · 个人成长档案');
-    expect(screen.getByText(/暂无该生的历史考试或该指标成绩记录/)).toBeTruthy();
-    expect(screen.getByText(/该生暂无考试参与或成绩记录（不代表 0 分）/)).toBeTruthy();
-    expect(screen.getByText(/尚未导入逐题\/历史学科分析数据/)).toBeTruthy();
-    expect(screen.getByText(/至少需要 2 次|需要至少 2 次考试记录/)).toBeTruthy();
-    expect(screen.getByText('0099')).toBeTruthy();
-    expect(screen.getByText('未验证')).toBeTruthy();
-    expect(screen.queryAllByTestId('echarts-instance')).toHaveLength(0);
-    expect(first.container.textContent).not.toMatch(/\b\d{2}\.\d+\b/);
-
-    await waitFor(() => {
-      const ctx = useContextStore.getState().pageContext;
-      expect(ctx.pageId).toBe('student-detail');
-      expect(ctx.studentId).toBe('s-empty');
-    });
-
-    const profileArg = api.analysis.studentProfile.mock.calls[0][0] as any;
-    expect(profileArg.studentId).toBe('s-empty');
-    expect(profileArg.scope).toEqual({ examIds: [], populationMode: 'EXAM_PARTICIPANTS' });
-
-    cleanup();
-
-    // Second scenario: three exams with middle exam ABSENT -> null breakpoint, and click opens real SourceDrawer.
-    const scoreMath = (status: string, pointsU: number | null, sourceRefId: string | null) => ({
-      metricId: 'm-math', metricCode: 'subject:math:raw', displayName: '数学成绩', kind: 'SUBJECT', subjectCode: 'math',
-      scoreBasis: 'RAW', maxU: 1000000, pointsU, valueStatus: status, quality: 'VERIFIED',
-      scoreRate: pointsU === null ? null : (pointsU / 1000000) * 100, sourceRefId,
-      ranks: [{ cohortId: 'co1', scopeType: 'SCHOOL', scopeLabel: '校排', populationKey: 'SCHOOL:1', rankValue: status === 'VALID' ? 5 : null, status: status === 'VALID' ? 'VALID' : status, validCount: 100, countBasis: 'COMPUTED_COMPLETE', sourceRefId }]
-    });
-    const records = [
-      { examId: 'ex1', examName: '第一次月考', examDate: '2026-09-01', historicalClassId: 'c1', classLabel: '高二1班', selectionGroup: null, participationState: 'PARTICIPATING', scores: [scoreMath('VALID', 800000, 'src-cell-1')] },
-      { examId: 'ex2', examName: '第二次月考', examDate: '2026-10-01', historicalClassId: 'c1', classLabel: '高二1班', selectionGroup: null, participationState: 'ABSENT', scores: [scoreMath('ABSENT', null, null)] },
-      { examId: 'ex3', examName: '第三次月考', examDate: '2026-11-01', historicalClassId: 'c2', classLabel: '高二2班', selectionGroup: null, participationState: 'PARTICIPATING', scores: [scoreMath('VALID', 900000, 'src-cell-3')] }
-    ];
-    api.students.get.mockResolvedValue(okRes({
-      id: 's-real', displayName: '真实趋势生', gender: null, status: 'ACTIVE', mergedIntoId: null,
-      currentClassId: 'c2', currentClassName: '高二2班', examCount: 3, followupCount: 0, revision: 1,
-      identifiers: [], memberships: [{ id: 'cm2', studentId: 's-real', classId: 'c2', className: '高二2班', fromDate: '2026-10-15', toDate: null, selectionGroup: null, status: 'ACTIVE' }], notes: []
-    }));
-    api.analysis.studentProfile.mockResolvedValue(okRes({
-      studentId: 's-real', displayName: '真实趋势生', dataRevision: 9, metricVersion: '1.0.0', memberships: [], records, followups: []
-    }));
-    api.analysis.source.mockResolvedValue(okRes({
-      id: 'src-cell-1', sourceKind: 'DIRECT_CELL', sheetName: '成绩汇总', cellRange: 'C2', columnLabel: '数学', fileDisplayName: 'exam1.xlsx', links: []
-    }));
-
-    renderAt(<StudentDetailPage />, '/students/:id', '/students/s-real');
-    await screen.findByText('真实趋势生 · 个人成长档案');
-    await waitFor(() => expect(screen.getAllByTestId('echarts-instance').length).toBeGreaterThanOrEqual(1));
-
-    const trendOption = JSON.parse(screen.getAllByTestId('echarts-instance')[0].getAttribute('data-option')!);
-    expect(trendOption.series[0].data).toEqual([80, null, 90]);
-    expect(trendOption.series[0].connectNulls).toBe(false);
-
-    fireEvent.click(screen.getByTestId('echarts-click-0'));
-    await waitFor(() => expect(api.analysis.source).toHaveBeenCalledWith({ sourceRefId: 'src-cell-1' }));
-    expect(await screen.findByText(/成绩汇总 ! C2/)).toBeTruthy();
-
-    // Pure model checks: rank axis inverted and missing rank in selected scope never cross-falls back to another scope.
-    const rankModel = buildStudentTrendModel(records, 'subject:math:raw', 'RANK', 'CLASS');
-    expect(rankModel.option.yAxis.inverse).toBe(true);
-    expect(rankModel.option.series[0].data).toEqual([null, null, null]);
-  });
-
-  it('DashboardPage：新库无数据展示引导卡片、考试/班级选择器及导入/建考跳转', async () => {
-    api.classes.list.mockResolvedValue(okRes({ items: [{ id: 'c1', name: '高一1班', status: 'ACTIVE' }], total: 1 }));
-    api.exams.list.mockResolvedValue(okRes({ items: [], total: 0 }));
-    api.analysis.dashboard.mockResolvedValue(okRes({
-      workspaceId: 'w1', dataRevision: 3, generatedAt: '', classId: null, latestExamId: null, baselineExamId: null,
-      hasData: false,
-      cards: [
-        { key: 'validCount', label: '有效人数', value: null, unit: '人', hint: '暂无有效成绩数据', status: 'EMPTY' },
-        { key: 'meanScoreRate', label: '平均得分率', value: null, unit: '%', hint: '暂无', status: 'EMPTY' }
-      ],
-      trend: [], attention: { total: 0, items: [] },
-      coverage: { overallPercent: null, complete: 0, partial: 0, missing: 0 }
-    }));
-
-    renderAt(
-      <DashboardPage />,
-      '/dashboard',
-      '/dashboard',
-      <>
-        <Route path="/data" element={<LocationProbe />} />
-        <Route path="/exams" element={<LocationProbe />} />
-      </>
-    );
-
-    await screen.findByTestId('dashboard-empty-guide');
-    expect(screen.getByText('班主任工作台')).toBeTruthy();
-    expect(screen.getByText('尚未有可用于工作台的有效成绩数据')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('dashboard-import-btn'));
-    await screen.findByTestId('location-probe');
-    expect(screen.getByTestId('location-probe').textContent).toBe('/data');
-  });
-
-  it('ClassAnalysisPage：阈值修改触发带 thresholds 的 classStats 重算，均分 null 显示 —，COMMON_STUDENTS 与无学校来源数据提示正确', async () => {
-    api.classes.list.mockResolvedValue(okRes({ items: [{ id: 'c1', name: '高三1班', status: 'ACTIVE' }], total: 1 }));
-    api.exams.list.mockResolvedValue(okRes({ items: [{ id: 'e1', name: '高三一模', examDate: '2026-03-01', status: 'ACTIVE' }], total: 1 }));
-    api.analysis.classStats.mockImplementation(async (input: any) => {
-      const pass = input.thresholds?.pass ?? 60;
-      return okRes({
-        classId: input.scope.classIds?.[0] || null,
-        examId: input.scope.examIds?.[0] || 'e1',
-        dataRevision: 15, metricVersion: '1.0.0', populationMode: input.scope.populationMode,
-        memberChanges: { commonCount: 38, currentOnlyCount: 2, previousOnlyCount: 1 },
-        items: [{
-          metricId: 'mt1', metricCode: 'total:source:general', displayName: '总分', subjectCode: null, maxU: 7500000,
-          scoreBasis: 'SOURCE_COMPOSITE', validCount: 40, knownAbsentCount: 2, notSelectedCount: 1,
-          meanU: null, minU: null, maxValueU: null, meanScoreRate: null, stddevU: null,
-          passRate: pass === 60 ? 50 : 80, excellentRate: 10, lowRate: 5,
-          histogram: [{ label: '0-60%', minU: 0, maxU: 4500000, count: pass === 60 ? 20 : 8 }],
-          thresholds: { pass, excellent: 80, low: 30, basis: 'SCORE_RATE' }
-        }],
-        trend: [], warnings: []
-      });
-    });
-
-    renderAt(<ClassAnalysisPage />, '/class', '/class?classId=c1&examId=e1');
-    await waitFor(() => expect(screen.getAllByText('总分').length).toBeGreaterThan(0));
-
-    const row = screen.getByText('total:source:general').closest('tr')!;
-    expect(row.textContent).toContain('—'); // meanU=null shows — not 0
-    expect(row.textContent).toContain('50.0%');
-
-    fireEvent.change(screen.getByTestId('threshold-pass'), { target: { value: '70' } });
-    await waitFor(() => {
-      const calls = api.analysis.classStats.mock.calls;
-      const last = calls[calls.length - 1][0] as any;
-      expect(last.thresholds).toEqual({ pass: 70, excellent: 80, low: 30 });
-    });
-    await waitFor(() => expect(screen.getByText('total:source:general').closest('tr')!.textContent).toContain('80.0%'));
-
-    fireEvent.click(screen.getByText('共同学生 COMMON_STUDENTS'));
-    await screen.findByTestId('common-students-notice');
-    expect(screen.getByTestId('common-students-notice').textContent).toContain('仅统计各次均有有效成绩的共同学生');
-    await waitFor(() => {
-      const calls = api.analysis.classStats.mock.calls;
-      const last = calls[calls.length - 1][0] as any;
-      expect(last.scope.populationMode).toBe('COMMON_STUDENTS');
-    });
-
-    expect(screen.getByTestId('no-school-compare-alert').textContent).toContain('当前没有可比的同口径学校来源统计，系统不虚构横向对比');
+    renderAt(<Probe />, '*', '/probe?classId=c1&examId=stale-exam');
+    await waitFor(() => expect(screen.getByTestId('resolved').textContent).toContain('c1|e2|历史月考二'));
+    expect(screen.getByTestId('resolved').textContent).toContain('已切换到最近的历史考试');
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe('/probe?classId=c1&examId=e2'));
+    fireEvent.click(screen.getByRole('button', { name: 'switch-class' }));
+    await waitFor(() => expect(screen.getByTestId('resolved').textContent).toContain('c2|e9|二班历史考'));
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toBe('/probe?classId=c2&examId=e9'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
   });
 });

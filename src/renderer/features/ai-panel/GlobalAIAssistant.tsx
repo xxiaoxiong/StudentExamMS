@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Checkbox, Collapse, Divider, Input, List, Modal, Select, Space, Spin, Switch, Tag, Tooltip, Typography } from 'antd';
+import { Alert, Button, Checkbox, Collapse, Divider, Drawer, Input, List, Modal, Select, Space, Spin, Switch, Tag, Tooltip, Typography } from 'antd';
 import {
   CloseOutlined, DeleteOutlined, DownOutlined, HistoryOutlined, PlusOutlined, RobotOutlined,
   SendOutlined, StopOutlined, LockOutlined, UnlockOutlined, DatabaseOutlined, RightOutlined
@@ -10,7 +10,7 @@ import { callApi, friendlyError } from '../../api';
 import { useContextStore } from '../../stores/context';
 import { formatDateTime, statusLabel } from '../../utils/format';
 
-interface ChatEntry {
+export interface ChatEntry {
   id: string;
   role: 'user' | 'assistant';
   text: string;
@@ -34,29 +34,48 @@ interface ChatEntry {
   originalQuestion?: string;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
+export const CATEGORY_LABELS: Record<string, string> = {
   QUESTION_TEXT: '脱敏后的问题文本（替换已知姓名/编号）',
   AGGREGATE: '班级/群体聚合统计（小样本群体自动抑制）',
   INDIVIDUAL_DETAIL: '个人成绩/排名明细（仅以本 run 匿名别名发送，需单独许可）'
 };
 
-const EXAMPLES: Record<string, string[]> = {
-  'student-detail': ['他的数学成绩和排名趋势怎样？', '他最近在同口径下进步还是退步了？', '他的市排名是多少？', '建立跟进后目标变化怎么看？'],
-  dashboard: ['最近进步最多的五人是谁？列依据', '全班各科均分和有效人数是多少？', '目前有哪些关注信号？', '缺考、未选考和数据覆盖情况怎样？'],
-  compare: ['最近进步最多的五人是谁？列依据', '同口径退步明显的学生有哪些？'],
-  'class-analysis': ['全班各科均分和有效人数是多少？', '班级最近几次考试趋势怎样？', '有哪些关注信号？'],
-  'question-analysis': ['全班历史选择题低于3分的有多少人？列证据', '这道题班内得分率和失分情况怎样？'],
-  knowledge: ['哪些知识点得分表现偏低？证据是否充分？'],
-  'exam-list': ['各考试的数据覆盖和缺考情况怎样？'],
-  'exam-detail': ['这次考试的数据质量和科目覆盖怎样？', '本次考试均分和有效人数？'],
-  followup: ['目前有关注或跟进中的学生吗？', '近期有哪些待复查事项？'],
-  data: ['当前导入数据覆盖和异常有哪些？'],
-  settings: ['AI 当前如何连接业务数据？'],
-  reports: ['报告数据口径和版本怎样核对？'],
-  'student-list': ['本班有哪些学生档案？', '最近进步最多的五人是谁？']
+// V2 history-only suggestion prompts: context-aware, never mention other subjects or total scores.
+const HISTORY_EXAMPLES_STUDENT = [
+  '查看他的历史趋势和需要复核的题目',
+  '他最近的历史失分主要在哪类题？',
+  '根据当前证据生成一份跟进草稿'
+];
+const HISTORY_EXAMPLES_EXAM = [
+  '这次班级主要失分在哪里？',
+  '这次历史均分是多少，实际参加多少人？',
+  '哪些学生历史明显退步？请给出证据',
+  '分析这次考试，给一份教学讲评草稿'
+];
+const HISTORY_EXAMPLES_EMPTY = [
+  '如何导入一份历史成绩单？',
+  '第一次使用需要先建班级吗？',
+  '没有花名册怎么导入历史成绩？'
+];
+
+const TOOL_BUSINESS_LABELS: Record<string, string> = {
+  resolve_entities: '正在核对对象身份',
+  get_exam_catalog: '正在核对历史考试目录',
+  get_student_profile: '正在读取学生历史档案',
+  get_student_trend: '正在查看学生历史趋势',
+  compare_exams: '正在对比两次历史考试',
+  get_class_statistics: '正在汇总班级历史统计',
+  compare_cohorts: '正在核对同口径群体比较',
+  get_question_analysis: '正在汇总历史失分题',
+  get_type_trend: '正在查看历史题型表现',
+  get_attention_signals: '正在复核待关注学生',
+  get_followup_summary: '正在查看教学跟进',
+  get_data_quality: '正在检查历史数据缺口',
+  get_evidence_details: '正在核对证据详情',
+  get_knowledge_trend: '正在查看历史知识点覆盖'
 };
 
-function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
+export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
   const next = { ...entry, cards: [...entry.cards], warnings: [...entry.warnings], toolLogs: [...(entry.toolLogs || [])] };
   switch (ev.type) {
     case 'STATE': {
@@ -71,8 +90,8 @@ function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
       break;
     }
     case 'TOOL_PROGRESS':
-      next.toolLogs = [...(next.toolLogs || []), { tool: ev.tool, message: ev.message, state: ev.state }].slice(-30);
-      next.stateLabel = `查询中：${ev.tool}`;
+      next.toolLogs = [...(next.toolLogs || []), { tool: TOOL_BUSINESS_LABELS[ev.tool] || '正在查询本地数据', message: ev.message, state: ev.state }].slice(-30);
+      next.stateLabel = TOOL_BUSINESS_LABELS[ev.tool] || '正在查询本地数据';
       break;
     case 'EVIDENCE':
       if (!next.cards.some((c) => c.evidenceId === ev.card.evidenceId)) next.cards.push(ev.card);
@@ -125,7 +144,7 @@ function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
   return next;
 }
 
-function EvidenceCardView({ card, onOpenDetail }: { card: EvidenceCard; onOpenDetail: (c: EvidenceCard) => void }) {
+export function EvidenceCardView({ card, onOpenDetail }: { card: EvidenceCard; onOpenDetail: (c: EvidenceCard) => void }) {
   const navigate = useNavigate();
   const jump = () => {
     const a = card.localAction;
@@ -162,7 +181,7 @@ function EvidenceCardView({ card, onOpenDetail }: { card: EvidenceCard; onOpenDe
   );
 }
 
-function BlockView({ b }: { b: AnswerBlock }) {
+export function BlockView({ b }: { b: AnswerBlock }) {
   if (b.type === 'fact-table') {
     const rows = b.rows || [];
     const keys = rows.length ? Object.keys(rows[0]) : [];
@@ -295,6 +314,12 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener('studytrack:open-ai', onOpen);
+    return () => window.removeEventListener('studytrack:open-ai', onOpen);
+  }, []);
 
   const ensureSession = async (ctx: PageContext): Promise<string> => {
     if (sessionRef.current) return sessionRef.current;
@@ -434,49 +459,25 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
 
   const selectedProfile = useMemo(() => profiles.find((p) => p.id === profileId), [profiles, profileId]);
   const anyPending = entries.some((e) => e.pending);
-  const examples = EXAMPLES[pageContext.pageId] || EXAMPLES.dashboard;
+  const examples = pageContext.studentId ? HISTORY_EXAMPLES_STUDENT : pageContext.examId ? HISTORY_EXAMPLES_EXAM : HISTORY_EXAMPLES_EMPTY;
 
   const isLocalDeterministic = profileId === 'local-deterministic' || selectedProfile?.model === 'local-deterministic';
 
   return (
     <>
-      {/* Persistent floating entry; mounted outside Outlet so route/filter state is untouched */}
-      <div
-        data-testid="ai-floating-entry"
-        style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 1100, display: open ? 'none' : 'block' }}
+      {/* V2 responsive side panel (opened from page 问 AI buttons via window event; no fixed floating layer). */}
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        placement="right"
+        width={expanded ? 'min(820px, 96vw)' : 'min(500px, 96vw)'}
+        closable={false}
+        styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' } }}
       >
-        <Button
-          type="primary"
-          size="large"
-          shape="round"
-          icon={<RobotOutlined />}
-          aria-label="打开学情 AI 助手"
-          onClick={() => setOpen(true)}
-          style={{ height: 48, padding: '0 20px', boxShadow: '0 6px 20px rgba(19,58,94,0.25)', background: '#135d8c', borderColor: '#135d8c' }}
-        >
-          学情 AI 助手
-        </Button>
-      </div>
-
-      {/* Kept mounted while collapsed so drafts, streaming and scroll position survive close/reopen */}
       <section
-        aria-label="全局学情 AI 助手面板"
+        aria-label="学情 AI 助教侧栏"
         data-testid="ai-panel"
-        style={{
-          position: 'fixed',
-          right: 16,
-          bottom: open ? 16 : -20,
-          width: expanded ? 'min(860px, calc(100vw - 32px))' : 'min(500px, calc(100vw - 32px))',
-          height: expanded ? 'calc(100vh - 32px)' : 'min(660px, calc(100vh - 92px))',
-          zIndex: 1200,
-          display: open ? 'flex' : 'none',
-          flexDirection: 'column',
-          background: '#ffffff',
-          borderRadius: 10,
-          border: '1px solid #cfdbe8',
-          boxShadow: '0 14px 42px rgba(15,45,74,0.24)',
-          overflow: 'hidden'
-        }}
+        style={{ display: 'flex', flexDirection: 'column', background: '#ffffff', height: '100%', width: '100%', overflow: 'hidden' }}
       >
         <header style={{ padding: '10px 14px', background: '#133a5e', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexShrink: 0 }}>
           <Space size={8}>
@@ -497,11 +498,12 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
         {/* Scope & context bar */}
         <div style={{ padding: '8px 12px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', flexShrink: 0 }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
-            <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>页面：{statusLabel(pageContext.pageId)}</Tag>
-            {pageContext.studentId ? <Tag color="purple" style={{ marginInlineEnd: 0 }}>学生：{pageContext.studentId.slice(0, 8)}…</Tag> : null}
-            {pageContext.classId ? <Tag color="blue" style={{ marginInlineEnd: 0 }}>班级已选</Tag> : null}
-            {pageContext.subjectCode ? <Tag style={{ marginInlineEnd: 0 }}>学科：{pageContext.subjectCode}</Tag> : null}
-            <Tag style={{ marginInlineEnd: 0 }}>R{currentRevision}</Tag>
+            <Tag color="teal" style={{ marginInlineEnd: 0 }}>学科：历史</Tag>
+            <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>{statusLabel(pageContext.pageId)}</Tag>
+            {pageContext.studentId ? <Tag color="purple" style={{ marginInlineEnd: 0 }}>当前学生</Tag> : null}
+            {pageContext.classId ? <Tag color="blue" style={{ marginInlineEnd: 0 }}>当前班级</Tag> : null}
+            {pageContext.examId ? <Tag color="indigo" style={{ marginInlineEnd: 0 }}>当前考试</Tag> : null}
+            <Tag style={{ marginInlineEnd: 0 }}>数据版本 R{currentRevision}</Tag>
             <Space size={4} style={{ marginLeft: 'auto', fontSize: 12 }}>
               {scopeMode === 'PINNED' ? <LockOutlined style={{ color: '#b45309' }} /> : <UnlockOutlined style={{ color: '#64748b' }} />}
               <Switch size="small" checked={scopeMode === 'PINNED'} onChange={(checked) => setScopeMode(checked ? 'PINNED' : 'FOLLOW_PAGE')} aria-label="锁定会话对象" />
@@ -560,7 +562,7 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
           {entries.length === 0 ? (
             <div style={{ padding: '14px 4px' }}>
               <Typography.Text strong style={{ color: '#133a5e', fontSize: 13 }}>基于当前页面上下文，通过真实业务数据回答</Typography.Text>
-              <div style={{ fontSize: 12, color: '#64748b', margin: '6px 0 10px' }}>支持跨页面多轮、只读 13 类工具查询、事实与解释分离、证据下钻；不会改成绩、删考试或导出全库。</div>
+              <div style={{ fontSize: 12, color: '#64748b', margin: '6px 0 10px' }}>支持跨页面多轮、只读历史业务查询、事实与解释分离、证据下钻；不会改成绩、删考试或导出全库。</div>
               <Space wrap size={6}>
                 {examples.map((q) => (
                   <Button key={q} size="small" style={{ fontSize: 12 }} onClick={() => void sendText(q)}>{q}</Button>
@@ -704,6 +706,7 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
           </div>
         </footer>
       </section>
+      </Drawer>
 
       {/* Session history modal */}
       <Modal

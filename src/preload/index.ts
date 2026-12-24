@@ -35,7 +35,8 @@ const studyAPI: StudyApi = {
     disableAccessLock: inv('system.disableAccessLock'),
     runScheduledBackupNow: inv('system.runScheduledBackupNow'),
     listBackups: inv('system.listBackups'),
-    getDiagnostics: inv('system.getDiagnostics')
+    getDiagnostics: inv('system.getDiagnostics'),
+    getAboutInfo: inv('system.getAboutInfo')
   },
   classes: {
     list: inv('classes.list'), create: inv('classes.create'), update: inv('classes.update'),
@@ -78,10 +79,14 @@ const studyAPI: StudyApi = {
     dashboard: inv('analysis.dashboard'), studentProfile: inv('analysis.studentProfile'), studentTrend: inv('analysis.studentTrend'),
     compare: inv('analysis.compare'), classStats: inv('analysis.classStats'), classTrend: inv('analysis.classTrend'), cohortCompare: inv('analysis.cohortCompare'),
     attention: inv('analysis.attention'), getAttentionRules: inv('analysis.getAttentionRules'), saveAttentionRules: inv('analysis.saveAttentionRules'),
-    setAttentionOverride: inv('analysis.setAttentionOverride'), source: inv('analysis.source'), dataQuality: inv('analysis.dataQuality')
+    setAttentionOverride: inv('analysis.setAttentionOverride'), source: inv('analysis.source'), dataQuality: inv('analysis.dataQuality'),
+    historyDashboard: inv('analysis.historyDashboard'), historyExamList: inv('analysis.historyExamList'),
+    historyExamOverview: inv('analysis.historyExamOverview'), historyStudentTimeline: inv('analysis.historyStudentTimeline'), historyStudents: inv('analysis.historyStudents'),
+    historyCompare: inv('analysis.historyCompare'), getHistoryAttentionRules: inv('analysis.getHistoryAttentionRules'),
+    saveHistoryAttentionRules: inv('analysis.saveHistoryAttentionRules')
   },
   questions: {
-    list: inv('questions.list'), detail: inv('questions.detail'), analysis: inv('questions.analysis'),
+    list: inv('questions.list'), detail: inv('questions.detail'), analysis: inv('questions.analysis'), historyAnalysis: inv('questions.historyAnalysis'),
     setType: inv('questions.setType'), typeTrend: inv('questions.typeTrend'), reconcile: inv('questions.reconcile'), heatmap: inv('questions.heatmap')
   },
   knowledge: {
@@ -97,6 +102,11 @@ const studyAPI: StudyApi = {
   ai: {
     listProfiles: inv('ai.listProfiles'), saveProfile: inv('ai.saveProfile'), deleteProfile: inv('ai.deleteProfile'),
     test: inv('ai.test'), setEnabled: inv('ai.setEnabled'), getStatus: inv('ai.getStatus'),
+    getRuntimeEngine: inv('ai.getRuntimeEngine'), setRuntimeEngine: inv('ai.setRuntimeEngine'),
+    startExamAnalysisTask: inv('ai.startExamAnalysisTask'), startFollowupReviewTask: inv('ai.startFollowupReviewTask'),
+    resumeDiagnosticTask: inv('ai.resumeDiagnosticTask'), getDiagnosticTask: inv('ai.getDiagnosticTask'),
+    listDiagnosticTasks: inv('ai.listDiagnosticTasks'), cancelDiagnosticTask: inv('ai.cancelDiagnosticTask'),
+    clearDiagnosticTasks: inv('ai.clearDiagnosticTasks'),
     openSession: inv('ai.openSession'), listSessions: inv('ai.listSessions'), renameSession: inv('ai.renameSession'), listMessages: inv('ai.listMessages'),
     send: inv('ai.send'), resolveClarification: inv('ai.resolveClarification'), authorize: inv('ai.authorize'),
     cancel: inv('ai.cancel'), getEvidence: inv('ai.getEvidence'), clearHistory: inv('ai.clearHistory'),

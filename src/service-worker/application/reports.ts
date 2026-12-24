@@ -11,7 +11,7 @@ import { notifyMutation } from './context';
 const requireLocal = createRequire(__filename);
 const XLSX = requireLocal('xlsx') as typeof import('xlsx');
 
-export type ReportType = 'COMPARE' | 'STUDENT' | 'CLASS' | 'SUBJECT' | 'QUESTION_ISSUES';
+export type ReportType = 'COMPARE' | 'STUDENT' | 'CLASS' | 'SUBJECT' | 'QUESTION_ISSUES' | 'FOLLOWUP_SUMMARY';
 export type ReportFormat = 'XLSX' | 'CSV' | 'HTML' | 'PDF';
 
 interface ReportColumn { key: string; label: string }
@@ -345,6 +345,50 @@ export async function previewReport(ctx: ServiceContext, input: {
       warnings.push('未指定考试。');
     }
     notes.push('对账异常只标记并展示差值，系统绝不自动用逐题合计覆盖官方原始分。');
+  }
+
+  if (input.reportType === 'FOLLOWUP_SUMMARY') {
+    title = '历史教学跟进与复查汇总报告';
+    const stateLabel: Record<string, string> = { OPEN: '进行中', REVIEW: '待复查', RESOLVED: '已完成', ARCHIVED: '已归档' };
+    const targetLabel = (t: Record<string, unknown>): string => {
+      const kind = String(t.kind || '');
+      const kindText = kind === 'SCORE_RATE' ? '历史得分率' : kind === 'RANK' ? '历史排名' : kind === 'POINTS' ? '历史原始分' : kind === 'ITEM_RATE' ? '题型得分率' : kind === 'POINTS_DELTA' ? '原始分变化' : (kind || '未设指标');
+      const val = t.targetValue !== undefined && t.targetValue !== null ? ` 目标 ${String(t.targetValue)}${kind === 'SCORE_RATE' || kind === 'ITEM_RATE' ? '%' : kind === 'RANK' ? ' 名' : ' 分'}` : '';
+      const scope = kind === 'RANK' && t.rankScope ? `（${String(t.rankScope)}）` : '';
+      return `${kindText}${scope}${val}`;
+    };
+    columns = [
+      { key: 'student', label: includeName ? '姓名' : '学生代号' },
+      { key: 'state', label: '状态' },
+      { key: 'reason', label: '依据与计划行动' },
+      { key: 'target', label: '复查目标' },
+      { key: 'metricRef', label: '指标' },
+      { key: 'entryCount', label: '跟进记录数' },
+      { key: 'reviewState', label: '复查证据' },
+      { key: 'reviewMessage', label: '复查说明' }
+    ];
+    const followupsMod = await import('./followups');
+    const list = followupsMod.listFollowups(ctx, {
+      ...(scope.classIds?.[0] ? { classId: scope.classIds[0] } : {}),
+      state: 'ALL', includeArchived: true, page: 1, pageSize: 500
+    });
+    let idx = 0;
+    for (const f of list.items as Array<Record<string, any>>) {
+      idx++;
+      const preview = f.reviewPreview || null;
+      rows.push({
+        student: includeName ? String(f.studentName || '—') : `学生-${String(idx).padStart(3, '0')}`,
+        state: stateLabel[String(f.state || '')] || String(f.state || '—'),
+        reason: String(f.reason || ''),
+        target: targetLabel((f.target || {}) as Record<string, unknown>),
+        metricRef: String(f.metricRef || ''),
+        entryCount: Array.isArray(f.entries) ? f.entries.length : 0,
+        reviewState: preview?.state === 'READY_FOR_REVIEW' ? '有可比新证据' : (preview ? '待复查/证据不足' : '未评估'),
+        reviewMessage: String(preview?.message || '')
+      });
+    }
+    if (!rows.length) warnings.push('当前范围暂无教师确认的正式教学跟进记录。');
+    notes.push('仅包含教师正式确认的教学跟进；自动规则信号不写入本报告；是否完成由教师决定，AI 不自动关单、不修改成绩。');
   }
 
   if (fsOpt.fields?.length && input.reportType !== 'COMPARE') {

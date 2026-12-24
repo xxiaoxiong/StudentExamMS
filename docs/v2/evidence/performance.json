@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-12-23T14:54:00.801Z",
+  "scale": {
+    "students": 60,
+    "exams": 30,
+    "questionsPerExam": 40,
+    "validScoreFacts": 1798,
+    "validQuestionScores": 71920,
+    "absentCases": 2,
+    "trueZeroCases": 1,
+    "tiers": [
+      1,
+      10,
+      30
+    ]
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "cpus": 20,
+    "cpuModel": "Intel(R) Core(TM) Ultra 7 265K",
+    "totalMemMB": 48876,
+    "node": "v22.21.1",
+    "electron": "37.10.3",
+    "electronRunAsNode": true
+  },
+  "disk": {
+    "totalGB": 500.01,
+    "freeGB": 246.1
+  },
+  "memory": {
+    "rssMB": 228
+  },
+  "seedMs": 2177,
+  "reopenMs": 24.33,
+  "dbSizeBytes": 18980864,
+  "dbSizeNote": "SQLite 主库 + WAL/SHM 文件总占用（性能测试结束时）",
+  "operations": [
+    {
+      "name": "historyDashboard(latest)",
+      "runs": 7,
+      "p50Ms": 49.44,
+      "p95Ms": 126.7,
+      "minMs": 40.96,
+      "maxMs": 126.7
+    },
+    {
+      "name": "historyExamOverview(latest)",
+      "runs": 7,
+      "p50Ms": 2.29,
+      "p95Ms": 3.3,
+      "minMs": 2.2,
+      "maxMs": 3.3
+    },
+    {
+      "name": "historyCompare(prev,latest)",
+      "runs": 5,
+      "p50Ms": 0.16,
+      "p95Ms": 1.37,
+      "minMs": 0.15,
+      "maxMs": 1.37
+    },
+    {
+      "name": "historyStudents(page50)",
+      "runs": 3,
+      "p50Ms": 5.82,
+      "p95Ms": 210.83,
+      "minMs": 3.95,
+      "maxMs": 210.83
+    },
+    {
+      "name": "historyQuestions(latest,200)",
+      "runs": 7,
+      "p50Ms": 0.05,
+      "p95Ms": 8.59,
+      "minMs": 0.04,
+      "maxMs": 8.59
+    },
+    {
+      "name": "historyExamList(all30)",
+      "runs": 7,
+      "p50Ms": 41.87,
+      "p95Ms": 83.19,
+      "minMs": 37.14,
+      "maxMs": 83.19
+    },
+    {
+      "name": "historyScopeSwitch(10x dashboard+overview)",
+      "runs": 10,
+      "p50Ms": 50.85,
+      "p95Ms": 100.18,
+      "minMs": 45.5,
+      "maxMs": 100.18
+    },
+    {
+      "name": "historyExamOverview(after reopen)",
+      "runs": 1,
+      "p50Ms": 5.26,
+      "p95Ms": 5.26,
+      "minMs": 5.26,
+      "maxMs": 5.26
+    }
+  ],
+  "tiers": [
+    {
+      "exams": 1,
+      "students": 60,
+      "questionsPerExam": 40,
+      "seedMs": 29,
+      "dbSizeBytes": 1586016,
+      "operations": [
+        {
+          "name": "tier1:historyDashboard(latest)",
+          "runs": 5,
+          "p50Ms": 3.06,
+          "p95Ms": 24.07,
+          "minMs": 2.93,
+          "maxMs": 24.07
+        },
+        {
+          "name": "tier1:historyExamList",
+          "runs": 5,
+          "p50Ms": 0.88,
+          "p95Ms": 0.91,
+          "minMs": 0.85,
+          "maxMs": 0.91
+        }
+      ]
+    },
+    {
+      "exams": 10,
+      "students": 60,
+      "questionsPerExam": 40,
+      "seedMs": 711,
+      "dbSizeBytes": 13696848,
+      "operations": [
+        {
+          "name": "tier10:historyDashboard(latest)",
+          "runs": 5,
+          "p50Ms": 14.94,
+          "p95Ms": 87.1,
+          "minMs": 14.54,
+          "maxMs": 87.1
+        },
+        {
+          "name": "tier10:historyExamList",
+          "runs": 5,
+          "p50Ms": 11.69,
+          "p95Ms": 16.45,
+          "minMs": 11.16,
+          "maxMs": 16.45
+        }
+      ]
+    }
+  ],
+  "packageEvidence": {
+    "file": "docs/v2/evidence/package-size.json",
+    "generator": "scripts/v2-package-size.mjs",
+    "note": "最终 Setup/zip/asar 与 V1 1.0.1 安装包的体积及哈希对比在最终构建后写入 package-size.json。"
+  },
+  "thresholds": {
+    "historyDashboardP95Ms": 1500,
+    "historyExamOverviewP95Ms": 1500,
+    "historyCompareP95Ms": 1500,
+    "historyStudentsP95Ms": 4000,
+    "historyQuestionsP95Ms": 1200,
+    "tierP50Ms": 1500
+  }
+}
