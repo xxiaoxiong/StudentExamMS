@@ -505,7 +505,8 @@ export async function executeDomainToolQuery(
       if (dr?.end) { where.push('e.exam_date<=?'); params.push(dr.end); }
       const exams = qall(ctx, `SELECT * FROM exam e WHERE ${where.join(' AND ')} ORDER BY e.exam_date DESC, e.id DESC`, ...params);
       const allRows = exams.map((e) => {
-        const subjectCount = Number(qget(ctx, "SELECT COUNT(*) AS n FROM exam_subject WHERE exam_id=? AND status='ACTIVE'", e.id)?.n || 0);
+        const subjectCodes = qall(ctx, "SELECT subject_code FROM exam_subject WHERE exam_id=? AND status='ACTIVE' ORDER BY subject_code", e.id).map((r) => String(r.subject_code));
+        const subjectCount = subjectCodes.length;
         const metricsCount = Number(qget(ctx, 'SELECT COUNT(*) AS n FROM score_metric WHERE exam_id=?', e.id)?.n || 0);
         const participantCount = classId
           ? Number(qget(ctx, 'SELECT COUNT(*) AS n FROM participant WHERE exam_id=? AND historical_class_id=?', e.id, classId)?.n || 0)
@@ -516,7 +517,7 @@ export async function executeDomainToolQuery(
           ...(classId ? [e.id, classId] : [e.id]))?.n || 0);
         return {
           examId: e.id, name: e.name, examDate: e.exam_date, examType: e.exam_type, status: e.status,
-          subjectCount, metricsCount, participantCount,
+          subjectCount, subjectCodes, metricsCount, participantCount,
           coverageHint: `${subjectCount} 科 / ${metricsCount} 个指标，有效成绩记录 ${effectiveFacts} 条，参评记录 ${participantCount} 人`
         } as Row;
       });

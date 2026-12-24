@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildHistoryPasteMapping, buildMappingFromManualRows, defaultAcademicYear, manualRowsFromDraft,
-  splitPastedTable, todayLocalIso
+  prepareSuggestedMappingForHistory, splitPastedTable, todayLocalIso
 } from '../../src/renderer/pages/import/import-helpers';
+import { IMPORT_TEMPLATES, buildTemplatePasteExample, templateHeaders } from '../../src/shared/import-templates';
 
 describe('V2 history import helpers (V2-203/204/205)', () => {
   it('splits pasted tables and maps only identity + history fields, ignoring other subjects', () => {
@@ -79,5 +80,59 @@ describe('V2 history import helpers (V2-203/204/205)', () => {
     const year = new Date().getFullYear();
     const expected = new Date().getMonth() + 1 >= 9 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
     expect(defaultAcademicYear()).toBe(expected);
+  });
+
+  it('prepares a strict history-only auto mapping from a generic template draft', () => {
+    const draft = {
+      mapping: {
+        adapterId: 'mapped.generic.v1', adapterVersion: '1.0.0', fileKind: 'SCORES',
+        sheetSelectors: [{ sheetName: '历史成绩' }], headerRows: [0],
+        bindings: [
+          { columnIndex: 0, headerPath: ['姓名'], target: 'student.name', semantic: {}, required: true },
+          { columnIndex: 1, headerPath: ['考号'], target: 'student.identifier', semantic: { kind: 'CANDIDATE_NO' }, required: false },
+          { columnIndex: 2, headerPath: ['班级'], target: 'classLabel', semantic: {}, required: false },
+          { columnIndex: 3, headerPath: ['历史'], target: 'score', semantic: { subjectCode: 'history', kind: 'SUBJECT', metricCode: 'subject:history:raw' }, required: true },
+          { columnIndex: 4, headerPath: ['历史班排名'], target: 'rank', semantic: { scopeType: 'CLASS', scopeLabel: '历史班排名' }, required: false },
+          { columnIndex: 5, headerPath: ['数学'], target: 'score', semantic: { subjectCode: 'math', kind: 'SUBJECT' }, required: false },
+          { columnIndex: 6, headerPath: ['数学排名'], target: 'rank', semantic: { scopeType: 'SCHOOL' }, required: false },
+          { columnIndex: 7, headerPath: ['状态'], target: 'status', semantic: { statusColumn: 'true' }, required: false }
+        ],
+        options: {}
+      }
+    };
+    const mapping = prepareSuggestedMappingForHistory(draft, { kind: 'EXAM' });
+    expect(mapping).toBeTruthy();
+    expect(mapping!.adapterId).toBe('mapped.generic.v1');
+    // History-only: math score/rank columns are dropped, template columns kept.
+    expect(mapping!.bindings.map((b) => b.target)).toEqual(['student.name', 'student.identifier', 'classLabel', 'score', 'rank', 'status']);
+    const score: any = mapping!.bindings.find((b) => b.target === 'score');
+    expect(score.semantic).toMatchObject({ subjectCode: 'history', scoreBasis: 'RAW', metricCode: 'subject:history:raw' });
+    const rank: any = mapping!.bindings.find((b) => b.target === 'rank');
+    expect(rank.semantic.metricCode).toBe('subject:history:raw');
+    expect(rank.semantic.scopeType).toBe('CLASS');
+    expect(mapping!.options.scoreBasisDefault).toBe('RAW');
+    expect(mapping!.options.statusDictionary?.缺考).toBe('ABSENT');
+    // Missing score/name cannot be auto-confirmed.
+    const missingScore = { mapping: { ...draft.mapping, bindings: draft.mapping.bindings.filter((b) => b.target !== 'score') } };
+    expect(prepareSuggestedMappingForHistory(missingScore, { kind: 'EXAM' })).toBeNull();
+    expect(prepareSuggestedMappingForHistory(null, { kind: 'EXAM' })).toBeNull();
+  });
+
+  it('downloadable template headers stay aligned with the paste auto-mapping', () => {
+    expect(templateHeaders('SCORES')).toEqual(['姓名', '考号', '班级', '历史', '历史班排名', '状态']);
+    expect(templateHeaders('ROSTER')).toEqual(['序号', '姓名', '性别', '学号', '考生号']);
+    expect(templateHeaders('QUESTIONS')).toEqual(['题目', '名称', '满分值', '实考人数', '标准差', '及格率', '优秀率', '最低分', '最高分', '难度', '低分率', 'A', 'B', 'C', 'D', '答错名单']);
+    expect(IMPORT_TEMPLATES.SCORES.steps.length).toBeGreaterThanOrEqual(3);
+    expect(IMPORT_TEMPLATES.SCORES.notes.join('')).toContain('缺考');
+    expect(IMPORT_TEMPLATES.QUESTIONS.steps.join('')).toContain('答错名单');
+    expect(IMPORT_TEMPLATES.QUESTIONS.notes.join('')).toContain('原始分');
+    const scores = buildHistoryPasteMapping(buildTemplatePasteExample('SCORES'), { kind: 'EXAM', maxPoints: 100 });
+    expect(scores.mapping.bindings.map((b) => b.target)).toEqual(['student.name', 'student.identifier', 'classLabel', 'score', 'rank']);
+    const rank: any = scores.mapping.bindings.find((b) => b.target === 'rank');
+    expect(rank.semantic.scopeType).toBe('CLASS');
+    const roster = buildHistoryPasteMapping(buildTemplatePasteExample('ROSTER'), { kind: 'ROSTER' });
+    expect(roster.mapping.bindings.map((b) => b.target)).toEqual(['student.name', 'student.identifier', 'student.identifier']);
+    expect(roster.mapping.bindings[1].semantic.kind).toBe('STUDENT_NO');
+    expect(roster.mapping.bindings[2].semantic.kind).toBe('CANDIDATE_NO');
   });
 });

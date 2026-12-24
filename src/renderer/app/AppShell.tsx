@@ -3,8 +3,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Input, Layout, Menu, Select, Space, Typography } from 'antd';
 import {
-  DashboardOutlined, FileTextOutlined, LockOutlined, MessageOutlined, ProfileOutlined,
-  SettingOutlined, TeamOutlined
+  DashboardOutlined, FileTextOutlined, LockOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MessageOutlined,
+  ProfileOutlined, SettingOutlined, TeamOutlined
 } from '@ant-design/icons';
 import { useContextStore } from '../stores/context';
 import { callApi } from '../api';
@@ -97,9 +97,19 @@ export default function AppShell() {
 
   return (
     <Layout style={{ height: '100vh', overflow: 'hidden' }}>
-      <Sider width={204} collapsedWidth={64} collapsible collapsed={siderCollapsed} onCollapse={setSiderCollapsed} theme="dark" style={{ background: tokens.color.siderBg }}>
-        <div style={{ height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', fontWeight: 700, fontSize: siderCollapsed ? 14 : 17, letterSpacing: 0.4, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          {siderCollapsed ? '史' : '历史学情助手'}
+      <Sider width={204} collapsedWidth={64} collapsible={false} collapsed={siderCollapsed} className="app-sider" theme="dark" style={{ background: tokens.color.siderBg }}>
+        <div style={{ height: 58, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: siderCollapsed ? 'center' : 'space-between', padding: siderCollapsed ? '0 8px' : '0 10px 0 16px', gap: 8, color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          {!siderCollapsed ? <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>历史学情助手</span> : null}
+          <Button
+            type="text"
+            size="small"
+            aria-label={siderCollapsed ? '展开侧边栏' : '收起侧边栏'}
+            title={siderCollapsed ? '展开侧边栏' : '收起侧边栏'}
+            data-testid="sider-toggle"
+            icon={siderCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setSiderCollapsed((v) => !v)}
+            style={{ color: 'rgba(255,255,255,0.78)', flexShrink: 0 }}
+          />
         </div>
         <Menu
           theme="dark"
@@ -107,17 +117,19 @@ export default function AppShell() {
           selectedKeys={[selectedMenuKey]}
           items={NAV_ITEMS}
           onClick={({ key }) => navigate(key)}
-          style={{ background: tokens.color.siderBg, fontSize: 14, marginTop: 8, borderInlineEnd: 0 }}
+          style={{ background: tokens.color.siderBg, fontSize: 14, marginTop: 8, borderInlineEnd: 0, flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}
         />
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 8px 14px', borderTop: '1px solid rgba(255,255,255,0.08)', background: tokens.color.siderBg }}>
+        <div style={{ flexShrink: 0, padding: '10px 8px 14px', borderTop: '1px solid rgba(255,255,255,0.08)', background: tokens.color.siderBg }}>
           <Button
             type="text"
             icon={<SettingOutlined />}
+            aria-label="设置"
+            title="设置"
             onClick={() => navigate('/settings')}
             data-testid="nav-settings"
             style={{ width: '100%', justifyContent: siderCollapsed ? 'center' : 'flex-start', color: location.pathname.startsWith('/settings') ? '#fff' : tokens.color.siderText, fontSize: 14, height: 38 }}
           >
-            {siderCollapsed ? '' : '设置'}
+            {siderCollapsed ? null : '设置'}
           </Button>
           {!siderCollapsed ? <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.42)', fontSize: 11, marginTop: 4 }}>本地存储 · 离线可用</div> : null}
         </div>

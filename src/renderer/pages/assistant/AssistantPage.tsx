@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Checkbox, Collapse, Divider, Input, Modal, Select, Space, Spin, Switch, Tag, Typography, message } from 'antd';
+import { Alert, Button, Checkbox, Collapse, Input, Modal, Select, Space, Spin, Switch, Tag, Typography, message } from 'antd';
 import { DeleteOutlined, PlusOutlined, RobotOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { AIRequest, AIRunEvent, EvidenceCard, PageContext } from '../../../shared/contracts/ai';
@@ -11,7 +11,7 @@ import { V2PageHeader, SectionCard, Pill } from '../../components/history-ui';
 import { DiagnosticTaskDrawer, type DiagnosticTask } from '../../components/DiagnosticTaskDrawer';
 import { tokens } from '../../theme/tokens';
 import {
-  BlockView, CATEGORY_LABELS, EvidenceCardView, eventReducer, type ChatEntry
+  AnswerNotices, AssistantErrorNotice, BlockView, CATEGORY_LABELS, EvidenceCardView, EvidenceDetailModal, eventReducer, isModelFailureLimitation, type ChatEntry
 } from '../../features/ai-panel/GlobalAIAssistant';
 
 export function AssistantPage() {
@@ -39,7 +39,6 @@ export function AssistantPage() {
   const [scopeSelection, setScopeSelection] = useState<'PAGE' | 'STUDENT' | 'CLASS' | 'EXAM' | 'WORKSPACE'>('PAGE');
   const [pinned, setPinned] = useState(false);
   const [detailCard, setDetailCard] = useState<{ card: EvidenceCard; runId?: string } | null>(null);
-  const [detailEvidence, setDetailEvidence] = useState<any>(null);
   const [draft, setDraft] = useState<{ open: boolean; draftId?: string; kind?: 'REPORT' | 'FOLLOWUP'; body: string; state?: string; busy?: boolean }>({ open: false, body: '' });
   const [sessionsOpen, setSessionsOpen] = useState(true);
   const [tasks, setTasks] = useState<DiagnosticTask[]>([]);
@@ -116,11 +115,11 @@ export function AssistantPage() {
   useEffect(() => { void loadSessions(); }, [loadSessions]);
 
   const profileOptions = useMemo(() => {
-    const list = profiles.length ? profiles : [{ id: 'local-deterministic', name: '本地确定性助手', model: 'local-deterministic', serviceMode: 'LOCAL_APPROVED', hasCredential: false }];
+    const list = profiles.length ? profiles : [{ id: 'local-deterministic', name: '本地检索助手', model: 'local-deterministic', serviceMode: 'LOCAL_APPROVED', hasCredential: false }];
     return list.map((p: any) => ({
       value: p.id,
       label: p.id === 'local-deterministic'
-        ? '本地确定性助手（离线·真实业务查询）'
+        ? '本地检索助手（离线·全量数据问答）'
         : `${p.name || p.model} [${p.serviceMode === 'EXTERNAL' ? '外部' : p.serviceMode === 'INTRANET_APPROVED' ? '内网' : '本机'}]${!p.hasCredential && p.serviceMode === 'EXTERNAL' ? '（未配密钥）' : ''}`
     }));
   }, [profiles]);
@@ -191,12 +190,40 @@ export function AssistantPage() {
       const r = await callApi<{ items: any[] }>(() => window.studyAPI.ai.listMessages({ sessionId: s.id, page: 1, pageSize: 100 }));
       const loaded: ChatEntry[] = [];
       for (const m of (r.items || [])) {
-        if (m.role === 'USER') loaded.push({ id: String(m.id), role: 'user', text: String(m.localContent || m.sanitizedContent || m.content || ''), blocks: [], cards: [], warnings: [], dataRevision: m.dataRevision ?? undefined });
-        else loaded.push({
-          id: String(m.id), role: 'assistant', text: '', dataRevision: m.dataRevision ?? undefined,
-          blocks: m.localContent || m.content ? [{ type: 'narrative', title: '历史会话记录（截至当时数据版本）', content: String(m.localContent || m.content), factRefs: [], verification: 'INTERPRETATION' }] : [],
-          cards: [], warnings: ['历史消息按当时数据版本保留；如需当前数据请重新提问。']
-        });
+        const rev = m.dataRevision ?? undefined;
+        if (m.role === 'USER') {
+          loaded.push({ id: String(m.id), role: 'user', text: String(m.localContent || m.sanitizedContent || m.content || ''), blocks: [], cards: [], warnings: [], dataRevision: rev });
+          continue;
+        }
+        let snap: any = null;
+        try {
+          const ctx = typeof m.contextSnapshotJson === 'string' ? JSON.parse(m.contextSnapshotJson) : m.contextSnapshotJson;
+          snap = ctx && typeof ctx === 'object' ? ctx.uiSnapshot : null;
+        } catch { snap = null; }
+        let ctx: any = null;
+        try { ctx = typeof m.contextSnapshotJson === 'string' ? JSON.parse(m.contextSnapshotJson) : m.contextSnapshotJson; } catch { ctx = null; }
+        const hasBlocks = snap && Array.isArray(snap.blocks) && snap.blocks.length > 0;
+        const stale = rev !== undefined && currentRevision > rev;
+        const runId = String(ctx?.runId || snap?.runId || '') || undefined;
+        if (hasBlocks) {
+          loaded.push({
+            id: String(m.id), role: 'assistant', text: '', dataRevision: rev,
+            ...(runId ? { runId } : {}),
+            blocks: snap.blocks, cards: Array.isArray(snap.cards) ? snap.cards : [],
+            warnings: stale ? ['历史消息按当时数据版本保留；如需当前数据请重新提问或点击“按最新数据重问”。'] : [],
+            source: snap.source === 'MODEL' || snap.source === 'LOCAL_DETERMINISTIC' ? snap.source : undefined,
+            stateLabel: stale ? '历史会话记录（数据已更新）' : '历史会话记录',
+            finalStatus: m.status
+          });
+        } else {
+          loaded.push({
+            id: String(m.id), role: 'assistant', text: '', dataRevision: rev,
+            blocks: m.localContent || m.content ? [{ type: 'narrative', title: '历史会话记录（截至当时数据版本）', content: String(m.localContent || m.content), factRefs: [], verification: 'INTERPRETATION' }] : [],
+            cards: [],
+            warnings: stale ? ['历史消息按当时数据版本保留；如需当前数据请重新提问。'] : [],
+            stateLabel: '历史会话记录'
+          });
+        }
       }
       sessionRef.current = s.id;
       setSessionId(s.id);
@@ -221,13 +248,9 @@ export function AssistantPage() {
     catch (err) { setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, pending: false, error: { code: 'IO_ERROR', message: err instanceof Error ? err.message : String(err) } } : e))); }
   };
 
-  const openEvidenceDetail = async (card: EvidenceCard, runId?: string) => {
-    setDetailCard({ card, runId }); setDetailEvidence(null);
+  const openEvidenceDetail = (card: EvidenceCard, runId?: string) => {
     const rid = runId || entries.find((e) => e.cards.some((c) => c.evidenceId === card.evidenceId))?.runId;
-    if (rid) {
-      try { const r = await callApi<any>(() => window.studyAPI.ai.getEvidence({ runId: rid, evidenceId: card.evidenceId })); setDetailEvidence(r); }
-      catch { setDetailEvidence(null); }
-    }
+    setDetailCard({ card, ...(rid ? { runId: rid } : {}) });
   };
 
   const openDraft = async (kind: 'REPORT' | 'FOLLOWUP') => {
@@ -270,18 +293,18 @@ export function AssistantPage() {
   };
 
   const examples = useMemo(() => {
-    if (urlStudentId) return ['查看他的历史趋势和需要复核的题目', '他最近的失分主要在哪类题？', '根据当前证据生成一份跟进草稿'];
+    if (urlStudentId) return ['查看他的历史成绩和趋势', '他哪道题失分最多？', '他的跟进记录有哪些？', '根据当前证据生成一份跟进草稿'];
     if (scope.examId) {
       const ov: any = overviewQ.data;
-      const list = ['这次班级主要失分在哪里？', '这次历史均分是多少，实际参加多少人？'];
-      if (ov?.comparison?.available) list.push('比较最近两次历史考试，列出退步最大的 5 人，并说明谁不可比');
+      const list = ['这次考试整体情况', '这次历史均分是多少，实际参加多少人？', '最难的题是哪几道', '这次历史前5名是谁'];
+      if (ov?.comparison?.available) list.push('比较最近两次历史考试，列出退步最大的5人，并说明谁不可比');
       const qCount = Number(ov?.practice?.questionCount ?? 0);
       if (ov && (ov.practice?.questionStatus === 'NONE' || qCount === 0)) list.push('这场考试还没有逐题数据，如何补充历史逐题分析表？');
-      else if (qCount > 0) list.push('班级材料题主要失分在哪几题？有什么讲评建议？');
-      list.push('分析这次考试，给一份教学讲评草稿');
+      else if (qCount > 0) list.push('这次历史哪道题失分最多');
+      list.push('有哪些知识点标签', '有哪些教学跟进', '如何导入一份历史成绩单？');
       return list;
     }
-    return ['如何导入一份历史成绩单？', '第一次使用需要先建班级吗？', '没有花名册怎么导入历史成绩？'];
+    return ['工作区数据总览', '最近一次考试整体情况', '这次历史前5名是谁', '最难的题是哪几道', '有哪些教学跟进', '如何导入一份历史成绩单？'];
   }, [urlStudentId, scope.examId, overviewQ.data]);
 
   const anyPending = entries.some((e) => e.pending);
@@ -296,16 +319,34 @@ export function AssistantPage() {
     <div data-testid="assistant-page">
       <V2PageHeader
         title="AI 助教"
-        description={<>正在分析：{targetDesc} · 历史。默认不出站；只读查询，数字事实由本地证据模板核验；未经教师确认不写入任何正式记录。</>}
+        description={<>正在分析：{targetDesc} · 历史。只读查询，数字事实由本地证据模板核验；未经教师确认不写入任何正式记录。</>}
         actions={
           <>
-            <Pill tone={isLocalDeterministic ? 'info' : 'ok'}>{isLocalDeterministic ? '本地确定性 · 不联网' : (aiRuntime?.engine === 'legacy' ? '兼容模式(legacy)' : 'LangChain 受控工具编排')}</Pill>
+            <Pill tone={isLocalDeterministic ? 'info' : 'ok'}>{isLocalDeterministic ? '本地确定性检索 · 不联网' : (aiRuntime?.engine === 'legacy' ? '兼容模式(legacy)' : 'LangChain 受控工具编排')}</Pill>
             <Button onClick={() => navigate('/settings?tab=ai')}>模型设置</Button>
             <Button onClick={() => setSessionsOpen((v) => !v)}>{sessionsOpen ? '隐藏会话列表' : '显示会话列表'}</Button>
           </>
         }
       />
-      {aiDisabled ? <Alert type="warning" showIcon message="AI 功能已禁用" description="可在设置 → AI 模型中重新启用；非 AI 业务（导入、统计、导出、备份）不受影响。" style={{ marginBottom: 12 }} /> : null}
+      {aiDisabled ? (
+        <Alert
+          type="warning" showIcon message="AI 功能已禁用"
+          description="可在设置 → AI 模型中重新启用；非 AI 业务（导入、统计、导出、备份）不受影响。"
+          style={{ marginBottom: 12 }}
+          action={
+            <Button
+              size="small" type="primary"
+              onClick={async () => {
+                try {
+                  await callApi(() => window.studyAPI.ai.setEnabled({ enabled: true }));
+                  message.success('AI 功能已启用（本地检索助手离线可用）');
+                  await refreshAi();
+                } catch (err) { message.error(err instanceof Error ? err.message : String(err)); }
+              }}
+            >启用 AI</Button>
+          }
+        />
+      ) : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: sessionsOpen ? '260px minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 12, height: 'calc(100vh - 190px)', minHeight: 520 }}>
         {sessionsOpen ? (
@@ -399,8 +440,8 @@ export function AssistantPage() {
                       </Space>
                       <div style={{ fontSize: 11, color: tokens.color.textMuted }}>
                         {isLocalDeterministic
-                          ? '本地确定性助手：0 网络外发，规则解析 + 同一批真实只读查询；结果标注“本地确定性·非大模型”。'
-                          : '模型型对话：默认 0 外发，发送前显示授权范围；拒绝则 0 请求；模型只能调用只读白名单工具。'}
+                          ? '本地检索助手：0 网络外发，可检索工作区全部业务数据（考试/学生/班级/试题/知识点/跟进/报告/导入/AI 记录）并回答操作指南；数字均来自本地已核查事实表，结果标注“本地确定性·非大模型”。'
+                          : '模型型对话：已在模型配置中授权“对话直接回答”，可直接提问无需逐次审批；只发送脱敏问题与匿名引用数据（受范围、预算、只读工具与本地证据核验约束）。如需每次弹窗确认，可在“模型设置”关闭“对话直接回答”。'}
                       </div>
                     </Space>
                   )
@@ -410,18 +451,19 @@ export function AssistantPage() {
           </div>
 
           {targetChanged ? (
-            <Alert
-              type="warning" showIcon banner data-testid="ai-target-changed"
-              style={{ borderRadius: 0 }}
-              message={<span style={{ fontSize: 12 }}>当前对象已切换为：{targetDesc}。发送时将按新对象查询并冻结范围；如需保留原对象上下文，请点击“新建会话”。</span>}
-            />
+            <div
+              data-testid="ai-target-changed"
+              style={{ padding: '6px 14px', fontSize: 12, color: '#52657a', background: '#f7f9fc', borderBottom: `1px solid ${tokens.color.border}` }}
+            >
+              当前对象已切换为：{targetDesc}。发送时将按新对象查询并冻结范围；如需保留原对象上下文，请点击“新建会话”。
+            </div>
           ) : null}
           <div ref={scrollRef} data-testid="assistant-messages" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px', background: '#fbfcfe' }}>
             {entries.length === 0 ? (
               <div style={{ padding: '16px 4px' }}>
-                <Typography.Text strong style={{ color: tokens.color.primary, fontSize: 15 }}>可以直接问历史学情问题</Typography.Text>
+                <Typography.Text strong style={{ color: tokens.color.primary, fontSize: 15 }}>可以直接问整个软件里的数据和操作</Typography.Text>
                 <div style={{ fontSize: 12, color: tokens.color.textSecondary, margin: '6px 0 12px', lineHeight: 1.7 }}>
-                  支持多轮追问、只读工具查询、事实与解释分离、证据下钻；不会修改成绩、删除考试或导出全库。{isLocalDeterministic ? '当前为本地确定性模式：不联网、不冒充大模型。' : ''}
+                  支持考试 / 学生 / 班级 / 试题与逐题 / 知识点与题型 / 教学跟进 / 报告 / 导入记录 / AI 会话与草稿的全量检索与提问，也可以问如何导入成绩单、建考试、导出报告等操作指南。支持多轮追问、事实与解释分离、证据下钻；不会修改成绩、删除考试或导出全库。{isLocalDeterministic ? '当前为本地确定性检索模式：不联网、不冒充大模型。' : ''}
                 </div>
                 <Space wrap size={8}>
                   {examples.map((q) => <Button key={q} size="small" onClick={() => void sendText(q)}>{q}</Button>)}
@@ -443,8 +485,8 @@ export function AssistantPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <Space size={6} wrap>
                       {e.pending ? <Spin size="small" /> : null}
-                      <span style={{ fontSize: 12, fontWeight: 600, color: e.state === 'CANCELLED' || e.error ? tokens.color.warning : tokens.color.primary }}>{e.stateLabel || (e.pending ? '处理中…' : '已完成')}</span>
-                      {e.source === 'LOCAL_DETERMINISTIC' ? <Pill tone="info">本地确定性 · 非大模型</Pill> : e.source === 'MODEL' ? <Pill tone="ok">模型解释 · 本地核验</Pill> : null}
+                      <span style={{ fontSize: 12, fontWeight: 600, color: e.state === 'CANCELLED' ? tokens.color.textSecondary : tokens.color.primary }}>{e.stateLabel || (e.pending ? '处理中…' : '已完成')}</span>
+                      {e.source === 'LOCAL_DETERMINISTIC' ? <Pill tone="info">本地确定性 · 非大模型</Pill> : e.source === 'MODEL' ? (e.error ? <Pill tone="neutral">本地检索结果</Pill> : <Pill tone="ok">模型解释 · 本地核验</Pill>) : null}
                       {e.dataRevision !== undefined ? <span style={{ fontSize: 11, color: tokens.color.textMuted }}>数据截至 R{e.dataRevision}</span> : null}
                       {e.usage ? <span style={{ fontSize: 11, color: tokens.color.textMuted }}>Tokens {e.usage.promptTokens}+{e.usage.completionTokens}</span> : null}
                     </Space>
@@ -460,10 +502,10 @@ export function AssistantPage() {
                   </div>
 
                   {isStale ? (
-                    <Alert style={{ marginTop: 6 }} type="warning" message={<span style={{ fontSize: 12 }}>数据已更新（当前 R{currentRevision}，本回答截至 R{e.dataRevision}），旧结果不冒充当前统计。<Button size="small" type="link" onClick={() => void sendText(e.originalQuestion || e.text)}>按最新数据重问</Button></span>} />
-                  ) : null}
-                  {e.error ? (
-                    <Alert style={{ marginTop: 6 }} type="error" showIcon message={<span style={{ fontSize: 12 }}>{e.error.message}</span>} description={(e.error.code === 'MODEL_NOT_CONFIGURED' || e.error.code === 'MODEL_TIMEOUT' || e.error.code === 'IO_ERROR') ? '非 AI 功能仍可正常使用；可改用本地确定性助手查询真实数据（高级 → 回答引擎）。' : undefined} />
+                    <div style={{ marginTop: 6, fontSize: 11.5, color: '#64748b', background: '#f8fafc', border: '1px solid #eef2f6', borderLeft: '3px solid #d6b46a', borderRadius: 6, padding: '5px 9px', lineHeight: 1.65 }}>
+                      数据已更新（当前 R{currentRevision}，本回答截至 R{e.dataRevision}），旧结果不冒充当前统计。
+                      <Button size="small" type="link" style={{ padding: '0 4px', fontSize: 11.5 }} onClick={() => void sendText(e.originalQuestion || e.text)}>按最新数据重问</Button>
+                    </div>
                   ) : null}
                   {e.clarification ? (
                     <div data-testid="ai-clarification" style={{ marginTop: 8, border: '1px solid #93c5fd', background: '#eff6ff', borderRadius: 8, padding: 8 }}>
@@ -491,8 +533,18 @@ export function AssistantPage() {
                       </Space>
                     </div>
                   ) : null}
-                  {e.warnings.length > 0 ? <div style={{ marginTop: 6, fontSize: 11, color: '#92400e' }}>{e.warnings.slice(0, 5).map((w, i) => <div key={i}>提示：{w}</div>)}</div> : null}
-                  {e.blocks.map((b, i) => <BlockView key={`${e.id}-b-${i}`} b={b} />)}
+                  {e.warnings.length > 0 ? <AnswerNotices warnings={e.warnings} /> : null}
+                  {!e.pending && (e.toolLogs?.length || 0) > 0 ? (
+                    <Collapse
+                      size="small" ghost style={{ marginTop: 4 }}
+                      items={[{
+                        key: 'tools',
+                        label: <span style={{ fontSize: 11, color: tokens.color.textMuted }}>查看检索步骤（{e.toolLogs!.length}）</span>,
+                        children: <div style={{ fontSize: 11, color: tokens.color.textSecondary, display: 'flex', flexDirection: 'column', gap: 2 }}>{e.toolLogs!.slice(-12).map((t, i) => <div key={i}>· {t.tool}：{t.message}</div>)}</div>
+                      }]}
+                    />
+                  ) : null}
+                  {e.blocks.filter((b) => !(e.error && isModelFailureLimitation(b))).map((b, i) => <BlockView key={`${e.id}-b-${i}`} b={b} />)}
                   {e.cards.length > 0 ? (
                     <Collapse
                       size="small" ghost style={{ marginTop: 6, background: '#fafbfe', borderRadius: 6 }}
@@ -503,6 +555,7 @@ export function AssistantPage() {
                       }]}
                     />
                   ) : null}
+                  {e.error ? <AssistantErrorNotice error={e.error} hasBlocks={e.blocks.length > 0} hint="可改用本地检索助手，或在“高级 → 回答引擎”切换模型后重试。" /> : null}
                 </div>
               );
             })}
@@ -512,7 +565,7 @@ export function AssistantPage() {
             <Input.TextArea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={aiDisabled ? 'AI 已禁用（请到设置页启用）' : '针对当前历史学情提问，Enter 发送 / Shift+Enter 换行'}
+              placeholder={aiDisabled ? 'AI 已禁用（请到设置页启用）' : '直接问任何数据或操作问题，例如“最难的题是哪几道”“如何导入历史成绩单”，Enter 发送 / Shift+Enter 换行'}
               autoSize={{ minRows: 1, maxRows: 4 }}
               disabled={aiDisabled}
               data-testid="ai-input"
@@ -559,19 +612,7 @@ export function AssistantPage() {
         onChanged={(t) => { setTasks((prev) => prev.map((x) => x.id === t.id ? t : x)); void refreshAi(); }}
       />
 
-      <Modal title="证据卡核查详情（本地视图）" open={Boolean(detailCard)} onCancel={() => { setDetailCard(null); setDetailEvidence(null); }} width={680} footer={<Button onClick={() => { setDetailCard(null); setDetailEvidence(null); }}>关闭</Button>}>
-        {detailCard ? (
-          <div>
-            <Typography.Paragraph><strong>{detailCard.card.label}</strong>（数据版本 R{detailCard.card.dataRevision}）</Typography.Paragraph>
-            <Typography.Paragraph type="secondary">{detailCard.card.querySummary}</Typography.Paragraph>
-            <Divider style={{ margin: '8px 0' }} />
-            <div style={{ fontSize: 12, fontWeight: 600 }}>核查数值</div>
-            <pre style={{ maxHeight: 200, overflow: 'auto', background: '#f8fafc', padding: 8, fontSize: 11 }}>{JSON.stringify(detailCard.card.values, null, 2)}</pre>
-            <div style={{ fontSize: 12, fontWeight: 600 }}>来源引用数：{detailCard.card.sourceRefs?.length || 0}</div>
-            {detailEvidence ? <div style={{ marginTop: 8, fontSize: 12, color: tokens.color.success }}>已从本地持久化证据库核验读取（非仅模型文本）。</div> : null}
-          </div>
-        ) : null}
-      </Modal>
+      <EvidenceDetailModal target={detailCard} onClose={() => setDetailCard(null)} />
     </div>
   );
 }

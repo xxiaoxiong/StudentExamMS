@@ -157,7 +157,7 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   w('system.updateSettings', z.object({ settings: rec(), guard, reason: str(300).optional() }).strict(), '更新白名单设置', 'settings.updateSafeSettings'),
   w('system.getStorageSummary', z.object({}).strict(), '读取数据统计与存储摘要', 'settings.getStorageSummary'),
   m('system.getStorageInfo', z.object({}).strict(), '获取本地数据目录/磁盘/备份状态（仅本机显示）'),
-  m('system.selectSavePath', z.object({ kind: z.enum(['REPORT', 'BACKUP', 'ISSUES', 'DIAGNOSTICS']), suggestedName: str(160), format: z.enum(['XLSX', 'CSV', 'HTML', 'PDF']).optional() }).strict(), '系统保存对话框并颁发 saveToken'),
+  m('system.selectSavePath', z.object({ kind: z.enum(['REPORT', 'BACKUP', 'ISSUES', 'DIAGNOSTICS', 'TEMPLATE']), suggestedName: str(160), format: z.enum(['XLSX', 'CSV', 'HTML', 'PDF']).optional() }).strict(), '系统保存对话框并颁发 saveToken'),
   m('system.selectBackupFile', z.object({}).strict(), '系统选择备份文件并颁发 fileToken'),
   m('system.backupPreview', z.object({ options: z.object({ includeConversations: z.boolean().default(false), includeReports: z.boolean().default(false), encrypted: z.boolean().default(false), hasPassphrase: z.boolean().default(false) }).strict() }).strict(), '备份范围、大小与风险预览'),
   m('system.backupCreate', z.object({ saveToken: idSchema, options: z.object({ includeConversations: z.boolean().default(false), includeReports: z.boolean().default(false), passphrase: str(200).optional() }).strict(), confirmUnencrypted: z.boolean().optional(), guard }).strict(), '创建一致性备份并完整校验'),
@@ -240,6 +240,7 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   w('imports.listRules', z.object({ ...pageShape }).strict(), '导入映射规则列表', 'imports.listImportRules'),
   w('imports.archiveRule', z.object({ ruleId: idSchema, guard: rguard }).strict(), '停用映射规则（保留历史版本）', 'imports.archiveImportRule'),
   m('imports.exportIssues', z.object({ batchId: idSchema, saveToken: idSchema }).strict(), '导出导入差异/异常报告'),
+  m('imports.exportTemplate', z.object({ saveToken: idSchema, templateKind: z.enum(['SCORES', 'ROSTER', 'QUESTIONS']) }).strict(), '导出导入模板（Excel 模板与填写说明）'),
 
   // Analysis
   w('analysis.dashboard', z.object({ scope: analysisScopeSchema, classId: idSchema.optional(), examId: idSchema.optional() }).strict(), '班主任工作台聚合', 'analysis.getDashboard'),
@@ -322,7 +323,7 @@ export const IPC_ROUTES: IpcRouteSpec[] = [
   m('ai.resolveClarification', z.object({ runId: idSchema.optional(), clarificationToken: idSchema, selectedAlias: str(80) }).strict(), '确认澄清对象'),
   m('ai.authorize', z.object({ consentToken: idSchema, decision: z.enum(['APPROVE', 'REJECT']), categories: z.array(str(40)).max(10).optional(), rememberForSession: z.boolean().optional() }).strict(), '批准或拒绝 AI 出站范围'),
   m('ai.cancel', z.object({ runId: idSchema }).strict(), '取消 AI 运行'),
-  m('ai.getEvidence', z.object({ runId: idSchema, evidenceId: idSchema }).strict(), '查询本次运行证据卡'),
+  m('ai.getEvidence', z.object({ runId: idSchema.optional(), evidenceId: idSchema }).strict(), '查询证据明细与来源（本地持久化核验）'),
   m('ai.clearHistory', z.object({ sessionId: idSchema.optional(), scope: z.enum(['SESSION', 'ALL']).optional(), confirm: z.boolean(), guard: guard.optional() }).strict(), '确认清理 AI 会话历史'),
   m('ai.createDraft', z.object({ kind: z.enum(['REPORT', 'FOLLOWUP']), sessionId: idSchema.optional(), title: str(120).optional(), instructions: str(2000).optional(), evidenceIds: z.array(idSchema).max(50).optional(), profileId: idSchema.optional(), useModel: z.boolean().optional() }).strict(), '生成可编辑 AI 报告/跟进草稿'),
   m('ai.editDraft', z.object({ draftId: idSchema, body: reqStr(20000) }).strict(), '教师编辑草稿'),

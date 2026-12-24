@@ -84,6 +84,10 @@ export async function bridgeToolQuery(ctx: ServiceContext, input: {
   injected: { workspaceId: string; allowedClassIds?: string[]; allowCrossClass: boolean; dataRevision: number; maxRows: number };
 }): Promise<unknown> {
   if (input.injected.workspaceId !== ctx.dbm.workspaceId) throw new AppError('NOT_AUTHORIZED', '工具查询工作区不匹配');
+  const retrieval = await import('./ai-retrieval');
+  if (retrieval.isLocalRetrievalTool(input.canonicalTool)) {
+    return retrieval.executeLocalRetrievalQuery(ctx, input.canonicalTool, input.resolvedArgs, input.injected);
+  }
   const mod = await import('./tool-queries');
   return mod.executeDomainToolQuery(ctx, input.canonicalTool, input.resolvedArgs, input.injected);
 }
@@ -167,7 +171,32 @@ export function bridgePersistEvidence(ctx: ServiceContext, input: { record: Reco
 
 export function bridgeGetEvidenceRecord(ctx: ServiceContext, input: { id: string }): Record<string, unknown> | null {
   const r = ctx.dbm.db.prepare('SELECT * FROM ai_evidence WHERE id=?').get(input.id) as Record<string, unknown> | undefined;
-  return r ? mapEvidence(r) : null;
+  if (!r) return null;
+  const idsRaw = parseJsonSafe(String(r.source_ref_ids_json || '[]'), []);
+  const ids = Array.isArray(idsRaw) ? idsRaw.filter((x): x is string => typeof x === 'string' && Boolean(x)).slice(0, 20) : [];
+  let sourceDetails: Array<Record<string, unknown>> = [];
+  if (ids.length) {
+    const placeholders = ids.map(() => '?').join(',');
+    const rows = ctx.dbm.db.prepare(
+      `SELECT sr.id, sr.sheet_name, sr.cell_range, sr.row_number, sr.column_label, sr.source_kind, sr.description, im.display_name AS file_display_name
+       FROM source_ref sr LEFT JOIN import_file im ON im.id=sr.import_file_id WHERE sr.id IN (${placeholders})`
+    ).all(...ids) as Array<Record<string, unknown>>;
+    const byId = new Map(rows.map((x) => [String(x.id), x]));
+    sourceDetails = ids.filter((id) => byId.has(id)).map((id) => {
+      const x = byId.get(id)!;
+      return {
+        id,
+        fileDisplayName: x.file_display_name ?? null,
+        sheetName: x.sheet_name ?? null,
+        cellRange: x.cell_range ?? null,
+        rowNumber: x.row_number ?? null,
+        columnLabel: x.column_label ?? null,
+        sourceKind: x.source_kind ?? null,
+        description: x.description ?? null
+      };
+    });
+  }
+  return { ...mapEvidence(r), sourceDetails };
 }
 
 export function bridgeListEvidenceByRun(ctx: ServiceContext, input: { runId: string }): Array<Record<string, unknown>> {

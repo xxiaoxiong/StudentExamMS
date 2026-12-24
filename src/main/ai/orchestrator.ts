@@ -1,7 +1,7 @@
 import { AppError, METRIC_VERSION } from '../../shared/contracts/common';
 import type { AIRunState, AIResult, AnswerBlock, ModelProfile } from '../../shared/contracts/ai';
 import { SUBJECT_DISPLAY_NAMES } from '../../shared/contracts/domain';
-import type { LocalToolOutcome, RunEventInput, RunRecord } from './types';
+import type { LocalExamInfo, LocalPlanResult, LocalToolOutcome, RunEventInput, RunRecord } from './types';
 import type { AIManagerDeps } from './types';
 import type { ConsentRecord, EgressCategory } from './egress';
 import {
@@ -14,6 +14,13 @@ import {
 } from './egress';
 import { isKnownReadTool, normalizeToolName, getOpenAiToolSpecs, getToolDefinitions, validateToolArgs } from './tools';
 import { parseChineseLimit, parseRankScopeFromText, parseSubjectCodeFromText } from './context';
+import {
+  handleLocalFallback,
+  handleLocalPreIntents,
+  mentionedExamsByStrongName,
+  resolveExamFromText,
+  type LocalAssistantDeps
+} from './local-assistant';
 import {
   SYSTEM_PROMPT_V1,
   buildLocalFactTable,
@@ -39,6 +46,16 @@ export interface RunHost {
   checkAndConsumeBudget(profile: ModelProfile): void;
   getApiKey(profileId: string): Promise<string | undefined>;
   getFactTableForEvidence(run: RunRecord, localEvidenceId: string): AnswerBlock | undefined;
+  /** Optional local diagnostics summary for the offline retrieval assistant (main-process task store). */
+  listDiagnosticTasks?(input?: { limit?: number }): Array<{
+    id: string;
+    title: string;
+    status: string;
+    createdAt?: string;
+    updatedAt?: string;
+    dataRevision?: number;
+    error?: string | null;
+  }>;
 }
 
 const MAX_TOOL_ROUNDS = 8;
@@ -860,11 +877,15 @@ export async function handleModelToolCall(
 
   const prevCount = run.fingerprintCounts.get(fp) || 0;
   if (prevCount >= 2) {
-    host.emitEvent(run, {
-      type: 'WARNING',
-      code: 'DUPLICATE_TOOL_LOOP',
-      message: '检测到第 3 次完全相同参数的工具调用，已判定循环并停止继续查询'
-    });
+    const warned = run.duplicateWarned || (run.duplicateWarned = new Set<string>());
+    if (!warned.has(`loop:${fp}`)) {
+      warned.add(`loop:${fp}`);
+      host.emitEvent(run, {
+        type: 'WARNING',
+        code: 'DUPLICATE_TOOL_LOOP',
+        message: '同一查询已连续重复，已沿用已有结果并停止重复读取'
+      });
+    }
     return {
       canonicalTool: canonical,
       terminateLoop: true,
@@ -880,11 +901,15 @@ export async function handleModelToolCall(
     const cached = run.fingerprintResults.get(fp);
     run.fingerprintCounts.set(fp, 2);
     if (cached) {
-      host.emitEvent(run, {
-        type: 'WARNING',
-        code: 'DUPLICATE_TOOL_CALL',
-        message: '相同工具与参数重复调用，已复用首次本地结果（未重复查询数据库）'
-      });
+      const warned = run.duplicateWarned || (run.duplicateWarned = new Set<string>());
+      if (!warned.has(`dup:${fp}`)) {
+        warned.add(`dup:${fp}`);
+        host.emitEvent(run, {
+          type: 'WARNING',
+          code: 'DUPLICATE_TOOL_CALL',
+          message: '相同查询已自动复用首次结果，未重复读取数据库'
+        });
+      }
       const { payload } = buildOutcomePayloadForModel(host, run, cached, { reused: true });
       return {
         canonicalTool: canonical,
@@ -1531,16 +1556,10 @@ async function resolveStudentClassId(
   return undefined;
 }
 
-interface LocalPlanResult {
-  blocks: AnswerBlock[];
-  status: AIResult['status'];
-  limitationCodes: string[];
-}
-
 export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): Promise<LocalPlanResult> {
   const text = run.request.userText.trim();
   let localSeq = 0;
-  let catalogCache: Array<{ id: string; name: string; examDate: string }> | null = null;
+  let catalogCache: LocalExamInfo[] | null = null;
 
   const callLocal = async (tool: string, args: Record<string, unknown>) => {
     localSeq += 1;
@@ -1549,7 +1568,7 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
       tool,
       callIndex: localSeq,
       state: 'RUNNING',
-      message: `本地确定性助手正在调用只读工具 ${tool}`
+      message: `本地检索助手正在调用只读工具 ${tool}`
     });
     const out = await executeResolvedToolQuery(host, run, tool, args, `local_${localSeq}`, { localMode: true });
     host.emitEvent(run, {
@@ -1562,16 +1581,23 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     return out;
   };
 
-  const getCatalog = async (): Promise<Array<{ id: string; name: string; examDate: string }>> => {
+  const getCatalog = async (): Promise<LocalExamInfo[]> => {
     if (catalogCache) return catalogCache;
     const out = await callLocal('get_exam_catalog', {});
-    const list: Array<{ id: string; name: string; examDate: string }> = [];
+    const list: LocalExamInfo[] = [];
     for (const r of out.localRows) {
       const id = String(r.examId ?? r.id ?? '');
       if (!id) continue;
       const name = String(r.name ?? r.examName ?? id);
       const examDate = String(r.examDate ?? r.exam_date ?? '');
-      list.push({ id, name, examDate });
+      const subjectCodes = Array.isArray(r.subjectCodes) ? (r.subjectCodes as unknown[]).filter((x): x is string => typeof x === 'string') : undefined;
+      list.push({
+        id, name, examDate,
+        ...(typeof r.examType === 'string' ? { examType: r.examType } : {}),
+        ...(typeof r.status === 'string' ? { status: r.status } : {}),
+        ...(subjectCodes ? { subjectCodes } : {}),
+        ...(typeof r.participantCount === 'number' ? { participantCount: r.participantCount } : {})
+      });
       run.idToEntity.set(id, { kind: 'exam', id, label: name, extra: { examDate } });
     }
     list.sort((a, b) => a.examDate.localeCompare(b.examDate) || a.id.localeCompare(b.id));
@@ -1582,22 +1608,38 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
   const resolveCurrentAndBaseline = async (): Promise<{
     currentId?: string;
     baselineId?: string;
-    exams: Array<{ id: string; name: string; examDate: string }>;
+    exams: LocalExamInfo[];
   }> => {
     const exams = await getCatalog();
-    const currentId =
-      run.lockedTargetExamId ||
-      run.frozenContext.examId ||
-      run.targetExamId ||
-      (exams.length ? exams[exams.length - 1].id : undefined);
+    const anchorId = run.lockedTargetExamId || run.frozenContext.examId || run.targetExamId;
+    const resolved = resolveExamFromText(text, exams, {
+      ...(anchorId ? { anchorId } : {}),
+      subjectHint: explicitSubject || 'history'
+    });
+    const currentId = resolved.exam?.id || anchorId || (exams.length ? exams[exams.length - 1].id : undefined);
+    if (currentId && run.targetExamId !== currentId && resolved.exam) {
+      const prevLabel = run.targetExamId ? run.idToEntity.get(run.targetExamId)?.label : undefined;
+      run.targetExamId = currentId;
+      if (resolved.reason === 'explicit' && prevLabel !== resolved.exam.name) {
+        run.scopeNotes.push(`已按问题匹配考试：${resolved.exam.name}`);
+      }
+    }
+    const subjectOk = (e: LocalExamInfo) => !explicitSubject || !e.subjectCodes || !e.subjectCodes.length || e.subjectCodes.includes(explicitSubject);
+    const curExam = currentId ? exams.find((e) => e.id === currentId) : undefined;
     let baselineId: string | undefined = run.frozenContext.baselineExamId;
+    if (baselineId && (baselineId === currentId || !subjectOk(exams.find((e) => e.id === baselineId) || { id: '', name: '', examDate: '' }))) {
+      baselineId = undefined;
+    }
+    if (baselineId && curExam) {
+      const baseExam = exams.find((e) => e.id === baselineId);
+      if (baseExam && baseExam.examDate >= curExam.examDate) baselineId = undefined;
+    }
     if (!baselineId && currentId) {
-      const curExam = exams.find((e) => e.id === currentId);
       if (curExam) {
-        const before = exams.filter((e) => e.id !== currentId && e.examDate < curExam.examDate);
+        const before = exams.filter((e) => e.id !== currentId && e.examDate < curExam.examDate && subjectOk(e));
         baselineId = before.length ? before[before.length - 1].id : undefined;
       } else if (exams.length > 1) {
-        const others = exams.filter((e) => e.id !== currentId);
+        const others = exams.filter((e) => e.id !== currentId && subjectOk(e));
         baselineId = others.length ? others[others.length - 1].id : undefined;
       }
     }
@@ -1639,6 +1681,16 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     }
     return null;
   };
+
+  const assistantDeps: LocalAssistantDeps = {
+    host, run, text, targetStudentId, explicitSubject, subjectCode, rankScope,
+    callLocal, getCatalog, resolveCurrentAndBaseline, wrap, handleScopeError
+  };
+
+  // 0. New broad local retrieval intents: help/how-to, overview, lists, search, ranking, question analysis,
+  // followups, knowledge, reports/imports, AI activity, student dossier.
+  const preResult = await handleLocalPreIntents(assistantDeps);
+  if (preResult) return preResult;
 
   // 1. Threshold question-type analysis (e.g. 全班历史选择题低于3分人数)
   if (/(低于|小于)/.test(text) && /(选择题|客观题|题型|题)/.test(text)) {
@@ -1694,7 +1746,8 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
       );
     }
     const args: Record<string, unknown> = { studentId: targetStudentId };
-    if (run.frozenContext.examId) args.examId = run.frozenContext.examId;
+    const { currentId: cityExamId } = await resolveCurrentAndBaseline();
+    if (cityExamId) args.examId = cityExamId;
     const out = await callLocal('get_student_profile', args);
     const scopeErr = handleScopeError(out);
     if (scopeErr) return scopeErr;
@@ -1763,8 +1816,10 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
 
   // 3. Knowledge point / mastery
   if (text.includes('知识点') || text.includes('掌握')) {
-    const args: Record<string, unknown> = {};
+    const { currentId } = await resolveCurrentAndBaseline();
+    const args: Record<string, unknown> = { minItems: 1, minExams: 1 };
     if (subjectCode) args.subjectCode = subjectCode;
+    if (currentId) args.examIds = [currentId];
     if (targetStudentId && /他|她|个人|学生/.test(text) && !/全班/.test(text)) args.studentId = targetStudentId;
     const out = await callLocal('get_knowledge_trend', args);
     const scopeErr = handleScopeError(out);
@@ -1790,7 +1845,7 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
 
   // 4. Absence / data quality / coverage
   if (/缺考|未选考|覆盖|数据质量/.test(text)) {
-    const { currentId } = await resolveCurrentAndBaseline();
+    const { currentId, exams } = await resolveCurrentAndBaseline();
     if (!currentId) {
       return wrap(
         [limitationBlock('当前没有可用考试，无法查询缺考或数据质量统计，请先导入考试数据。', '缺少考试数据')],
@@ -1798,20 +1853,56 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
         ['EXAM_REQUIRED']
       );
     }
+    const curExam = exams.find((e) => e.id === currentId);
+    const dqSubject = explicitSubject || (curExam?.subjectCodes?.includes('history') ? 'history' : curExam?.subjectCodes?.[0]);
     const args: Record<string, unknown> = { examId: currentId };
-    if (explicitSubject) args.subjectCode = explicitSubject;
+    if (dqSubject) args.subjectCode = dqSubject;
     const out = await callLocal('get_data_quality', args);
     const scopeErr = handleScopeError(out);
     if (scopeErr) return scopeErr;
     const table = out.localEvidenceId ? host.getFactTableForEvidence(run, out.localEvidenceId) : undefined;
+    const blocks: AnswerBlock[] = [];
     if (table) {
-      return wrap(
-        [{ ...table, content: `${table.content}${out.warnings.length ? ` 补充：${out.warnings.join('；')}` : ''}` }],
-        out.state === 'NO_DATA' ? 'PARTIAL' : 'COMPLETE',
-        out.state === 'NO_DATA' ? ['NO_DATA'] : []
-      );
+      blocks.push({ ...table, content: `${table.content}${out.warnings.length ? ` 补充：${out.warnings.join('；')}` : ''}` });
+    } else {
+      blocks.push(limitationBlock('数据质量查询无数据返回。', '数据质量无数据'));
     }
-    return wrap([limitationBlock('数据质量查询无数据返回。', '数据质量无数据')], 'PARTIAL', ['NO_DATA']);
+    const classId = run.frozenContext.classId || run.targetClassId;
+    const absOut = await callLocal('local_get_absentees', {
+      examId: currentId,
+      ...(classId ? { classId } : {}),
+      ...(dqSubject ? { subjectCode: dqSubject } : {}),
+      includeZero: /零分|真\s*0|0\s*分/.test(text)
+    });
+    const absErr = handleScopeError(absOut);
+    if (absErr) return absErr;
+    if (absOut.state === 'OK' && absOut.localRows.length > 0) {
+      const absRows = absOut.localRows.map((r) => ({
+        学生: String(r.studentName || ''),
+        班级: String(r.className || ''),
+        状态: String(r.statusLabel || r.statusCode || ''),
+        科目: String(r.subjectName || ''),
+        说明: String(r.note || '')
+      }));
+      const absSummary = absOut.summary || {};
+      blocks.push({
+        type: 'fact-table',
+        title: '缺考 / 未选考 / 缺失名单（已核查事实表）',
+        content: `共 ${absRows.length} 条异常状态记录：缺考 ${Number(absSummary.absentCount ?? 0)} 人、未选考 ${Number(absSummary.notSelectedCount ?? 0)} 人、未扫描/缺失 ${Number(absSummary.notScannedCount ?? 0) + Number(absSummary.missingCount ?? 0)} 人${Number(absSummary.zeroCount ?? 0) ? `、真 0 分 ${Number(absSummary.zeroCount)} 人` : ''}；有效 ${Number(absSummary.validCount ?? 0)} 人。缺考/未选考不当作 0 分，也不参与均分和进步排名。`,
+        factRefs: (absOut.rowFactRefs || absOut.factRefs).slice(0, 60),
+        verification: 'VERIFIED',
+        columns: ['学生', '班级', '状态', '科目', '说明'],
+        rows: absRows
+      });
+    }
+    if (blocks.length === 0) {
+      return wrap([limitationBlock('数据质量查询无数据返回。', '数据质量无数据')], 'PARTIAL', ['NO_DATA']);
+    }
+    return wrap(
+      blocks,
+      out.state === 'NO_DATA' ? 'PARTIAL' : 'COMPLETE',
+      out.state === 'NO_DATA' ? ['NO_DATA'] : []
+    );
   }
 
   // Intent classification for compare vs personal
@@ -1825,7 +1916,15 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
 
   // 5. Class-wide improvement/decline comparison
   if (classWideCompare) {
-    const { currentId, baselineId, exams } = await resolveCurrentAndBaseline();
+    const { currentId: resolvedCurrentId, baselineId: resolvedBaselineId, exams } = await resolveCurrentAndBaseline();
+    const mentionedExams = mentionedExamsByStrongName(text, exams);
+    let currentId = resolvedCurrentId;
+    let baselineId = resolvedBaselineId;
+    if (mentionedExams.length >= 2) {
+      baselineId = mentionedExams[0].id;
+      currentId = mentionedExams[mentionedExams.length - 1].id;
+      run.scopeNotes.push(`已按问题匹配比较考试：${mentionedExams[0].name} → ${mentionedExams[mentionedExams.length - 1].name}`);
+    }
     if (!baselineId || !currentId || baselineId === currentId) {
       return wrap(
         [
@@ -1841,7 +1940,8 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     }
     const sortDirection = /退步|下降|下滑/.test(text) ? 'DECLINE' : 'IMPROVEMENT';
     const limit = parseChineseLimit(text, 5, 1, 20);
-    const subj = explicitSubject;
+    const otherSubjectMentioned = /(总分|数学|语文|英语|物理|化学|生物|政治|地理)/.test(text);
+    const subj = explicitSubject || (!otherSubjectMentioned && /成绩|得分率|得分|分数/.test(text) ? (run.subjectCode || 'history') : undefined);
     // V2 history rule: comparing history "成绩/得分" defaults to score rate (same-scale, COMPARABLE);
     // raw score differences remain honest CAUTION and are only selected when 原始分/分数 is explicitly asked.
     const historyScoreRateDefault = subj === 'history' && /成绩|得分率|得分/.test(text) && !/原始分/.test(text);
@@ -1866,9 +1966,10 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
       limit,
       rankingScope: rankScope
     };
-    if (run.frozenContext.classId) {
-      args.classId = run.frozenContext.classId;
-      args.scopeId = run.frozenContext.classId;
+    const compareClassId = run.frozenContext.classId || run.targetClassId;
+    if (compareClassId) {
+      args.classId = compareClassId;
+      args.scopeId = compareClassId;
     }
     const out = await callLocal('compare_exams', args);
     const scopeErr = handleScopeError(out);
@@ -1919,16 +2020,23 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     }
 
     const args: Record<string, unknown> = { studentId: targetStudentId };
-    if (run.frozenContext.examId) args.examId = run.frozenContext.examId;
+    const { currentId: personalExamId } = await resolveCurrentAndBaseline();
+    const allExamsCue = /(各次|每次|所有|全部|历次|各场|不同考试)/.test(text);
+    if (personalExamId && !allExamsCue) args.examId = personalExamId;
     const out = await callLocal('get_student_profile', args);
     const scopeErr = handleScopeError(out);
     if (scopeErr) return scopeErr;
 
     const subjForFilter = explicitSubject || (subjectCode && !wantsRank ? subjectCode : undefined);
-    let displayRows = out.localRows;
+    const enrichedRows: Array<Record<string, unknown>> = out.localRows.map((r) => ({
+      ...r,
+      studentName: r.studentName || stuName,
+      examName: r.examName || (typeof r.examId === 'string' ? run.idToEntity.get(r.examId)?.label : undefined) || r.examDate || '所选考试'
+    }));
+    let displayRows = enrichedRows;
     if (subjForFilter && !wantsRank) {
       const subjCN = SUBJECT_DISPLAY_NAMES[subjForFilter] || '';
-      displayRows = out.localRows.filter((r) => {
+      displayRows = enrichedRows.filter((r) => {
         const sc = typeof r.subjectCode === 'string' ? r.subjectCode : '';
         const mc = String(r.metricCode || '');
         const ml = String(r.metricLabel || '');
@@ -1939,6 +2047,10 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     if (displayRows.length > 0) {
       const refs = (out.rowFactRefs || out.factRefs).slice(0, Math.min(displayRows.length, 30));
       const table = buildLocalFactTable('get_student_profile', displayRows, { totalCount: displayRows.length }, undefined, refs);
+      const examLabel = personalExamId ? run.idToEntity.get(personalExamId)?.label || '所选考试' : '';
+      const examHint = personalExamId && !allExamsCue
+        ? `\n当前按考试“${examLabel}”筛选；如需查看全部考试，可问“${stuName}的各次历史成绩”。`
+        : '';
       const scopeNote = `${stuName}的本地核实成绩与排名如下（仅展示真实查询值）：`;
       const rankNote =
         wantsRank
@@ -1960,7 +2072,7 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
           {
             ...table,
             title: `${stuName}的成绩与排名已核查事实表`,
-            content: `${scopeNote}\n${table.content}${rankNote ? `\n排名核实：${rankNote}` : ''}`
+            content: `${scopeNote}\n${table.content}${rankNote ? `\n排名核实：${rankNote}` : ''}${examHint}`
           }
         ],
         'COMPLETE'
@@ -2036,20 +2148,40 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
   // 9. Class statistics
   if (/均分|平均分|及格率|班级统计/.test(text)) {
     const classId = await resolveStudentClassId(host, run, targetStudentId);
-    const { currentId } = await resolveCurrentAndBaseline();
+    const { currentId, exams } = await resolveCurrentAndBaseline();
     if (!classId || !currentId) {
       return wrap([limitationBlock('查询班级统计需要先明确班级和考试。', '缺少班级或考试')], 'PARTIAL', ['SCOPE_INCOMPLETE']);
     }
+    const curExam = exams.find((e) => e.id === currentId);
+    const metricSubj = explicitSubject || (curExam?.subjectCodes?.includes('history') ? 'history' : curExam?.subjectCodes?.[0]);
     const out = await callLocal('get_class_statistics', {
       classId,
       examId: currentId,
-      metricKeys: explicitSubject ? [`subject:${explicitSubject}:raw`] : ['SCORE_RATE'],
+      metricKeys: metricSubj ? [`subject:${metricSubj}:raw`] : ['SCORE_RATE'],
       populationMode: 'EXAM_PARTICIPANTS'
     });
     const scopeErr = handleScopeError(out);
     if (scopeErr) return scopeErr;
     const table = out.localEvidenceId ? host.getFactTableForEvidence(run, out.localEvidenceId) : undefined;
-    if (table) return wrap([table], 'COMPLETE');
+    if (table) {
+      let attendanceText = '';
+      try {
+        const dq = await callLocal('get_data_quality', { examId: currentId, ...(metricSubj ? { subjectCode: metricSubj } : {}) });
+        const dqErr = handleScopeError(dq);
+        if (dqErr) return dqErr;
+        const r0 = dq.localRows[0];
+        if (r0) {
+          attendanceText = ` 实际参考 ${Number(r0.participantCount ?? 0)} 人，有效成绩 ${Number(r0.effectiveScoreCount ?? 0)} 份，缺考 ${Number(r0.absentCount ?? 0)} 人，未选考 ${Number(r0.notSelectedCount ?? 0)} 人，真 0 分 ${Number(r0.zeroScoreCount ?? 0)} 人。`;
+        }
+      } catch {
+        // attendance supplement is best-effort; keep validated class statistics intact.
+      }
+      const scopeText = `查询范围：${run.idToEntity.get(classId)?.label || '所选班级'}；考试：${curExam?.name || run.idToEntity.get(currentId)?.label || currentId}；科目：${metricSubj ? SUBJECT_DISPLAY_NAMES[metricSubj] || metricSubj : '默认指标'}。`;
+      return wrap(
+        [{ ...table, content: `${scopeText}\n${table.content}${attendanceText}${out.warnings.length ? ` 口径说明：${out.warnings.join('；')}` : ''}` }],
+        'COMPLETE'
+      );
+    }
     return wrap([limitationBlock('班级统计无数据。', '班级统计无数据')], 'PARTIAL', ['NO_DATA']);
   }
 
@@ -2071,22 +2203,8 @@ export async function runLocalDeterministicCore(host: RunHost, run: RunRecord): 
     }
   }
 
-  // Fallback: no clear intent -> list local identified objects + supported examples (0 fabricated numbers).
-  const stuName = targetStudentId ? run.idToEntity.get(targetStudentId)?.label || '已选学生' : '未指定';
-  const examName = run.targetExamId ? run.idToEntity.get(run.targetExamId)?.label || '已选考试' : run.frozenContext.examId ? run.idToEntity.get(run.frozenContext.examId)?.label || '已选考试' : '未指定';
-  const className = run.targetClassId || run.frozenContext.classId ? run.idToEntity.get(run.targetClassId || run.frozenContext.classId || '')?.label || '已选班级' : '未指定';
-  const subjText = subjectCode ? SUBJECT_DISPLAY_NAMES[subjectCode] || subjectCode : '未指定';
-  return wrap(
-    [
-      limitationBlock(
-        `本地确定性助手暂未识别到明确的数据查询意图。当前本地识别对象：学生：${stuName}；考试：${examName}；班级：${className}；科目：${subjText}。可尝试问法：“最近进步最多的五人”“他的数学”“全班历史选择题低于3分人数”“市排名多少”“知识点掌握如何”“缺考多少人”。`,
-        '请补充查询目标或参考示例问法',
-        'VERIFIED'
-      )
-    ],
-    'PARTIAL',
-    ['INTENT_UNCLEAR']
-  );
+  // Fallback: never dead-end; search real records + workspace overview + concrete suggestions.
+  return handleLocalFallback(assistantDeps);
 }
 
 function scopeLabel(s: unknown): string {

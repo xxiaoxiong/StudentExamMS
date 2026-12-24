@@ -64,7 +64,7 @@
   - 历史规则与阈值：修改历史关注规则/得分率阈值；旧全科规则停用隔离并只读保留。
   - 存储、访问保护与诊断 → **关于与版本**：显示应用版本、Build ID、代码提交、运行模式（安装/打包版或开发模式）与本地工作区/配置路径；数据版本仅在开发模式显示。可用这里的 Build ID 核对安装包与反馈问题。
 - 真实数据与日志：日志不写姓名/考号/成绩/密钥/源文件全文；备份与清理不会删除教师正式跟进记录。
-- 源码开发模式：`start-app.bat dev` 固定使用独立数据目录 `%APPDATA%\study-track-dev`，不会覆盖已安装版的真实 userData；`start-app.bat` 默认优先启动 `out` 下的打包程序并打印 Build ID 与源模式说明。
+- 源码开发模式：`start-app.bat dev` 固定使用独立数据目录 `%APPDATA%\study-track-dev`，不会覆盖已安装版的真实 userData；`start-app.bat` 默认启动 `out` 下最新且与当前源码一致的打包程序（打包后源码有更新会自动执行 `npm run package` 再启动；`nobuild` 跳过自动打包、`rebuild` 强制重打包）并打印打包内 Build ID 与源模式说明。
 - 升级/回退：见 `docs/v2/MIGRATION-ROLLBACK.md`。V1→V2 升级保留原数据，支持卸载/回退 V1（不删除数据目录）。
 
 ## 7. 常见问题

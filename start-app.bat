@@ -6,32 +6,60 @@ pushd "%ROOT_DIR%"
 set "ROOT_DIR=%CD%"
 set "ELECTRON_RUN_AS_NODE="
 
-rem 默认优先启动 out 下已打包的程序；传入 dev 参数则强制使用开发模式启动源码
+rem 默认启动 out 下与当前源码同步的最新打包程序（打包后源码有更新会自动重新打包）；
+rem 传入 dev 强制开发模式；传入 rebuild 强制重新打包；传入 nobuild 跳过自动打包直接运行现有打包。
 if /i "%~1"=="dev" goto :dev_mode
 
-set "PACKAGED_EXE=%ROOT_DIR%\out\study-track-win32-x64\study-track.exe"
-if not exist "%PACKAGED_EXE%" goto :dev_mode
+where node >nul 2>nul
+if errorlevel 1 goto :packaged_no_node
 
+if exist "%ROOT_DIR%\scripts\ensure-latest-package.mjs" goto :launch_via_script
+goto :packaged_no_node
+
+:launch_via_script
+set "LAUNCH_ARGS="
+if /i "%~1"=="rebuild" set "LAUNCH_ARGS=--rebuild"
+if /i "%~1"=="--rebuild" set "LAUNCH_ARGS=--rebuild"
+if /i "%~1"=="nobuild" set "LAUNCH_ARGS=--no-build"
+if /i "%~1"=="--no-build" set "LAUNCH_ARGS=--no-build"
+
+node "%ROOT_DIR%\scripts\ensure-latest-package.mjs" %LAUNCH_ARGS%
+set "LAUNCH_EXIT=%ERRORLEVEL%"
+if "%LAUNCH_EXIT%"=="0" (
+  popd
+  exit /b 0
+)
+if "%LAUNCH_EXIT%"=="3" (
+  echo [提示] 当前无法直接启动打包版，自动切换到开发模式启动。
+  goto :dev_mode
+)
+echo [错误] 启动最新打包版失败，未启动旧版本以免误用。请查看上方原因说明。
+popd
+if /i not "%STUDYTRACK_NO_PAUSE%"=="1" pause
+exit /b 1
+
+:packaged_no_node
+rem 未安装 Node.js 的环境：用 PowerShell 在 out 下查找构建时间最新的 study-track.exe 启动。
+set "FALLBACK_EXE="
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "$root = '%ROOT_DIR%\out'; $f = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue | ForEach-Object { $exe = Join-Path $_.FullName 'study-track.exe'; $asar = Join-Path $_.FullName 'resources\app.asar'; if ((Test-Path $exe) -and (Test-Path $asar)) { Get-Item $asar } } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($f) { Join-Path $f.DirectoryName 'study-track.exe' }"`) do set "FALLBACK_EXE=%%i"
+if "%FALLBACK_EXE%"=="" goto :no_packaged_no_node
 echo ============================================
 echo   学业成长追踪系统 StudyTrack - 启动（打包版）
 echo ============================================
-where node >nul 2>nul
-if errorlevel 1 goto :packaged_no_node
-if not exist "%ROOT_DIR%\scripts\print-build-info.mjs" goto :packaged_launch
-node "%ROOT_DIR%\scripts\print-build-info.mjs" --mode packaged
-goto :packaged_launch
-
-:packaged_no_node
-echo 本机未安装 Node.js：版本与 Build ID 请在应用内「设置 - 数据与备份 / 诊断 - 关于与版本」查看。
-echo 源模式说明：默认优先启动 out 下已打包程序（安装/打包版）；传入 dev 参数可强制以源码开发模式启动。
-
-:packaged_launch
-echo 正在启动免安装版：
-echo   %PACKAGED_EXE%
-echo 说明：本软件是本地单机桌面应用，无独立后台服务，关闭软件窗口即退出。
-start "" "%PACKAGED_EXE%"
+echo 本机未安装 Node.js：直接启动现有最新打包程序（无法在源码更新后自动重新打包）。
+echo 版本与 Build ID 请在应用内「设置 - 数据与备份 / 诊断 - 关于与版本」查看。
+echo 正在启动：
+echo   %FALLBACK_EXE%
+start "" "%FALLBACK_EXE%"
 popd
 exit /b 0
+
+:no_packaged_no_node
+echo [错误] 未找到打包程序 out\*\study-track.exe，且当前电脑未安装 Node.js/npm，无法自动打包或开发模式启动。
+echo 请先在开发电脑上运行 build-package.bat 生成打包程序，或为本机安装 Node.js。
+popd
+if /i not "%STUDYTRACK_NO_PAUSE%"=="1" pause
+exit /b 1
 
 :dev_mode
 echo ============================================
@@ -67,7 +95,7 @@ if /i not "%STUDYTRACK_NO_PAUSE%"=="1" pause
 exit /b 0
 
 :no_node
-echo [错误] 未找到打包产物 out\study-track-win32-x64\study-track.exe，且当前电脑未安装 Node.js/npm。
+echo [错误] 未找到打包产物且当前电脑未安装 Node.js/npm，无法启动。
 echo 请先在开发电脑上运行 build-package.bat 生成打包程序，或为本机安装 Node.js。
 popd
 if /i not "%STUDYTRACK_NO_PAUSE%"=="1" pause

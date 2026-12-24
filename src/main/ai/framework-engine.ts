@@ -267,11 +267,23 @@ function isGreetingText(text: string): boolean {
 
 function buildSystemPrompt(): string {
   return SYSTEM_PROMPT_V1 +
-    '\n当前会话已提供只读工具（tools），请优先使用 tool_calls 调用工具查询，拿到真实工具结果后再按 JSON claims 协议输出最终答案。参数提示：compare_exams 的 baselineRef/currentRef/scopeRef 用上下文匿名 ref，metricKey 在问进步最多/前五进步且未强调原始分差时优先用 SCORE_RATE（得分率，跨难度可比）或 subject:history:raw:SCORE_RATE 这类完整键，不要只传指标前缀以免落入原始分差 CAUTION；get_class_statistics 的 metricKeys 传具体指标编码（如 subject:history:raw）或 SCORE_RATE（返回同时含均分与得分率），不要自造缩写；get_question_analysis 问全班阈值人数时传 classRef（currentClassRef）与 threshold（单位：分，所筛选题型合计有效得分阈值），typeRef 可传题型中文标签如“选择题”。写 LIMITATION 或 INTERPRETATION 文本时用自然语言描述对象（如“该学生”“本次考试”），不要直接写 stu_1、exam_1 等内部匿名代号。';
+    '\n当前会话已提供只读工具（tools），请优先使用 tool_calls 调用工具查询，拿到真实工具结果后再按 JSON claims 协议输出最终答案。参数提示：compare_exams 的 baselineRef/currentRef/scopeRef 用上下文匿名 ref，metricKey 在问进步最多/前五进步且未强调原始分差时优先用 SCORE_RATE（得分率，跨难度可比）或 subject:history:raw:SCORE_RATE 这类完整键，不要只传指标前缀以免落入原始分差 CAUTION；get_class_statistics 的 metricKeys 传具体指标编码（如 subject:history:raw）或 SCORE_RATE（返回同时含均分与得分率），不要自造缩写；get_question_analysis 问全班阈值人数时传 classRef（currentClassRef）与 threshold（单位：分，所筛选题型合计有效得分阈值），typeRef 可传题型中文标签如“选择题”。写 LIMITATION 或 INTERPRETATION 文本时用自然语言描述对象（如“该学生”“本次考试”），不要直接写 stu_1、exam_1 等内部匿名代号。' +
+    '\n【当前上下文的权威范围】system 消息之后的 user 消息中给出匿名范围 JSON：currentStudentRef / currentExamRef / currentClassRef / baselineExamRef 是本次问题的“当前对象”和“当前考试/上次考试”的权威指向，凡问“这次考试”“本次”“当前班级/学生”时请直接使用这些 ref，不要改用考试目录里日期最新但与当前学科无关的考试；context.subjectCode 为当前学科（默认 history），历史学科问题只查 subject:history:raw / 历史指标，不要用数学或总分指标替代；只有当用户明确说到其他考试名称时才查其他考试。' +
+    '\n【回答质量要求】1) 数据型问题必须至少调用一次只读工具，不能凭空作答；2) 最终只输出 {"claims":[...]} JSON，不要输出 Markdown 代码块、不要写 {examType} 之类的占位符；3) 先给 FACT（引用工具返回的 factRef），再给 1-3 条简洁的 INTERPRETATION 教学建议，必要时给 LIMITATION；4) 只有工具明确返回 SCOPE_DENIED/NO_DATA 时才说明缺失，不要在正常情况下写“授权范围限制/无法解读”等套话；5) 用简洁中文直答问题，不重复堆砌内部字段名（如 validParticipantCount）。';
 }
 
 function buildUserPrompt(run: RunRecord, questionTextForModel: string, contextObj: Record<string, unknown>): string {
-  return `${questionTextForModel}\n\n【当前匿名范围上下文 JSON（仅含匿名引用与口径代码，不含姓名）】\n${JSON.stringify(contextObj)}\n\n提示：currentStudentRef、currentExamRef、currentClassRef 等匿名 ref 可直接作为工具参数 studentRef、examRef、classRef 等使用。`;
+  const hist = (run.recentHistory || []).slice(-6);
+  let historyText = '';
+  if (hist.length) {
+    const secrets = [...run.knownSecrets, ...run.studentIdentifiers];
+    const lines = hist.map((m) => {
+      const clean = redactText(m.text.replace(/\s+/g, ' ').trim(), secrets).slice(0, 400);
+      return `${m.role === 'user' ? '教师' : '助手'}：${clean}`;
+    }).filter((l) => l.length > 4);
+    if (lines.length) historyText = `\n\n【本会话最近对话（仅用于理解多轮追问/总结，已脱敏）】\n${lines.join('\n')}`;
+  }
+  return `${questionTextForModel}\n\n【当前匿名范围上下文 JSON（仅含匿名引用与口径代码，不含姓名）】\n${JSON.stringify(contextObj)}\n\n提示：currentStudentRef、currentExamRef、currentClassRef 等匿名 ref 可直接作为工具参数 studentRef、examRef、classRef 等使用。${historyText}`;
 }
 
 /**
@@ -343,6 +355,7 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
     }
     const code = errorCodeOf(err) || 'IO_ERROR';
     const localTables = run.store.localFactBlocks.map((x) => x.block).slice(0, 5);
+    const hadModelCards = run.store.cards.length > 0;
     if (code === 'LIMIT_EXCEEDED') {
       const isLoop = Boolean(stop.loopCode || stop.terminate || stop.illegal >= 2 || stop.invalid >= 3);
       if (!isLoop) {
@@ -351,7 +364,7 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
           status: 'PARTIAL',
           answerBlocks: [
             ...localTables,
-            localLimitation('已达到为该模型配置的调用次数预算上限，后续模型请求已在本地拦截且未发起网络请求。上方（如有）为已查询到的本地已核实事实，请调整预算配置或改用本地助手。', '模型调用预算已达上限（LIMIT_EXCEEDED）', 'VERIFIED')
+            localLimitation('已达到为该模型配置的调用次数预算上限，后续模型请求已在本地拦截且未发起网络请求。上方（如有）为已查询到的本地已核实事实，请调整预算配置或改用本地检索助手。', '模型调用预算已达上限（LIMIT_EXCEEDED）', 'VERIFIED')
           ],
           evidenceCards: run.store.cards,
           limitationCodes: ['LIMIT_EXCEEDED'],
@@ -382,17 +395,27 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
       });
       return;
     }
+    // 模型服务异常时不让用户空手而归：用本地检索助手给出已核查结果，同时保留错误码与真实状态（不冒充模型成功）。
+    let localFallbackBlocks: AnswerBlock[] = [];
+    try {
+      host.setState(run, 'QUERYING');
+      const localResult = await runLocalDeterministicCore(host, run);
+      localFallbackBlocks = [scopeNarrativeBlock(run, true), ...localResult.blocks];
+    } catch {
+      localFallbackBlocks = [];
+    }
+    const localFirst = localFallbackBlocks.length ? localFallbackBlocks : localTables;
     if (code === 'MODEL_PROTOCOL_ERROR') {
       await host.finishRun(run, {
-        status: run.store.cards.length > 0 ? 'PARTIAL' : 'FAILED',
+        status: hadModelCards ? 'PARTIAL' : 'FAILED',
         answerBlocks: [
-          ...localTables,
-          localLimitation('模型连续多次输出不合法的工具参数或结构（MODEL_PROTOCOL_ERROR），已停止模型调用。请以本地已核实事实或重新提问为准。', '工具参数协议错误')
+          ...localFirst,
+          localLimitation('模型返回内容不符合协议，已停止模型调用；以上为本地检索助手基于真实数据的已核查结果（可重试或更换模型）。', '模型响应协议错误', 'VERIFIED')
         ],
         evidenceCards: run.store.cards,
         limitationCodes: ['MODEL_PROTOCOL_ERROR', 'MODEL_ANSWER_UNVERIFIED'],
         errorCode: 'MODEL_PROTOCOL_ERROR',
-        errorMessage: '模型连续多次返回无效工具参数或 JSON 参数解析失败，已停止调用',
+        errorMessage: '模型连续多次返回无效工具参数或 JSON 解析失败，已停止调用',
         source: 'MODEL'
       });
       return;
@@ -400,14 +423,14 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
     const errObj = err instanceof AppError ? err : null;
     const safeMsg = errObj?.message || '模型服务调用失败，非 AI 业务功能不受影响';
     await host.finishRun(run, {
-      status: run.store.cards.length > 0 && code !== 'MODEL_NOT_CONFIGURED' ? 'PARTIAL' : 'FAILED',
+      status: hadModelCards && code !== 'MODEL_NOT_CONFIGURED' ? 'PARTIAL' : 'FAILED',
       answerBlocks: [
-        ...localTables,
+        ...localFirst,
         localLimitation(
           code === 'MODEL_TIMEOUT'
-            ? '模型响应超时（MODEL_TIMEOUT），未能获得模型解释。可稍后重试、更换模型或改用本地确定性助手；非 AI 分析功能不受影响。'
-            : `${safeMsg}（错误代码：${code}）。可改用本地确定性助手或固定分析页面继续工作，非 AI 功能不受影响。`,
-          '模型服务未能完成回答',
+            ? '模型响应超时（MODEL_TIMEOUT），未能获得模型解释；以上为本地检索助手基于真实数据查询的已核查结果。可稍后重试或更换模型，非 AI 分析功能不受影响。'
+            : `${safeMsg}（错误代码：${code}）；以上为本地检索助手基于真实数据查询的已核查结果。可更换模型或稍后重试，非 AI 功能不受影响。`,
+          '模型服务未能完成回答，已提供本地检索结果',
           'VERIFIED'
         )
       ],
@@ -428,23 +451,15 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
 
   const isGreeting = isGreetingText(redactForModelText(run.request.userText, [...run.knownSecrets, ...run.studentIdentifiers]));
   if (run.store.cards.length === 0 && !isGreeting) {
+    // 模型没有调用任何数据工具时，直接用本地检索助手给出完整、已核查的回答（不再展示“未按要求调用工具”的失败墙）。
     host.setState(run, 'QUERYING');
-    await runLocalDeterministicCore(host, run);
-    const localTables = run.store.localFactBlocks.map((x) => x.block);
+    const localResult = await runLocalDeterministicCore(host, run);
     await host.finishRun(run, {
       status: 'PARTIAL',
-      answerBlocks: [
-        scopeNarrativeBlock(run, true),
-        ...localTables,
-        localLimitation(
-          '外部模型未按要求调用数据工具作答，以上事实表由本地确定性规则查询真实业务服务生成（非模型解释），请以本地事实表与证据卡为准。',
-          '模型未查询数据，已降级为本地真实工具结果',
-          'UNVERIFIED'
-        )
-      ],
+      answerBlocks: [scopeNarrativeBlock(run, true), ...localResult.blocks],
       evidenceCards: run.store.cards,
-      limitationCodes: ['MODEL_NO_TOOL_FALLBACK', 'MODEL_ANSWER_UNVERIFIED'],
-      source: 'MODEL'
+      limitationCodes: [...new Set([...localResult.limitationCodes, 'MODEL_NO_TOOL_FALLBACK'])],
+      source: 'LOCAL_DETERMINISTIC'
     });
     return;
   }
@@ -500,15 +515,31 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
   if (hasAnyFallback) {
     const seenBlocks = new Set<AnswerBlock>();
     const addBlock = (b: AnswerBlock) => { if (!seenBlocks.has(b)) { seenBlocks.add(b); blocks.push(b); } };
-    if (run.scopeNotes.length > 0) addBlock(scopeNarrativeBlock(run, false));
-    if (!hasFactTable) for (const t of localTables) addBlock(t);
-    for (const b of validation.blocks) addBlock(b);
+    // 模型解释未通过本地事实核验 / 输出格式不合规时：用本地检索助手补齐完整已核查事实，
+    // 只保留核验通过的解释段落，避免把“核验失败墙”直接丢给教师。
+    let localCoreBlocks: AnswerBlock[] = [];
+    try {
+      host.setState(run, 'QUERYING');
+      const localResult = await runLocalDeterministicCore(host, run);
+      localCoreBlocks = localResult.blocks;
+      for (const c of localResult.limitationCodes) limitationCodes.push(c);
+    } catch {
+      localCoreBlocks = [];
+    }
+    addBlock(scopeNarrativeBlock(run, localCoreBlocks.length > 0));
+    if (localCoreBlocks.length > 0) {
+      // 本地检索引擎已给出完整、已核查的权威结果：丢弃模型未通过核验/自相矛盾的解释段落，避免误导。
+      for (const t of localCoreBlocks) addBlock(t);
+    } else {
+      if (!hasFactTable) for (const t of localTables) addBlock(t);
+      for (const b of validation.blocks) addBlock(b);
+    }
     addBlock(localLimitation(
-      '模型的部分或全部解释未通过本地事实核验（引用、数字或因果检查未通过）或输出格式不合规，未核实段落已被隐藏。请以本条消息中的已核查事实表（verification=VERIFIED）与本地证据卡为准。',
-      '模型解释未通过核验（已安全降级）',
-      'UNVERIFIED'
+      '模型解释未通过本地事实核验的部分已隐藏，以上为本地检索助手基于真实数据核验后的结果；数字与名单均可在本地证据卡中复核。',
+      '已按本地事实核验结果呈现',
+      'VERIFIED'
     ));
-    if (!validation.blocks.some((b) => b.type === 'suggestion')) {
+    if (!blocks.some((b) => b.type === 'suggestion')) {
       addBlock({
         type: 'suggestion',
         title: '通用审慎建议（非事实结论）',
@@ -524,7 +555,7 @@ export async function runLangChainAgent(host: RunHost, run: RunRecord, profile: 
       for (const t of run.store.localFactBlocks) {
         if (run.store.localOnlyEvidenceIds.has(t.evidenceId)) addBlock(t.block);
       }
-      addBlock(localLimitation('部分个人明细或数据类别因当前出站授权范围限制未发送给外部模型；相关本地已核实事实已在本条结果中单独列出（未离开本机）。', '出站授权范围受限说明', 'VERIFIED'));
+      addBlock(localLimitation('部分个人明细超出当前出站授权范围，未发送给外部模型；相关本地已核实事实已在本条结果中列出（未离开本机）。', '出站范围说明', 'VERIFIED'));
     }
     await host.finishRun(run, {
       status: 'PARTIAL',

@@ -1,6 +1,6 @@
 {
   "mode": "upgrade",
-  "startedAt": "2026-12-23T15:00:05.421Z",
+  "startedAt": "2026-12-24T03:08:27.183Z",
   "os": "Microsoft Windows 11 家庭中文版 10.0.26200",
   "arch": "x64",
   "installDir": "C:\\Users\\Administrator\\AppData\\Local\\study-track",
@@ -10,7 +10,7 @@
       "label": "install-initial-and-restart",
       "expectedVersion": "1.0.1",
       "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
-      "coldStartMs": 734,
+      "coldStartMs": 694,
       "appVersionFromElectron": "1.0.1",
       "security": {
         "hasStudyApi": true,
@@ -18,24 +18,24 @@
         "nodeProcess": "undefined"
       },
       "seeded": {
-        "batchId": "a020113c-d153-49ef-8841-074409ab4e24",
-        "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
-        "classId": "d71b827d-08a7-43f0-8e10-cae1ece25a0e",
-        "pasteJobId": "46590bb3-7ef6-4893-90f2-765c0b6603cd"
+        "batchId": "213ca019-bb91-4ffc-aeb5-6f2527f5f460",
+        "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
+        "classId": "4bb80fb1-25b0-4c37-9953-561d28b35255",
+        "pasteJobId": "fe2ed152-634f-4e03-8ed6-615fc14ccc98"
       },
       "facts": {
         "foundA": 1,
         "foundB": 1,
         "mathA": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 960000,
             "valueStatus": "VALID"
           }
         ],
         "mathB": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 0,
             "valueStatus": "VALID"
           }
@@ -43,13 +43,13 @@
       },
       "uiRendered": true,
       "screenshot": "docs/v2/evidence/installer-screenshots/installed-install-initial-and-restart.png",
-      "screenshotBytes": 308116
+      "screenshotBytes": 448844
     },
     {
       "label": "restart-persistence",
       "expectedVersion": "1.0.1",
       "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-1.0.1\\study-track.exe",
-      "coldStartMs": 729,
+      "coldStartMs": 786,
       "appVersionFromElectron": "1.0.1",
       "security": {
         "hasStudyApi": true,
@@ -61,14 +61,14 @@
         "foundB": 1,
         "mathA": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 960000,
             "valueStatus": "VALID"
           }
         ],
         "mathB": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 0,
             "valueStatus": "VALID"
           }
@@ -76,13 +76,13 @@
       },
       "uiRendered": true,
       "screenshot": "docs/v2/evidence/installer-screenshots/installed-restart-persistence.png",
-      "screenshotBytes": 308116
+      "screenshotBytes": 448844
     },
     {
       "label": "after-upgrade-2.0.0",
       "expectedVersion": "2.0.0",
       "exePath": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\app-2.0.0\\study-track.exe",
-      "coldStartMs": 678,
+      "coldStartMs": 756,
       "appVersionFromElectron": "2.0.0",
       "security": {
         "hasStudyApi": true,
@@ -94,14 +94,14 @@
         "foundB": 1,
         "mathA": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 960000,
             "valueStatus": "VALID"
           }
         ],
         "mathB": [
           {
-            "examId": "0f48e2bc-13fc-4d81-acbe-dfd239a1276d",
+            "examId": "49181f78-7ed4-4549-8ab7-a943c4491231",
             "pointsU": 0,
             "valueStatus": "VALID"
           }
@@ -109,7 +109,7 @@
       },
       "uiRendered": true,
       "screenshot": "docs/v2/evidence/installer-screenshots/installed-after-upgrade-2.0.0.png",
-      "screenshotBytes": 115335
+      "screenshotBytes": 148708
     }
   ],
   "artifacts": [
@@ -122,8 +122,8 @@
     {
       "version": "2.0.0",
       "path": "out/make/squirrel.windows/x64/StudyTrack-2.0.0-Setup.exe",
-      "sha256": "0aad15590e28b008472e6c2c4c6e110a5c41fd4072987332142c11b4809acd37",
-      "sizeBytes": 175031296
+      "sha256": "647175177bff1f1554c3d91685090a02650461a58de533a0519fbde8ed1333d2",
+      "sizeBytes": 175070208
     }
   ],
   "success": true,
@@ -142,7 +142,7 @@
   "stubDoubleClick": {
     "stubExe": "C:\\Users\\Administrator\\AppData\\Local\\study-track\\study-track.exe",
     "doubleClickVisibleWindow": true,
-    "launchMs": 3930
+    "launchMs": 4018
   },
   "uninstall": {
     "exitCode": 0,
@@ -162,5 +162,5 @@
     }
   },
   "userDataDirRemovedAfterTestByScript": true,
-  "finishedAt": "2026-12-23T15:00:50.017Z"
+  "finishedAt": "2026-12-24T03:09:11.799Z"
 }

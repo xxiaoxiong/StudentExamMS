@@ -57,8 +57,8 @@
 ```json
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T15:01:00.284Z",
-  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "generatedAt": "2026-12-24T03:09:23.178Z",
+  "sourceFingerprint": "ddbb81646a670c736c9973f69fc4ec9a1c025c4c01c8ac8a424d710c1f8aac14",
   "sourceStableDuringVerification": true,
   "tests": {
     "freshForCurrentSource": true,
@@ -82,84 +82,84 @@
       "name": "typecheck",
       "command": "npm.cmd run typecheck",
       "exitCode": 0,
-      "durationMs": 9807,
+      "durationMs": 8222,
       "status": "PASS"
     },
     {
       "name": "lint",
       "command": "npm.cmd run lint",
       "exitCode": 0,
-      "durationMs": 6875,
+      "durationMs": 5882,
       "status": "PASS"
     },
     {
       "name": "unit",
       "command": "npm.cmd run test",
       "exitCode": 0,
-      "durationMs": 26611,
+      "durationMs": 26744,
       "status": "PASS"
     },
     {
       "name": "integration",
       "command": "npm.cmd run test:integration",
       "exitCode": 0,
-      "durationMs": 113281,
+      "durationMs": 129330,
       "status": "PASS"
     },
     {
       "name": "golden",
       "command": "npm.cmd run test:golden",
       "exitCode": 0,
-      "durationMs": 8260,
+      "durationMs": 8208,
       "status": "PASS"
     },
     {
       "name": "package",
       "command": "npm.cmd run package",
       "exitCode": 0,
-      "durationMs": 39778,
+      "durationMs": 37071,
       "status": "PASS"
     },
     {
       "name": "e2e",
       "command": "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\73708_1798024791106\\node.exe scripts/run-e2e.mjs",
       "exitCode": 0,
-      "durationMs": 48273,
+      "durationMs": 48462,
       "status": "PASS"
     },
     {
       "name": "layout",
       "command": "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\73708_1798024791106\\node.exe scripts/v2-capture-screenshots.mjs",
       "exitCode": 0,
-      "durationMs": 69435,
+      "durationMs": 71503,
       "status": "PASS"
     },
     {
       "name": "offline",
       "command": "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\73708_1798024791106\\node.exe scripts/v2-offline-sockets.mjs",
       "exitCode": 0,
-      "durationMs": 35741,
+      "durationMs": 37505,
       "status": "PASS"
     },
     {
       "name": "hygiene",
       "command": "C:\\Users\\Administrator\\AppData\\Local\\fnm_multishells\\73708_1798024791106\\node.exe scripts/v2-audit-package.mjs",
       "exitCode": 0,
-      "durationMs": 294,
+      "durationMs": 299,
       "status": "PASS"
     },
     {
       "name": "privacy",
       "command": "npm.cmd run privacy:scan",
       "exitCode": 0,
-      "durationMs": 365,
+      "durationMs": 370,
       "status": "PASS"
     }
   ],
   "artifacts": {
     "performanceBound": true,
     "layoutCheckBound": true,
-    "offlineAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
+    "offlineAsarSha256": "77269940e18b92fe8cb63a290c0546fa37b86008833e061fe468dbd85b5210dd",
     "installerReportSuccess": true,
     "installerUpgradeSuccess": true
   },
@@ -170,16 +170,16 @@
   ],
   "package": {
     "schemaVersion": 2,
-    "generatedAt": "2026-12-23T15:01:00.285Z",
+    "generatedAt": "2026-12-24T03:09:23.179Z",
     "version": "2.0.0",
-    "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+    "sourceFingerprint": "ddbb81646a670c736c9973f69fc4ec9a1c025c4c01c8ac8a424d710c1f8aac14",
     "built": true,
     "appAsarPath": "out/study-track-win32-x64/resources/app.asar",
-    "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
-    "appAsarSizeBytes": 182762334,
-    "builtAt": "2026-12-23T14:58:31.774Z",
+    "appAsarSha256": "77269940e18b92fe8cb63a290c0546fa37b86008833e061fe468dbd85b5210dd",
+    "appAsarSizeBytes": 182893243,
+    "builtAt": "2026-12-24T03:06:54.998Z",
     "setupPath": "out/make/squirrel.windows/x64/StudyTrack-2.0.0-Setup.exe",
-    "setupSha256": "0aad15590e28b008472e6c2c4c6e110a5c41fd4072987332142c11b4809acd37",
+    "setupSha256": "647175177bff1f1554c3d91685090a02650461a58de533a0519fbde8ed1333d2",
     "boundToOfflineEvidence": true,
     "boundToCurrentSourceFingerprint": true,
     "packageStep": "PASS",

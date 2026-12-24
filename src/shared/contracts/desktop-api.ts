@@ -33,7 +33,7 @@ export interface StudyApi {
     discover: ApiCall; setTarget: ApiCall; start: ApiCall; parse: ApiCall; getState: ApiCall; getPage: ApiCall;
     saveRule: ApiCall; applyMapping: ApiCall; resolve: ApiCall; paste: ApiCall; preview: ApiCall; commit: ApiCall; cancel: ApiCall;
     listBatches: ApiCall; getBatch: ApiCall; previewUndo: ApiCall; commitUndo: ApiCall;
-    listRules: ApiCall; archiveRule: ApiCall; exportIssues: ApiCall;
+    listRules: ApiCall; archiveRule: ApiCall; exportIssues: ApiCall; exportTemplate: ApiCall;
   };
   analysis: {
     dashboard: ApiCall; studentProfile: ApiCall; studentTrend: ApiCall; compare: ApiCall;

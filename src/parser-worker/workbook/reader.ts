@@ -283,7 +283,11 @@ export function readWorkbookSecure(filePath: string, limitsInput?: Record<string
     throw new AppError('CORRUPT_FILE', '工作簿不包含任何可读取的工作表');
   }
 
-  const sheetNames = wb.SheetNames.slice(0, 256);
+  const allSheetNames = wb.SheetNames.slice(0, 256);
+  // Documentation-only sheets bundled with downloadable templates (e.g. "填写说明") are never data tables.
+  const docSheetRe = /^(填写说明|填表说明|填表指南|填写指南|使用说明|导入说明|说明)$/;
+  const dataSheetNames = allSheetNames.filter((n) => !docSheetRe.test(String(n).replace(/\s+/g, '')));
+  const sheetNames = dataSheetNames.length ? dataSheetNames : allSheetNames;
   const declaredRefs = format === 'XLSX'
     ? readDeclaredDimensionsFromZip(buf, zipEntries, sheetNames)
     : format === 'CSV'

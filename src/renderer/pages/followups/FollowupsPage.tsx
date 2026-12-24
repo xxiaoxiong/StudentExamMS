@@ -116,21 +116,21 @@ export function FollowupsPage() {
 
   const columns: any[] = [
     {
-      title: '学生', dataIndex: 'studentName', width: 110,
+      title: '学生', dataIndex: 'studentName', width: 96,
       render: (v: string, r: any) => <Button type="link" size="small" style={{ padding: 0, fontWeight: 600 }} onClick={() => { const sp = new URLSearchParams(); if (scope.classId) sp.set('classId', scope.classId); if (r.examId) sp.set('examId', r.examId); navigate(`/students/${encodeURIComponent(r.studentId)}${sp.toString() ? `?${sp}` : ''}`); }}>{v || '学生'}</Button>
     },
-    { title: '依据与计划行动', dataIndex: 'reason', width: 300, render: (v: string) => <span style={{ fontSize: 13 }}>{v}</span> },
+    { title: '依据与计划行动', dataIndex: 'reason', width: 260, render: (v: string) => <span style={{ fontSize: 13 }}>{v}</span> },
     {
-      title: '复查目标', key: 'target', width: 170,
+      title: '复查目标', key: 'target', width: 150,
       render: (_: unknown, r: any) => {
         const t = r.target || {};
         const kind = t.kind || 'POINTS';
         return <span style={{ fontSize: 12 }}>{kind === 'SCORE_RATE' ? '历史得分率' : kind === 'RANK' ? `历史排名（${t.rankScope || '范围未定'}）` : '历史原始分'}{t.targetValue !== undefined && t.targetValue !== null ? ` · 目标 ${t.targetValue}${kind === 'SCORE_RATE' ? '%' : kind === 'RANK' ? ' 名' : ' 分'}` : ''}</span>;
       }
     },
-    { title: '状态', dataIndex: 'state', width: 96, render: (v: string) => <Pill tone={STATE_TONE[v] || 'neutral'}>{STATE_LABEL[v] || v}</Pill> },
+    { title: '状态', dataIndex: 'state', width: 84, render: (v: string) => <Pill tone={STATE_TONE[v] || 'neutral'}>{STATE_LABEL[v] || v}</Pill> },
     {
-      title: '复查证据', key: 'preview', width: 230,
+      title: '复查证据', key: 'preview', width: 210,
       render: (_: unknown, r: any) => {
         const p = r.reviewPreview;
         if (!p) return <span style={{ color: tokens.color.textMuted }}>—</span>;
@@ -146,7 +146,7 @@ export function FollowupsPage() {
       }
     },
     {
-      title: '操作', key: 'op', width: 200, fixed: 'right',
+      title: '操作', key: 'op', width: 150,
       render: (_: unknown, r: any) => (
         <Space size={8}>
           <Button size="small" type="link" style={{ padding: 0 }} onClick={() => void openReview(r)}>{r.reviewPreview?.state === 'READY_FOR_REVIEW' ? '查看复查' : '复查'}</Button>

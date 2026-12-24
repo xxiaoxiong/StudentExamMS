@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-23T14:57:11.834Z",
+  "generatedAt": "2026-12-24T03:05:20.421Z",
   "version": "V2",
   "exe": "out/study-track-win32-x64/study-track.exe",
-  "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
-  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "appAsarSha256": "77269940e18b92fe8cb63a290c0546fa37b86008833e061fe468dbd85b5210dd",
+  "sourceFingerprint": "ddbb81646a670c736c9973f69fc4ec9a1c025c4c01c8ac8a424d710c1f8aac14",
   "userDataIsolated": true,
   "workResult": {
-    "wsId": "f4f7e9b7-74c0-4963-a76d-ede748b52f48",
-    "classId": "e99bdba3-f4b4-4dff-b619-314e9e7a27b6",
-    "examId": "b07ad356-6da6-46b6-b47c-86d061d60424",
-    "batchId": "a77f5362-dd69-4b66-ae58-92708dbdb87b",
+    "wsId": "b3164356-fb39-41de-bde9-078aef58fd1b",
+    "classId": "4df2c406-6204-4a2b-b7ff-112bd859001f",
+    "examId": "2cfc12d0-cfe2-4aeb-aea0-77899ca74f9d",
+    "batchId": "7b6292e9-9750-4a48-a2fd-d10c038d13db",
     "batchReady": true,
     "foundStudentA": true,
     "dashboardHasData": true,
     "dashboardValid": 2,
-    "aiRunId": "70e71516-a6c6-4531-b7c5-66382342df0d",
+    "aiRunId": "ffb2f4a7-759d-4b00-853b-80163f7631c9",
     "aiMessageCount": 2,
     "aiEngine": "langchain",
     "diagnosticTaskCount": 0,
@@ -25,7 +25,7 @@
   "samples": [
     {
       "route": "#/exams",
-      "at": "2026-12-23T14:57:20.486Z",
+      "at": "2026-12-24T03:05:29.397Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,
@@ -33,7 +33,7 @@
     },
     {
       "route": "#/students",
-      "at": "2026-12-23T14:57:25.486Z",
+      "at": "2026-12-24T03:05:34.601Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,
@@ -41,7 +41,7 @@
     },
     {
       "route": "#/followups",
-      "at": "2026-12-23T14:57:30.480Z",
+      "at": "2026-12-24T03:05:39.765Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,
@@ -49,7 +49,7 @@
     },
     {
       "route": "#/assistant",
-      "at": "2026-12-23T14:57:35.473Z",
+      "at": "2026-12-24T03:05:45.052Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,
@@ -57,7 +57,7 @@
     },
     {
       "route": "#/settings?tab=ai",
-      "at": "2026-12-23T14:57:40.375Z",
+      "at": "2026-12-24T03:05:50.397Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,
@@ -65,7 +65,7 @@
     },
     {
       "route": "#/dashboard",
-      "at": "2026-12-23T14:57:45.400Z",
+      "at": "2026-12-24T03:05:55.641Z",
       "processCount": 5,
       "totalTcpConnections": 12,
       "establishedTotal": 6,

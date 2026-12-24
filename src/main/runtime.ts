@@ -608,6 +608,14 @@ export class AppRuntime {
         this.tokens.consume(input.saveToken);
         return res;
       }
+      case 'imports.exportTemplate': {
+        const save = this.tokens.resolve(input.saveToken, 'SAVE', tokenCtx);
+        const res = await this.workerClient.call('imports.exportTemplate', {
+          targetPath: save.realPath, templateKind: input.templateKind
+        });
+        this.tokens.consume(input.saveToken);
+        return res;
+      }
       case 'exams.selectAttachmentFile': {
         if (!win) throw new AppError('IO_ERROR', '主窗口不可用');
         const r = await dialog.showOpenDialog(win, { title: '选择试卷/答案/评分材料', properties: ['openFile'], filters: [{ name: '支持的附件', extensions: ['pdf', 'docx', 'txt', 'md'] }] });
@@ -707,7 +715,7 @@ export class AppRuntime {
     if (this.shuttingDown) return;
     this.shuttingDown = true;
     try { this.scheduler?.stop?.(); } catch { /* ignore */ }
-    try { if (this.ai) await this.callAi('setDisabled', true); } catch { /* ignore */ }
+    try { if (this.ai) await this.ai.shutdownForExit(); } catch { /* ignore */ }
     try { await this.workerClient?.stop(false); } catch { /* ignore */ }
     try { this.logger?.info('main', 'shutdown_clean', {}); this.logger?.close?.(); } catch { /* ignore */ }
     try { this.workspaceMgr?.release?.(); } catch { /* ignore */ }

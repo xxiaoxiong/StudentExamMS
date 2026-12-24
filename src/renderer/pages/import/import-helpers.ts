@@ -1,5 +1,5 @@
 import type { ConfirmedMapping, FieldBinding } from '../../../shared/contracts/import';
-import { HISTORY_SUBJECT } from '../../../shared/history-domain';
+import { HISTORY_RAW_METRIC, HISTORY_SUBJECT } from '../../../shared/history-domain';
 
 export interface PendingSource { token: string; displayName: string; sizeBytes?: number }
 
@@ -72,7 +72,7 @@ export function buildHistoryPasteMapping(text: string, opts: { kind: 'EXAM' | 'R
       if (/姓名|学生/.test(h)) {
         bindings.push({ columnIndex: idx, headerPath: [h], target: 'student.name', semantic: {}, required: true });
         recognized.push({ columnIndex: idx, header: h, target: 'student.name', label: '姓名' });
-      } else if (/学号|考号|准考证|编号/.test(h)) {
+      } else if (/学号|考号|考生号|准考证|编号/.test(h)) {
         const kind = /学号/.test(h) ? 'STUDENT_NO' : 'CANDIDATE_NO';
         bindings.push({ columnIndex: idx, headerPath: [h], target: 'student.identifier', semantic: { kind }, required: false });
         recognized.push({ columnIndex: idx, header: h, target: 'student.identifier', label: '编号' });
@@ -198,6 +198,90 @@ export function buildMappingFromManualRows(rows: ManualColumnRow[], draft: any, 
     bindings,
     options: { ...(draftMapping.options || {}), scoreBasisDefault: 'RAW', statusDictionary: { 缺考: 'ABSENT', 未选考: 'NOT_SELECTED', 未扫描: 'NOT_SCANNED', ...(draftMapping.options?.statusDictionary || {}) } }
   };
+}
+
+const OTHER_SUBJECT_HEADER_RE = /语文|数学|英语|外语|物理|化学|生物|政治|地理/;
+const DEFAULT_TEMPLATE_STATUS_DICT: Record<string, 'ABSENT' | 'NOT_SELECTED' | 'NOT_SCANNED' | 'PENDING'> = {
+  缺考: 'ABSENT', 未考: 'ABSENT', 未选考: 'NOT_SELECTED', 未扫描: 'NOT_SCANNED', 待补: 'PENDING'
+};
+
+function bindingHeaderText(b: FieldBinding): string {
+  return (b.headerPath || []).join('');
+}
+
+/**
+ * Turn a parser-suggested mapping draft into a strict history-only mapping that teachers can
+ * confirm with one click ("确认自动映射"): other subjects are dropped, history scores default to RAW,
+ * ranks bind to subject:history:raw, and standard status words are recognized.
+ * Returns null when required history fields are missing so the UI falls back to manual mapping.
+ */
+export function prepareSuggestedMappingForHistory(draft: any, opts?: { kind?: 'EXAM' | 'ROSTER' }): ConfirmedMapping | null {
+  const raw = draft?.mapping;
+  if (!raw || typeof raw !== 'object') return null;
+  const adapterId = String(raw.adapterId || 'mapped.generic.v1');
+  const kind = opts?.kind || (raw.fileKind === 'ROSTER' ? 'ROSTER' : 'EXAM');
+  const rawOptions = (raw.options && typeof raw.options === 'object' ? raw.options : {}) as Record<string, unknown>;
+
+  const kept: FieldBinding[] = [];
+  for (const b of Array.isArray(raw.bindings) ? raw.bindings : []) {
+    const src = b as FieldBinding;
+    const header = bindingHeaderText(src);
+    let semantic: Record<string, string> = Object.fromEntries(
+      Object.entries(src.semantic || {}).map(([k, v]) => [k, String(v)])
+    );
+    if (adapterId === 'mapped.generic.v1') {
+      if (src.target === 'score') {
+        const sc = String(semantic.subjectCode || '');
+        // History-only domain: drop other-subject score columns instead of importing them.
+        if (sc && sc !== HISTORY_SUBJECT) continue;
+        if (!sc && OTHER_SUBJECT_HEADER_RE.test(header) && !/历史/.test(header)) continue;
+        semantic = { kind: 'SUBJECT', metricCode: HISTORY_RAW_METRIC, subjectCode: HISTORY_SUBJECT, ...semantic, scoreBasis: semantic.scoreBasis || 'RAW' };
+      } else if (src.target === 'rank') {
+        if (OTHER_SUBJECT_HEADER_RE.test(header) && !/历史/.test(header)) continue;
+        semantic = { metricCode: HISTORY_RAW_METRIC, ...semantic };
+      }
+    }
+    kept.push({
+      columnIndex: Number(src.columnIndex),
+      headerPath: Array.isArray(src.headerPath) ? src.headerPath.map(String) : [],
+      target: src.target,
+      semantic,
+      required: Boolean(src.required)
+    });
+  }
+
+  const options: ConfirmedMapping['options'] = {
+    ...(typeof rawOptions.scoreBasisDefault === 'string' ? { scoreBasisDefault: rawOptions.scoreBasisDefault as NonNullable<ConfirmedMapping['options']['scoreBasisDefault']> } : {}),
+    ...(rawOptions.statusDictionary && typeof rawOptions.statusDictionary === 'object' ? { statusDictionary: rawOptions.statusDictionary as NonNullable<ConfirmedMapping['options']['statusDictionary']> } : {})
+  };
+  if (adapterId === 'mapped.generic.v1') {
+    options.scoreBasisDefault = 'RAW';
+    options.statusDictionary = { ...DEFAULT_TEMPLATE_STATUS_DICT, ...(options.statusDictionary || {}) };
+  }
+
+  const sheetSelectors = (Array.isArray(raw.sheetSelectors) ? raw.sheetSelectors : []).map((s: any) => ({
+    sheetName: String(s?.sheetName || ''),
+    ...(s?.purpose ? { purpose: s.purpose } : {}),
+    ...(s?.range ? { range: String(s.range) } : {}),
+    ...(Array.isArray(s?.headerRows) ? { headerRows: s.headerRows.map(Number) } : {}),
+    ...(Number.isInteger(s?.bodyStart) ? { bodyStart: s.bodyStart } : {}),
+    ...(Number.isInteger(s?.bodyEnd) ? { bodyEnd: s.bodyEnd } : {})
+  })).filter((s: { sheetName: string }) => s.sheetName);
+
+  const mapping: ConfirmedMapping = {
+    schemaVersion: 1,
+    adapterId,
+    adapterVersion: String(raw.adapterVersion || '1.0.0'),
+    fileKind: String(raw.fileKind || (kind === 'ROSTER' ? 'ROSTER' : 'SCORES')),
+    sheetSelectors,
+    headerRows: (Array.isArray(raw.headerRows) ? raw.headerRows : [0]).map(Number),
+    bindings: kept,
+    options
+  };
+  const hasName = mapping.bindings.some((b) => b.target === 'student.name');
+  const hasScore = mapping.bindings.some((b) => b.target === 'score' || b.target === 'questionScore' || b.target === 'groupStat');
+  if (kind === 'ROSTER') return hasName ? mapping : null;
+  return hasName && hasScore ? mapping : null;
 }
 
 export function issueFriendlyTitle(code: string): string {

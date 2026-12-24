@@ -12,6 +12,7 @@ import { StageReview } from './StageReview';
 import { StageConfirm } from './StageConfirm';
 import { useImportJob } from './useImportJob';
 import { buildHistoryPasteMapping, defaultAcademicYear, todayLocalIso, type PendingSource } from './import-helpers';
+import { IMPORT_TEMPLATES, type ImportTemplateKind } from '../../../shared/import-templates';
 
 const DRAFT_PREFIX = 'draft:';
 
@@ -21,12 +22,14 @@ export function ImportPage() {
   const [searchParams] = useSearchParams();
   const urlExamId = searchParams.get('examId') || '';
   const urlClassId = searchParams.get('classId') || '';
-  const urlKind = searchParams.get('kind') === 'roster' ? 'ROSTER' : 'EXAM';
+  const urlKindParam = searchParams.get('kind') || '';
+  const urlKind = urlKindParam === 'roster' ? 'ROSTER' : 'EXAM';
 
   const classes = useContextStore((s) => s.classes);
   const setClasses = useContextStore((s) => s.setClasses);
 
   const [kind, setKind] = useState<'EXAM' | 'ROSTER'>(urlKind);
+  const [promptKind, setPromptKind] = useState<ImportTemplateKind>(urlKindParam === 'roster' ? 'ROSTER' : urlKindParam === 'questions' ? 'QUESTIONS' : 'SCORES');
   const [classId, setClassId] = useState(urlClassId);
   const [newClassOpen, setNewClassOpen] = useState(false);
   const [newClass, setNewClass] = useState<NewClassFields>({ schoolName: '', academicYear: defaultAcademicYear(), grade: '', classCode: '', name: '' });
@@ -38,6 +41,7 @@ export function ImportPage() {
   const [pasteText, setPasteText] = useState('');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [stageBusy, setStageBusy] = useState(false);
+  const [templateBusy, setTemplateBusy] = useState<ImportTemplateKind | null>(null);
   const [stageError, setStageError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [preview, setPreview] = useState<any>(null);
@@ -154,6 +158,26 @@ export function ImportPage() {
     return { examId: null, classId: cid };
   };
 
+  const handleDownloadTemplate = async (tplKind: ImportTemplateKind) => {
+    if (templateBusy) return;
+    setTemplateBusy(tplKind);
+    try {
+      const spec = IMPORT_TEMPLATES[tplKind];
+      const saved = await callApi<any>(() => window.studyAPI.system.selectSavePath({
+        kind: 'TEMPLATE', suggestedName: `${spec.fileBaseName}.xlsx`, format: 'XLSX'
+      }));
+      if (saved?.canceled || !saved?.saveToken) return;
+      const res = await callApi<any>(() => window.studyAPI.imports.exportTemplate({
+        saveToken: saved.saveToken, templateKind: tplKind
+      }));
+      message.success(`模板已保存：${res?.displayName || `${spec.fileBaseName}.xlsx`}。用 Excel 按“填写说明”工作表逐行填写后，回到本页点“选择文件”或直接拖入即可。`);
+    } catch (err) {
+      message.error(friendlyError(err));
+    } finally {
+      setTemplateBusy(null);
+    }
+  };
+
   const mergeSources = (items: PendingSource[]) => {
     setSources((prev) => {
       const map = new Map<string, PendingSource>();
@@ -211,7 +235,12 @@ export function ImportPage() {
 
   const handleStartDiscover = async () => {
     setStageError(null); setNotice(null);
-    if (!sources.length) { setStageError('请先选择、拖入文件，或使用下方粘贴表格文本'); return; }
+    if (!sources.length) {
+      setStageError(promptKind === 'QUESTIONS'
+        ? '请先选择或拖入历史逐题分析表（.xlsx）；没有现成文件可先下载上方“历史逐题分析表模板”填写'
+        : '请先选择、拖入文件，或使用下方粘贴表格文本');
+      return;
+    }
     setStageBusy(true);
     try {
       const target = await ensureTargets();
@@ -239,6 +268,7 @@ export function ImportPage() {
 
   const handlePasteImport = async () => {
     setStageError(null); setNotice(null);
+    if (promptKind === 'QUESTIONS') { setStageError('历史逐题分析表包含多列统计与答错名单，请使用模板填写后上传 .xlsx 文件'); return; }
     if (!pasteText.trim()) { setStageError('请先粘贴表格文本（首行为表头）'); return; }
     setStageBusy(true);
     try {
@@ -347,8 +377,10 @@ export function ImportPage() {
   return (
     <div data-testid="history-import-page">
       <V2PageHeader
-        title="导入历史考试"
-        description="三步完成：选择数据 → 核对识别结果（有异常才需要处理）→ 确认并开始分析。文件只在本机解析，不会上传网络。"
+        title={promptKind === 'QUESTIONS' ? '补充历史逐题数据' : '导入历史考试'}
+        description={promptKind === 'QUESTIONS'
+          ? '三步完成：下载/填写历史逐题分析表 → 核对题目、满分与答错名单 → 确认并生成逐题分析。模板与文件只在本机处理，不会上传网络。'
+          : '三步完成：下载模板或选择已有成绩单 → 核对识别结果（有异常才需要处理）→ 确认并开始分析。模板与文件只在本机处理，不会上传网络。'}
         actions={<Button onClick={() => navigate(-1)}>返回</Button>}
       />
       <div style={{ maxWidth: 640, margin: '0 auto 18px' }}>
@@ -368,7 +400,8 @@ export function ImportPage() {
           {notice ? <Alert type="info" showIcon message={notice} style={{ marginBottom: 12 }} /> : null}
           <StageSelect
             kind={kind}
-            onKindChange={(k) => { setKind(k); setStageError(null); }}
+            promptKind={promptKind}
+            onKindChange={(k) => { setKind(k); setPromptKind(k === 'ROSTER' ? 'ROSTER' : 'SCORES'); setStageError(null); }}
             classes={classes}
             classId={classId}
             onClassChange={(id) => { setClassId(id); setStageError(null); }}
@@ -391,6 +424,8 @@ export function ImportPage() {
             pasteText={pasteText}
             setPasteText={setPasteText}
             onPasteImport={() => void handlePasteImport()}
+            onDownloadTemplate={(k) => { if (kind === 'EXAM') setPromptKind(k); void handleDownloadTemplate(k); }}
+            templateBusy={templateBusy}
             busy={stageBusy}
             error={stageError}
             notice={null}
@@ -403,6 +438,7 @@ export function ImportPage() {
         <StageReview
           controller={job}
           kind={kind}
+          promptKind={promptKind}
           examMaxPoints={examMaxPoints}
           refreshTick={refreshTick}
           onPreview={handlePreview}
@@ -434,7 +470,7 @@ export function ImportPage() {
         <div data-testid="import-success">
         <Result
           status="success"
-          title={kind === 'ROSTER' ? '学生名册已导入' : '历史成绩已导入并开始分析'}
+          title={promptKind === 'QUESTIONS' ? '历史逐题数据已导入并开始分析' : kind === 'ROSTER' ? '学生名册已导入' : '历史成绩已导入并开始分析'}
           subTitle={
             kind === 'ROSTER'
               ? `已写入本地工作区（新增 ${commitResult.counts?.insert ?? 0}、更新 ${commitResult.counts?.update ?? 0}、未变化 ${commitResult.counts?.unchanged ?? 0}、跳过 ${commitResult.counts?.skip ?? 0}）。`
@@ -443,21 +479,25 @@ export function ImportPage() {
           extra={
             <Space wrap size={12}>
               {kind === 'EXAM' && commitResult.examId ? (
-                <Button type="primary" size="large" onClick={() => navigate(`/exams/${encodeURIComponent(commitResult.examId)}${commitResult.classId ? `?classId=${encodeURIComponent(commitResult.classId)}` : ''}`)} data-testid="import-success-primary">
-                  查看本次历史考试分析
+                <Button
+                  type="primary" size="large"
+                  onClick={() => navigate(`/exams/${encodeURIComponent(commitResult.examId)}?${new URLSearchParams({ ...(promptKind === 'QUESTIONS' ? { tab: 'questions' } : {}), ...(commitResult.classId ? { classId: commitResult.classId } : {}) }).toString()}`)}
+                  data-testid="import-success-primary"
+                >
+                  {promptKind === 'QUESTIONS' ? '查看本次逐题分析' : '查看本次历史考试分析'}
                 </Button>
               ) : (
                 <Button type="primary" size="large" onClick={() => navigate(`/students${commitResult.classId ? `?classId=${encodeURIComponent(commitResult.classId)}` : ''}`)} data-testid="import-success-primary">
                   查看学生列表
                 </Button>
               )}
-              {kind === 'EXAM' && commitResult.examId ? (
+              {kind === 'EXAM' && commitResult.examId && promptKind !== 'QUESTIONS' ? (
                 <Button size="large" onClick={() => navigate(`/exams/import?${new URLSearchParams({ examId: commitResult.examId, ...(commitResult.classId ? { classId: commitResult.classId } : {}), kind: 'questions' }).toString()}`)}>
                   补充逐题数据
                 </Button>
-              ) : (
-                <Button size="large" onClick={() => { setStep(0); setKind('EXAM'); setSources([]); setCommitResult(null); setNotice('继续导入历史成绩：请选择成绩单文件；已导入的名册会用于识别学生身份。'); }}>继续导入历史成绩</Button>
-              )}
+              ) : kind === 'ROSTER' ? (
+                <Button size="large" onClick={() => { setStep(0); setKind('EXAM'); setPromptKind('SCORES'); setSources([]); setCommitResult(null); setNotice('继续导入历史成绩：请选择成绩单文件；已导入的名册会用于识别学生身份。'); }}>继续导入历史成绩</Button>
+              ) : null}
               <Button size="large" onClick={() => navigate(`/dashboard${commitResult.classId ? `?classId=${encodeURIComponent(commitResult.classId)}${commitResult.examId ? `&examId=${encodeURIComponent(commitResult.examId)}` : ''}` : ''}`)}>
                 回到工作台
               </Button>

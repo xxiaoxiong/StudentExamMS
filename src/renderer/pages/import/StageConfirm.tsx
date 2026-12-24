@@ -83,6 +83,9 @@ export function StageConfirm(props: {
       </SectionCard>
 
       <div style={{ background: tokens.color.bgSurface, border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius.md, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ fontSize: 12, color: tokens.color.textSecondary, lineHeight: 1.7 }}>
+          <strong>最后一步：</strong>请核对上方“预计新增 / 更新 / 跳过”和影响样例，确认无误后勾选下方确认框，再点击“确认并开始分析”。提交后会以单一事务写入本地数据并保留可撤回审计；如需修改请返回核对。
+        </div>
         <Checkbox checked={props.checked} onChange={(e) => props.setChecked(e.target.checked)} data-testid="import-confirm-checkbox">
           我已核对以上影响：确认把本次识别到的历史数据写入本地工作区（原始文件来源与审计保留，可撤回）
         </Checkbox>

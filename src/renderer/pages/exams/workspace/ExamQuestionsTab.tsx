@@ -78,8 +78,8 @@ export function ExamQuestionsTab(props: {
       <EmptyState
         testId="exam-questions-empty"
         title="本场暂无历史逐题数据"
-        description="补充历史试卷分析表后，可按题目查看有效样本、平均得分率、班级失分贡献与来源；官方历史原始分不会被覆盖。"
-        primaryText="补充历史逐题数据"
+        description="补充历史逐题分析表后，可按题目查看有效样本、平均得分率、班级失分贡献与来源；官方历史原始分不会被覆盖。没有现成文件？点击下方按钮进入后可下载“历史逐题分析表模板”，按模板逐行填写再上传。"
+        primaryText="下载模板并补充历史逐题数据"
         primaryAction={props.onImportQuestions}
       />
     );
@@ -119,7 +119,17 @@ export function ExamQuestionsTab(props: {
     <div data-testid="exam-tab-questions">
       <SectionCard
         title={`历史逐题分析（${total} 题，按班级失分贡献排序）`}
-        extra={<Space><span style={{ fontSize: 12, color: tokens.color.textMuted }}>{qaQ.data?.questionScopeDescription || ''}</span><Button size="small" onClick={props.onImportQuestions}>补充逐题数据</Button></Space>}
+        extra={(
+          <Space size={8}>
+            <span
+              title={qaQ.data?.questionScopeDescription || ''}
+              style={{ fontSize: 12, color: tokens.color.textMuted, display: 'inline-block', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'bottom' }}
+            >
+              {qaQ.data?.questionScopeDescription || ''}
+            </span>
+            <Button size="small" onClick={props.onImportQuestions}>补充逐题数据</Button>
+          </Space>
+        )}
         bodyStyle={{ padding: 0 }}
       >
         <Table

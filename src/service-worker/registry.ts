@@ -235,6 +235,7 @@ export const WORKER_HANDLERS: Record<string, ServiceHandler> = {
   'imports.archiveImportRule': (ctx, p) => importCall('archiveImportRule', ctx, p),
   'imports.getImportIssuesForExport': (ctx, p) => importCall('getImportIssuesForExport', ctx, p),
   'imports.getIssuesForExport': (ctx, p) => importCall('getImportIssuesForExport', ctx, p),
+  'imports.exportTemplate': (ctx, p) => importCall('exportImportTemplate', ctx, p),
 
   // Analysis
   'analysis.getDashboard': (ctx, p) => analysisMod.getDashboard(ctx, p),

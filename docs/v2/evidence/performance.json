@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T14:54:00.801Z",
+  "generatedAt": "2026-12-24T06:25:11.148Z",
   "scale": {
     "students": 60,
     "exams": 30,
@@ -26,79 +26,79 @@
   },
   "disk": {
     "totalGB": 500.01,
-    "freeGB": 246.1
+    "freeGB": 278.67
   },
   "memory": {
-    "rssMB": 228
+    "rssMB": 283
   },
-  "seedMs": 2177,
-  "reopenMs": 24.33,
+  "seedMs": 2572,
+  "reopenMs": 26.61,
   "dbSizeBytes": 18980864,
   "dbSizeNote": "SQLite 主库 + WAL/SHM 文件总占用（性能测试结束时）",
   "operations": [
     {
       "name": "historyDashboard(latest)",
       "runs": 7,
-      "p50Ms": 49.44,
-      "p95Ms": 126.7,
-      "minMs": 40.96,
-      "maxMs": 126.7
+      "p50Ms": 47.52,
+      "p95Ms": 114.27,
+      "minMs": 42.62,
+      "maxMs": 114.27
     },
     {
       "name": "historyExamOverview(latest)",
       "runs": 7,
-      "p50Ms": 2.29,
-      "p95Ms": 3.3,
-      "minMs": 2.2,
-      "maxMs": 3.3
+      "p50Ms": 3.07,
+      "p95Ms": 3.43,
+      "minMs": 2.39,
+      "maxMs": 3.43
     },
     {
       "name": "historyCompare(prev,latest)",
       "runs": 5,
-      "p50Ms": 0.16,
-      "p95Ms": 1.37,
-      "minMs": 0.15,
-      "maxMs": 1.37
+      "p50Ms": 0.2,
+      "p95Ms": 1.57,
+      "minMs": 0.18,
+      "maxMs": 1.57
     },
     {
       "name": "historyStudents(page50)",
       "runs": 3,
-      "p50Ms": 5.82,
-      "p95Ms": 210.83,
-      "minMs": 3.95,
-      "maxMs": 210.83
+      "p50Ms": 5.99,
+      "p95Ms": 221.78,
+      "minMs": 5.78,
+      "maxMs": 221.78
     },
     {
       "name": "historyQuestions(latest,200)",
       "runs": 7,
-      "p50Ms": 0.05,
-      "p95Ms": 8.59,
-      "minMs": 0.04,
-      "maxMs": 8.59
+      "p50Ms": 0.04,
+      "p95Ms": 8.48,
+      "minMs": 0.03,
+      "maxMs": 8.48
     },
     {
       "name": "historyExamList(all30)",
       "runs": 7,
-      "p50Ms": 41.87,
-      "p95Ms": 83.19,
-      "minMs": 37.14,
-      "maxMs": 83.19
+      "p50Ms": 42.1,
+      "p95Ms": 48.36,
+      "minMs": 40.57,
+      "maxMs": 48.36
     },
     {
       "name": "historyScopeSwitch(10x dashboard+overview)",
       "runs": 10,
-      "p50Ms": 50.85,
-      "p95Ms": 100.18,
-      "minMs": 45.5,
-      "maxMs": 100.18
+      "p50Ms": 51.43,
+      "p95Ms": 114.86,
+      "minMs": 47.68,
+      "maxMs": 114.86
     },
     {
       "name": "historyExamOverview(after reopen)",
       "runs": 1,
-      "p50Ms": 5.26,
-      "p95Ms": 5.26,
-      "minMs": 5.26,
-      "maxMs": 5.26
+      "p50Ms": 5.84,
+      "p95Ms": 5.84,
+      "minMs": 5.84,
+      "maxMs": 5.84
     }
   ],
   "tiers": [
@@ -106,24 +106,24 @@
       "exams": 1,
       "students": 60,
       "questionsPerExam": 40,
-      "seedMs": 29,
+      "seedMs": 31,
       "dbSizeBytes": 1586016,
       "operations": [
         {
           "name": "tier1:historyDashboard(latest)",
           "runs": 5,
-          "p50Ms": 3.06,
-          "p95Ms": 24.07,
-          "minMs": 2.93,
-          "maxMs": 24.07
+          "p50Ms": 3.46,
+          "p95Ms": 22.88,
+          "minMs": 3.24,
+          "maxMs": 22.88
         },
         {
           "name": "tier1:historyExamList",
           "runs": 5,
-          "p50Ms": 0.88,
-          "p95Ms": 0.91,
-          "minMs": 0.85,
-          "maxMs": 0.91
+          "p50Ms": 1.02,
+          "p95Ms": 1.14,
+          "minMs": 0.86,
+          "maxMs": 1.14
         }
       ]
     },
@@ -131,24 +131,24 @@
       "exams": 10,
       "students": 60,
       "questionsPerExam": 40,
-      "seedMs": 711,
+      "seedMs": 842,
       "dbSizeBytes": 13696848,
       "operations": [
         {
           "name": "tier10:historyDashboard(latest)",
           "runs": 5,
-          "p50Ms": 14.94,
-          "p95Ms": 87.1,
-          "minMs": 14.54,
-          "maxMs": 87.1
+          "p50Ms": 18.92,
+          "p95Ms": 100.15,
+          "minMs": 16.87,
+          "maxMs": 100.15
         },
         {
           "name": "tier10:historyExamList",
           "runs": 5,
-          "p50Ms": 11.69,
-          "p95Ms": 16.45,
-          "minMs": 11.16,
-          "maxMs": 16.45
+          "p50Ms": 13.01,
+          "p95Ms": 14.94,
+          "minMs": 11.44,
+          "maxMs": 14.94
         }
       ]
     }

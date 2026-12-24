@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { AppError, newId, nowIso, type PageResult } from '../../shared/contracts/common';
+import { IMPORT_TEMPLATES, templateHeaders, type ImportTemplateKind } from '../../shared/import-templates';
 import type {
   ConfirmedMapping, ImportPhase, ImportPreview, JobState, MappingDraft,
   ParseResult, PreviewRow, SourceLocator
@@ -28,6 +31,9 @@ import { commitUndoForToken, previewUndoForBatch } from './import-undo';
 
 export { recoverInterruptedImports } from '../files/staging';
 export { discoverSupportedFiles } from '../files/discovery';
+
+const requireLocal = createRequire(__filename);
+const XLSX = requireLocal('xlsx') as typeof import('xlsx');
 
 const backgroundRuns = new Map<string, Promise<void>>();
 
@@ -1665,6 +1671,83 @@ export function getImportIssuesForExport(ctx: ServiceContext, input: { batchId: 
     '问题说明': escapeSpreadsheetText(String(r.message || '')),
     '处理结果': escapeSpreadsheetText(String(r.resolution || (r.severity === 'BLOCKER' ? '阻断未决' : '已记录保留')))
   }));
+}
+
+// 19b. exportImportTemplate
+/**
+ * Write a standard .xlsx import template (header-only data sheet + 填写说明 sheet) to a
+ * user-chosen path. The data sheet contains no sample rows, so importing an untouched
+ * template can never create fake students; examples live only in the 填写说明 sheet.
+ */
+export function exportImportTemplate(
+  ctx: ServiceContext,
+  input: { targetPath: string; templateKind: ImportTemplateKind }
+): { saved: true; displayName: string; sizeBytes: number; sha256: string } {
+  void ctx;
+  const rawKind = input?.templateKind;
+  const kind: ImportTemplateKind = rawKind === 'ROSTER' ? 'ROSTER' : rawKind === 'QUESTIONS' ? 'QUESTIONS' : 'SCORES';
+  const spec = IMPORT_TEMPLATES[kind];
+  const headers = templateHeaders(kind);
+  const targetPath = String(input?.targetPath || '');
+  if (!targetPath) throw new AppError('INVALID_ARGUMENT', '缺少模板保存路径');
+
+  const wsData = XLSX.utils.aoa_to_sheet([headers]);
+  headers.forEach((h, ci) => { wsData[XLSX.utils.encode_cell({ r: 0, c: ci })] = { t: 's', v: h }; });
+  wsData['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 0, c: Math.max(headers.length - 1, 0) } });
+  wsData['!cols'] = headers.map((h) => ({ wch: Math.max(12, h.length * 2 + 4) }));
+
+  const guideRows: unknown[][] = [];
+  guideRows.push(['填写步骤', '']);
+  spec.steps.forEach((s, i) => guideRows.push([`步骤${i + 1}`, s]));
+  guideRows.push(['', '']);
+  guideRows.push(['各列填写说明', '']);
+  guideRows.push(['列名（请勿改动）', '是否必填', '填写说明', '示例']);
+  spec.columns.forEach((c) => guideRows.push([c.header, c.required ? '必填' : '选填', c.description, c.example]));
+  guideRows.push(['', '']);
+  guideRows.push(['注意事项', '']);
+  spec.notes.forEach((n, i) => guideRows.push([`提示${i + 1}`, n]));
+
+  const wsGuide = XLSX.utils.aoa_to_sheet([]);
+  let maxCols = 1;
+  guideRows.forEach((row, ri) => {
+    maxCols = Math.max(maxCols, row.length);
+    row.forEach((val, ci) => { wsGuide[XLSX.utils.encode_cell({ r: ri, c: ci })] = { t: 's', v: String(val ?? '') }; });
+  });
+  wsGuide['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(guideRows.length - 1, 0), c: Math.max(maxCols - 1, 0) } });
+  wsGuide['!cols'] = [{ wch: 18 }, { wch: 12 }, { wch: 70 }, { wch: 24 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsData, spec.dataSheetName);
+  XLSX.utils.book_append_sheet(wb, wsGuide, '填写说明');
+  const bytes = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx', compression: true }) as Buffer;
+
+  const dir = path.dirname(targetPath);
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new AppError('INVALID_ARGUMENT', '导出目标目录不存在');
+  if (fs.existsSync(targetPath) && fs.lstatSync(targetPath).isDirectory()) throw new AppError('INVALID_ARGUMENT', '导出目标路径是目录而非文件');
+  const tmp = path.join(dir, `.st-template-${newId()}.tmp`);
+  try {
+    const fd = fs.openSync(tmp, 'wx', 0o600);
+    try { fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    // Verify the temp file BEFORE atomic rename so a bad template can never replace an existing good file.
+    const readBack = XLSX.read(fs.readFileSync(tmp), { type: 'buffer' });
+    if (readBack.SheetNames[0] !== spec.dataSheetName || readBack.SheetNames[1] !== '填写说明') {
+      throw new AppError('IO_ERROR', '模板读回校验失败：工作表不完整');
+    }
+    const headRow = (XLSX.utils.sheet_to_json(readBack.Sheets[readBack.SheetNames[0]], { header: 1, raw: false })[0] || []) as unknown[];
+    if (headers.some((h, i) => String(headRow[i] ?? '') !== h)) throw new AppError('IO_ERROR', '模板读回校验失败：表头不一致');
+    fs.renameSync(tmp, targetPath);
+  } catch (err) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    if (err instanceof AppError) throw err;
+    throw new AppError('IO_ERROR', '模板文件写入失败，已有文件未被破坏');
+  }
+  const finalBuf = fs.readFileSync(targetPath);
+  return {
+    saved: true,
+    displayName: path.basename(targetPath),
+    sizeBytes: finalBuf.length,
+    sha256: crypto.createHash('sha256').update(finalBuf).digest('hex')
+  };
 }
 
 // 20. setImportTestHooks (test-only; never routed through Main IPC)

@@ -129,6 +129,10 @@ const config: ForgeConfig = {
         }
         const unpackedNative = path.join(outDir, 'resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node');
         if (!fs.existsSync(unpackedNative)) throw new Error(`Unpacked better_sqlite3.node missing: ${unpackedNative}`);
+        // Manifest outside app.asar (keeps app.asar bytes/hash reproducible) so start-app.bat can verify
+        // which exact build and source fingerprint a packaged directory contains.
+        const { writePackagedBuildInfo } = await import('./scripts/lib/packaged-launch.mjs');
+        writePackagedBuildInfo(process.cwd(), outDir);
       }
     }
   }

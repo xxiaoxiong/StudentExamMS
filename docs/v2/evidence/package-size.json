@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:00:55.566Z",
+  "generatedAt": "2026-12-24T03:09:17.254Z",
   "v1": {
     "version": "1.0.1",
     "path": "tmp/v1-setup/StudyTrack-1.0.1-Setup.exe",
@@ -10,12 +10,12 @@
   "v2": {
     "version": "2.0.0",
     "path": "out/make/squirrel.windows/x64/StudyTrack-2.0.0-Setup.exe",
-    "sizeBytes": 175031296,
-    "sha256": "0aad15590e28b008472e6c2c4c6e110a5c41fd4072987332142c11b4809acd37",
+    "sizeBytes": 175070208,
+    "sha256": "647175177bff1f1554c3d91685090a02650461a58de533a0519fbde8ed1333d2",
     "appAsar": {
       "path": "out/study-track-win32-x64/resources/app.asar",
-      "sizeBytes": 182762334,
-      "sha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e"
+      "sizeBytes": 182893243,
+      "sha256": "77269940e18b92fe8cb63a290c0546fa37b86008833e061fe468dbd85b5210dd"
     },
     "unpackedExe": {
       "path": "out/study-track-win32-x64/study-track.exe",
@@ -23,14 +23,14 @@
     },
     "zip": {
       "path": "out/make/zip/win32/x64/study-track-win32-x64-2.0.0.zip",
-      "sizeBytes": 180776990,
-      "sha256": "8880e5f45ec73e2d9c8fcb28ab1ef37025a742351aa291069fca6c304b32bb75"
+      "sizeBytes": 180813865,
+      "sha256": "dc24ac889c9745821e83341cf687b402096e89c237bef9d624afb56e0c240146"
     }
   },
   "comparison": {
-    "setupDeltaBytes": 8459776,
-    "setupDeltaMB": 8.07,
-    "setupDeltaPercent": 5.08,
+    "setupDeltaBytes": 8498688,
+    "setupDeltaMB": 8.1,
+    "setupDeltaPercent": 5.1,
     "note": "V2 新增 LangChain/LangGraph 运行时（已全量打入 main bundle，并从安装包排除依赖测试/fixture 目录）；memory 与启动指标见 performance.json。"
   }
 }

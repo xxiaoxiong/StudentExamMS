@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-23T14:56:02.302Z",
-  "appAsarSha256": "fd0e63cea4fae12e862e875f8a3b11ba02f31dd1a80bf0b1cae8cbcc66d52a1e",
-  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "generatedAt": "2026-12-24T03:04:08.782Z",
+  "appAsarSha256": "77269940e18b92fe8cb63a290c0546fa37b86008833e061fe468dbd85b5210dd",
+  "sourceFingerprint": "ddbb81646a670c736c9973f69fc4ec9a1c025c4c01c8ac8a424d710c1f8aac14",
   "userDataIsolated": true,
   "viewports": [
     "1366x768",
@@ -13,12 +13,12 @@
       "page": "empty-dashboard",
       "file": "screenshots/1366x768-empty-dashboard.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1162,
-        "contentClientWidth": 1162,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1163,
+        "contentClientWidth": 1163,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -28,12 +28,12 @@
       "page": "empty-dashboard",
       "file": "screenshots/1920x1080-empty-dashboard.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -43,12 +43,12 @@
       "page": "dashboard",
       "file": "screenshots/1366x768-dashboard.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -58,12 +58,12 @@
       "page": "exams",
       "file": "screenshots/1366x768-exams.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1162,
-        "contentClientWidth": 1162,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1163,
+        "contentClientWidth": 1163,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -73,12 +73,12 @@
       "page": "exam-overview",
       "file": "screenshots/1366x768-exam-overview.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -88,12 +88,12 @@
       "page": "exam-students",
       "file": "screenshots/1366x768-exam-students.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -103,12 +103,12 @@
       "page": "exam-data",
       "file": "screenshots/1366x768-exam-data.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -118,12 +118,12 @@
       "page": "students",
       "file": "screenshots/1366x768-students.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1162,
-        "contentClientWidth": 1162,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1163,
+        "contentClientWidth": 1163,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -133,12 +133,12 @@
       "page": "student-detail",
       "file": "screenshots/1366x768-student-detail.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -148,12 +148,12 @@
       "page": "followups",
       "file": "screenshots/1366x768-followups.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1162,
-        "contentClientWidth": 1162,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1163,
+        "contentClientWidth": 1163,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -163,12 +163,12 @@
       "page": "assistant",
       "file": "screenshots/1366x768-assistant.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -178,12 +178,12 @@
       "page": "settings-resources",
       "file": "screenshots/1366x768-settings-resources.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1162,
-        "contentClientWidth": 1162,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1163,
+        "contentClientWidth": 1163,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -193,12 +193,12 @@
       "page": "settings-rules",
       "file": "screenshots/1366x768-settings-rules.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -208,12 +208,12 @@
       "page": "dashboard",
       "file": "screenshots/1920x1080-dashboard.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1706,
-        "contentClientWidth": 1706,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1707,
+        "contentClientWidth": 1707,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -223,12 +223,12 @@
       "page": "exams",
       "file": "screenshots/1920x1080-exams.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -238,12 +238,12 @@
       "page": "exam-overview",
       "file": "screenshots/1920x1080-exam-overview.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -253,12 +253,12 @@
       "page": "exam-students",
       "file": "screenshots/1920x1080-exam-students.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1706,
-        "contentClientWidth": 1706,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1707,
+        "contentClientWidth": 1707,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -268,12 +268,12 @@
       "page": "exam-data",
       "file": "screenshots/1920x1080-exam-data.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -283,12 +283,12 @@
       "page": "students",
       "file": "screenshots/1920x1080-students.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -298,12 +298,12 @@
       "page": "student-detail",
       "file": "screenshots/1920x1080-student-detail.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1706,
-        "contentClientWidth": 1706,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1707,
+        "contentClientWidth": 1707,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -313,12 +313,12 @@
       "page": "followups",
       "file": "screenshots/1920x1080-followups.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -328,12 +328,12 @@
       "page": "assistant",
       "file": "screenshots/1920x1080-assistant.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1706,
-        "contentClientWidth": 1706,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -343,12 +343,12 @@
       "page": "settings-resources",
       "file": "screenshots/1920x1080-settings-resources.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -358,12 +358,12 @@
       "page": "settings-rules",
       "file": "screenshots/1920x1080-settings-rules.png",
       "layout": {
-        "innerWidth": 1920,
-        "innerHeight": 1080,
-        "docScrollWidth": 1920,
-        "docClientWidth": 1920,
-        "contentScrollWidth": 1716,
-        "contentClientWidth": 1716,
+        "innerWidth": 1921,
+        "innerHeight": 1081,
+        "docScrollWidth": 1921,
+        "docClientWidth": 1921,
+        "contentScrollWidth": 1717,
+        "contentClientWidth": 1717,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -376,11 +376,11 @@
       "file": "screenshots/1366x768-zoom125-dashboard.png",
       "layout": {
         "innerWidth": 1093,
-        "innerHeight": 614,
+        "innerHeight": 615,
         "docScrollWidth": 1093,
         "docClientWidth": 1093,
-        "contentScrollWidth": 881,
-        "contentClientWidth": 881,
+        "contentScrollWidth": 882,
+        "contentClientWidth": 882,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -390,12 +390,12 @@
       "zoom": 1.25,
       "file": "screenshots/1366x768-zoom125-exam-overview.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -405,12 +405,12 @@
       "zoom": 1.25,
       "file": "screenshots/1366x768-zoom125-assistant.png",
       "layout": {
-        "innerWidth": 1366,
-        "innerHeight": 768,
-        "docScrollWidth": 1366,
-        "docClientWidth": 1366,
-        "contentScrollWidth": 1152,
-        "contentClientWidth": 1152,
+        "innerWidth": 1367,
+        "innerHeight": 769,
+        "docScrollWidth": 1367,
+        "docClientWidth": 1367,
+        "contentScrollWidth": 1153,
+        "contentClientWidth": 1153,
         "horizontalOverflow": false,
         "hasMain": true
       }
@@ -418,8 +418,8 @@
   ],
   "passed": true,
   "seed": {
-    "classId": "289aa3d4-8490-405f-b1b0-240db6c16bf4",
-    "e1": "63ba4f4a-8d18-44f3-ba4d-c7998ddb276f",
-    "e2": "b2cae492-4682-424b-a87d-b47bbd2c8765"
+    "classId": "cf295b45-0ad4-4c32-9669-dbd59708320e",
+    "e1": "bf05dd37-e0df-4690-b8f5-f98651dd2b7c",
+    "e2": "176752c9-2b3c-466b-b3e8-4f712dbef09f"
   }
 }

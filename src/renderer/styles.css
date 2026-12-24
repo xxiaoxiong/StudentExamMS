@@ -2,6 +2,7 @@
 html, body, #root { margin: 0; padding: 0; height: 100%; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; background: #f3f6fa; color: #1f2937; }
 :focus-visible { outline: 2px solid #1677ff; outline-offset: 2px; }
 .app-content-scroll { scrollbar-width: thin; }
+.app-sider .ant-layout-sider-children { display: flex; flex-direction: column; min-height: 0; }
 .table-wrap { width: 100%; overflow-x: auto; }
 .numeric-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ai-panel-scroll { scrollbar-width: thin; }

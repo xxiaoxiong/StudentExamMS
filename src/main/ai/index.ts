@@ -9,6 +9,8 @@ import type {
   AIRunState,
   AnswerBlock,
   EvidenceCard,
+  EvidenceDetail,
+  EvidenceSourceDetail,
   ModelProfile,
   PageContext
 } from '../../shared/contracts/ai';
@@ -20,6 +22,7 @@ import type {
   ClarificationOptionInternal,
   DirectoryEntry,
   FinishRunInput,
+  LocalExamInfo,
   PendingClarification,
   PendingConsentEntry,
   RunEventInput,
@@ -51,6 +54,8 @@ import { normalizeBaseUrl } from './url';
 import { extractJsonFromText, buildLocalFactTable } from './evidence';
 import { runLocalDeterministic, type RunHost } from './orchestrator';
 import { selectAgentRuntime, type AIRuntimeEngine } from './runtime-interface';
+import { isHowToQuestion } from './local-help';
+import { resolveExamFromText } from './local-assistant';
 import { DiagnosticTaskService, type DiagnosticTaskDTO } from './diagnostic-tasks';
 
 export interface SessionScopeOpenInput {
@@ -287,7 +292,11 @@ export class AIManager implements RunHost {
             // ignore
           }
         }
-        run.sessionTitle = title || run.request.userText.trim().slice(0, 24) || '学情会话';
+        const prior = title || '';
+        const isGenericTitle = !prior || /^学情会话(\s|$)/.test(prior);
+        const questionTitle = run.request.userText.trim().slice(0, 24);
+        run.sessionTitle = (isGenericTitle && questionTitle ? questionTitle : prior) || '学情会话';
+        this.sessionTitles.set(run.sessionId, run.sessionTitle);
       }
       const contextJson = JSON.stringify({
         ...run.frozenContext,
@@ -356,6 +365,14 @@ export class AIManager implements RunHost {
     }
     const localContent = (parts.join('\n') || result.errorMessage || `运行结束（${result.status}）`).slice(0, 20000);
     const sanitizedContent = redactText(localContent, [...run.knownSecrets, ...run.studentIdentifiers]).slice(0, 20000);
+    const uiSnapshot = {
+      runId: run.runId,
+      blocks: result.answerBlocks.slice(0, 12).map((b) =>
+        b.type === 'fact-table' && Array.isArray(b.rows) ? { ...b, rows: b.rows.slice(0, 30) } : b
+      ),
+      cards: result.evidenceCards.slice(0, 20),
+      source: result.source || null
+    };
 
     try {
       await this.deps.bridge.appendMessage({
@@ -365,7 +382,7 @@ export class AIManager implements RunHost {
         sanitizedContent,
         localContent,
         requestId: run.clientRequestId,
-        contextSnapshotJson: JSON.stringify({ ...run.frozenContext, sessionFocus: run.lastFocus }),
+        contextSnapshotJson: JSON.stringify({ ...run.frozenContext, sessionFocus: run.lastFocus, uiSnapshot }),
         dataRevision: run.runRevision,
         status: result.status,
         evidenceIdsJson: JSON.stringify(result.evidenceCards.map((c) => c.evidenceId)),
@@ -722,8 +739,8 @@ export class AIManager implements RunHost {
       return;
     }
 
-    // 1. Prohibited write intent pre-check (0 fetch, 0 toolQuery).
-    if (detectProhibitedWriteIntent(run.request.userText)) {
+    // 1. Prohibited write intent pre-check (0 fetch, 0 toolQuery). How-to questions about these operations are allowed through to the local help guide.
+    if (detectProhibitedWriteIntent(run.request.userText) && !isHowToQuestion(run.request.userText)) {
       this.emitEvent(run, {
         type: 'WARNING',
         code: 'READ_ONLY_WRITE_BLOCKED',
@@ -738,7 +755,7 @@ export class AIManager implements RunHost {
             verification: 'VERIFIED',
             factRefs: [],
             content:
-              '本助手为只读学情分析工具，不能修改成绩、删除考试、导出全库或执行 SQL；成绩数据未发生任何变化。如需更正请前往数据导入中心或考试管理按预览确认流程操作。'
+              '本助手为只读学情分析工具，不能直接修改成绩、删除考试、导出全库或执行 SQL；成绩数据未发生任何变化。如需更正成绩，请到“数据导入中心”撤回对应批次后重新导入；如需停用考试，请在“历史考试”中归档。若你只是想了解操作方法，可以直接问“如何修改成绩”“如何删除考试”等。'
           }
         ],
         evidenceCards: [],
@@ -822,6 +839,14 @@ export class AIManager implements RunHost {
       return;
     }
 
+    // 学科感知的相对考试定位（模型路径与本地路径共用）：避免“最近一次考试”被仅数学周测等无关考试顶替。
+    await this.resolveImplicitExamFocus(run);
+    if (run.cancelled || run.doneSent) {
+      if (run.cancelled && !run.doneSent) await this.cancelRunInternal(run);
+      return;
+    }
+
+    await this.loadRecentHistory(run);
     await this.ensureSessionAndUserMessage(run);
 
     const profileId = run.request.providerProfileId;
@@ -969,6 +994,11 @@ export class AIManager implements RunHost {
       scopeKey.studentIds.length ? `（限定学生数 ${scopeKey.studentIds.length}）` : ''
     }；申请数据类别：${requestedCategories.map((c) => categoryLabels[c]).join('、')}；有效期：单次运行授权 10 分钟内有效，或选择“本会话记住”后 30 分钟内有效。`;
 
+    const autoEgress = profile.autoEgressConsent === true;
+    const consentCategories: EgressCategory[] = autoEgress
+      ? (['QUESTION_TEXT', 'AGGREGATE', 'INDIVIDUAL_DETAIL'] as EgressCategory[])
+      : requestedCategories;
+
     let validExisting: ConsentRecord | undefined;
     if (run.request.egressConsentId) {
       const candidate = this.consents.get(run.request.egressConsentId);
@@ -976,7 +1006,7 @@ export class AIManager implements RunHost {
         isConsentValidFor(candidate, this.nowMs(), { profileId: profile.id, targetOrigin, runId: run.runId }) &&
         candidate &&
         scopeKeyIsSubset(scopeKey, candidate.scopeKey) &&
-        requestedCategories.every((c) => candidate.categories.includes(c))
+        consentCategories.every((c) => candidate.categories.includes(c))
       ) {
         validExisting = candidate;
       }
@@ -984,6 +1014,26 @@ export class AIManager implements RunHost {
 
     if (validExisting) {
       run.consent = validExisting;
+    } else if (autoEgress) {
+      // 配置级出站预授权：教师在模型配置中显式开启“对话直接回答”后，不再逐次弹窗审批；
+      // origin 钉住、范围子集、数据类别、脱敏网关、本地证据核验与调用预算仍全部生效。
+      const now = this.nowMs();
+      for (const [id, c] of this.consents) {
+        if (c.expiresAt <= now) this.consents.delete(id);
+      }
+      const standingConsent: ConsentRecord = {
+        id: newId(),
+        profileId: profile.id,
+        targetOrigin,
+        scopeKey,
+        categories: consentCategories,
+        createdAt: now,
+        expiresAt: now + 10 * 60 * 1000,
+        perRunId: run.runId,
+        sessionId: run.sessionId
+      };
+      this.consents.set(standingConsent.id, standingConsent);
+      run.consent = standingConsent;
     } else {
       this.setState(run, 'NEEDS_CONSENT');
       const consentResult = await this.requestConsentAndWait({
@@ -1079,6 +1129,89 @@ export class AIManager implements RunHost {
     });
   }
 
+  private async resolveImplicitExamFocus(run: RunRecord): Promise<void> {
+    const text = run.request.userText || '';
+    if (run.lockedTargetExamId || run.explicitExamMatch) return;
+    const recencyCue = /最近一次|最新一次|最近.{0,4}考试|最新.{0,4}考试|上次|上一次|前一次|上上次/.test(text);
+    const anchor = run.targetExamId;
+    if (!recencyCue) {
+      // 当前上下文/会话已有考试焦点时保持不变；纯问候不定位；其余无考试上下文的数据问题默认对齐当前学科最近一场考试。
+      if (anchor || run.frozenContext.examId) return;
+      if (/^(你好|您好|hi|hello|谢谢|感谢|你是谁|在吗|你能做什么|你可以做什么|帮助|help)[！!。.?~\s]*$/i.test(text.trim())) return;
+    }
+
+    const catalog: LocalExamInfo[] = [];
+    try {
+      const res = await this.deps.bridge.toolQuery(
+        'get_exam_catalog',
+        {},
+        {
+          workspaceId: run.authorizedAccess.workspaceId,
+          allowCrossClass: run.authorizedAccess.allowCrossClass,
+          ...(run.authorizedAccess.allowedClassIds ? { allowedClassIds: [...run.authorizedAccess.allowedClassIds] } : {}),
+          dataRevision: run.runRevision,
+          maxRows: 100
+        }
+      );
+      const rows = Array.isArray(res?.rows) ? res.rows : [];
+      for (const r of rows) {
+        const rec = r as Record<string, unknown>;
+        const id = String(rec.examId ?? rec.id ?? '');
+        if (!id) continue;
+        const name = String(rec.name ?? rec.examName ?? id);
+        const examDate = String(rec.examDate ?? rec.exam_date ?? '');
+        const subjectCodes = Array.isArray(rec.subjectCodes)
+          ? (rec.subjectCodes as unknown[]).filter((x): x is string => typeof x === 'string')
+          : undefined;
+        catalog.push({
+          id,
+          name,
+          examDate,
+          ...(typeof rec.examType === 'string' ? { examType: rec.examType } : {}),
+          ...(typeof rec.status === 'string' ? { status: rec.status } : {}),
+          ...(subjectCodes ? { subjectCodes } : {}),
+          ...(typeof rec.participantCount === 'number' ? { participantCount: rec.participantCount } : {})
+        });
+        run.idToEntity.set(id, { kind: 'exam', id, label: name, extra: { examDate } });
+      }
+    } catch {
+      return;
+    }
+    if (!catalog.length) return;
+
+    const subjectHint = run.subjectCode || run.frozenContext.subjectCode || 'history';
+    const resolved = resolveExamFromText(text, catalog, { ...(anchor ? { anchorId: anchor } : {}), subjectHint });
+    const exam = resolved.exam;
+    if (!exam) return;
+    if (exam.id !== run.targetExamId) {
+      run.targetExamId = exam.id;
+      run.aliases.register('exam', exam.id);
+      const prevLabel = anchor ? run.idToEntity.get(anchor)?.label : undefined;
+      if (resolved.reason === 'explicit' && prevLabel && prevLabel !== exam.name) {
+        run.scopeNotes.push(`已按问题匹配考试：${exam.name}`);
+      } else if (recencyCue) {
+        run.scopeNotes.push(`已按当前学科定位考试：${exam.name}`);
+      }
+      if (resolved.note) run.scopeNotes.push(resolved.note);
+      run.lastFocus = { ...(run.lastFocus || {}), examId: exam.id };
+      this.sessionFocus.set(run.sessionId, { ...run.lastFocus });
+    } else {
+      run.aliases.register('exam', exam.id);
+    }
+
+    // “最近一次/最新考试”类问题补充上一场同学科考试作为基线，便于“比较最近两次”直接对齐口径。
+    if (/最近一次|最新一次|最近.{0,4}考试|最新.{0,4}考试/.test(text) && !run.frozenContext.baselineExamId) {
+      const sorted = [...catalog].sort((a, b) => a.examDate.localeCompare(b.examDate) || a.id.localeCompare(b.id));
+      const applicable = sorted.filter((e) => !e.subjectCodes?.length || e.subjectCodes.includes(subjectHint));
+      const idx = applicable.findIndex((e) => e.id === exam.id);
+      const prev = idx > 0 ? applicable[idx - 1] : undefined;
+      if (prev) {
+        run.frozenContext.baselineExamId = prev.id;
+        run.aliases.register('exam', prev.id);
+      }
+    }
+  }
+
   private async resolveScopeAndIdentity(
     run: RunRecord,
     dirText: Array<{ kind: string; id: string; label: string; extra?: Record<string, unknown> }>
@@ -1122,11 +1255,30 @@ export class AIManager implements RunHost {
     this.sessionFocus.set(run.sessionId, { ...focus });
 
     // Explicit name matches inside userText (exact full label contained in question).
-    const studentMatchItems = (dirText || [])
-      .filter((i) => i.kind === 'student' && typeof i.label === 'string' && i.label.length >= 2 && userText.includes(i.label))
-      .map((item, idx) => ({ item, pos: userText.indexOf(item.label), order: idx }))
-      .sort((a, b) => a.pos - b.pos || a.order - b.order)
-      .map((x) => x.item);
+    // Prefer the longest name at an overlapping span so "林宁安" is not shadowed by another student "林宁".
+    const rawStudentMatches = (dirText || [])
+      .filter((i) => i.kind === 'student' && typeof i.label === 'string' && i.label.length >= 2 && userText.includes(i.label));
+    const longestFirst = [...rawStudentMatches].sort((a, b) => b.label.length - a.label.length);
+    const keptStudents: typeof rawStudentMatches = [];
+    for (const item of longestFirst) {
+      const label = item.label;
+      let idx = userText.indexOf(label);
+      let covered = false;
+      while (idx >= 0) {
+        const start = idx;
+        const end = idx + label.length;
+        const isCovered = keptStudents.some((c) => {
+          const ci = userText.indexOf(c.label);
+          return ci >= 0 && ci <= start && ci + c.label.length >= end;
+        });
+        if (isCovered) { covered = true; break; }
+        idx = userText.indexOf(label, idx + 1);
+      }
+      if (!covered) keptStudents.push(item);
+    }
+    const studentMatchItems = keptStudents.sort(
+      (a, b) => userText.indexOf(a.label) - userText.indexOf(b.label) || b.label.length - a.label.length
+    );
 
     const examMatchItems = (dirText || [])
       .filter((i) => i.kind === 'exam' && typeof i.label === 'string' && i.label.length >= 2 && userText.includes(i.label))
@@ -1343,6 +1495,33 @@ export class AIManager implements RunHost {
     return true;
   }
 
+  private async loadRecentHistory(run: RunRecord): Promise<void> {
+    try {
+      const probe = await this.deps.bridge.listMessages(run.sessionId, 1, 1);
+      const total = typeof probe?.total === 'number' ? probe.total : 0;
+      if (total <= 0) return;
+      const pageSize = 20;
+      const lastPage = Math.max(1, Math.ceil(total / pageSize));
+      const res = await this.deps.bridge.listMessages(run.sessionId, lastPage, pageSize);
+      const items = Array.isArray(res?.items) ? res.items : [];
+      const history: Array<{ role: 'user' | 'assistant'; text: string; localText?: string }> = [];
+      for (const m of items) {
+        const rec = m as Record<string, unknown>;
+        const role = rec.role === 'USER' ? 'user' : rec.role === 'ASSISTANT' ? 'assistant' : null;
+        if (!role) continue;
+        if (role === 'user' && rec.requestId === run.clientRequestId) continue;
+        const sanitized = String(rec.sanitizedContent ?? rec.sanitized_content ?? '').trim();
+        const local = String(rec.localContent ?? rec.local_content ?? rec.local_content_nullable ?? '').trim();
+        const text = (sanitized || local).slice(0, 1500);
+        if (!text) continue;
+        history.push({ role, text, ...(local ? { localText: local.slice(0, 1500) } : {}) });
+      }
+      if (history.length) run.recentHistory = history.slice(-8);
+    } catch {
+      // 历史对话仅用于多轮理解，读取失败不影响当前问题。
+    }
+  }
+
   private async suspendForClarification(
     run: RunRecord,
     options: ClarificationOptionInternal[],
@@ -1532,9 +1711,12 @@ export class AIManager implements RunHost {
     return { runId, cancelled: true, state: 'CANCELLED' };
   }
 
-  async getEvidence(input: { runId: string; evidenceId: string }): Promise<EvidenceCard> {
-    if (!input || typeof input.runId !== 'string' || typeof input.evidenceId !== 'string') {
-      throw new AppError('INVALID_ARGUMENT', '查询证据需要 runId 与 evidenceId');
+  async getEvidence(input: { runId?: string; evidenceId: string }): Promise<EvidenceDetail> {
+    if (!input || typeof input.evidenceId !== 'string' || !input.evidenceId) {
+      throw new AppError('INVALID_ARGUMENT', '查询证据需要 evidenceId');
+    }
+    if (input.runId !== undefined && (typeof input.runId !== 'string' || !input.runId)) {
+      throw new AppError('INVALID_ARGUMENT', 'runId 格式不合法');
     }
     if (this.clearedEvidenceIds.has(input.evidenceId)) {
       throw new AppError('NOT_FOUND', '证据不属于该运行或已被清理');
@@ -1546,47 +1728,98 @@ export class AIManager implements RunHost {
     } catch {
       rec = null;
     }
-    if (!rec) {
+
+    if (rec) {
+      const recRunId = String(rec.runId ?? rec.run_id ?? '');
+      if (input.runId && recRunId !== input.runId) {
+        throw new AppError('NOT_FOUND', '证据不属于该运行或已被清理');
+      }
+      // Always build detail from the persisted record so historical sessions (even before a restart) show real rows.
+      const toolName = String(rec.toolName ?? rec.tool_name ?? '');
+      const dataRevision = Number(rec.dataRevision ?? rec.data_revision ?? 0);
+      const metricVersion = String(rec.metricVersion ?? rec.metric_version ?? METRIC_VERSION);
+      const q: any = safeParseJson(rec.queryResultJson ?? rec.query_result_json, {});
+      const scopeParsed = safeParseJson(rec.scopeJson ?? rec.scope_json, null);
+      const scope: AnalysisScope =
+        scopeParsed && typeof scopeParsed === 'object' && Array.isArray(scopeParsed.examIds)
+          ? (scopeParsed as AnalysisScope)
+          : { examIds: [], populationMode: 'EXAM_PARTICIPANTS' };
+      const sourceRefsRaw = safeParseJson(rec.sourceRefIdsJson ?? rec.source_ref_ids_json, []);
+      const sourceRefs: string[] = Array.isArray(sourceRefsRaw) ? sourceRefsRaw.filter((s) => typeof s === 'string') : [];
+      const cardPart = q && typeof q === 'object' ? q.card : undefined;
+      const rows: Record<string, unknown>[] = q && Array.isArray(q.rows) ? q.rows : [];
+      const summary = q && q.summary && typeof q.summary === 'object' ? (q.summary as Record<string, unknown>) : undefined;
+      let totalCount = typeof q?.totalCount === 'number' ? q.totalCount
+        : typeof cardPart?.totalCount === 'number' ? cardPart.totalCount
+          : typeof summary?.totalCount === 'number' ? summary.totalCount : -1;
+      if (totalCount < 0) {
+        const m = String(cardPart?.querySummary || '').match(/总计\s*(\d+)\s*条/);
+        totalCount = m ? Number(m[1]) : rows.length;
+      }
+      const values = Array.isArray(cardPart?.values)
+        ? (cardPart.values as EvidenceCard['values'])
+        : extractMetricValuesFromRows(rows, sourceRefs);
+      const card: EvidenceCard = {
+        evidenceId: String(rec.id || input.evidenceId),
+        label: cardPart?.label || (q && q.label) || '本地核查证据',
+        querySummary: cardPart?.querySummary || (q && q.querySummary) || `本地工具 ${toolName} 证据记录`,
+        dataRevision,
+        metricVersion,
+        scope,
+        values,
+        sourceRefs,
+        ...(cardPart?.localAction ? { localAction: cardPart.localAction } : {}),
+        ...(cardPart?.previewColumns ? { previewColumns: cardPart.previewColumns } : {}),
+        ...(cardPart?.previewRows ? { previewRows: cardPart.previewRows } : {}),
+        rowCount: rows.length,
+        totalCount
+      };
+      const factTable = buildLocalFactTable(toolName, rows, { ...(summary || {}), totalCount }, card, []);
+      if (!card.previewColumns) card.previewColumns = (factTable.columns || []).slice(0, 4);
+      if (!card.previewRows) {
+        card.previewRows = (factTable.rows || []).slice(0, 2).map((row) => {
+          const o: Record<string, string | number | null> = {};
+          for (const c of card.previewColumns || []) o[c] = row[c] ?? null;
+          return o;
+        });
+      }
+      const sourceDetails: EvidenceSourceDetail[] = Array.isArray(rec.sourceDetails) ? (rec.sourceDetails as EvidenceSourceDetail[]) : [];
+      return {
+        ...card,
+        toolName,
+        rowCount: rows.length,
+        totalCount,
+        factTable,
+        ...(summary ? { summary } : {}),
+        sourceDetails,
+        sourceRefCount: sourceRefs.length
+      };
+    }
+
+    // Fallback for in-memory-only runs (evidence persistence intentionally skipped).
+    const run = input.runId
+      ? this.runs.get(input.runId)
+      : [...this.runs.values()].find((r) => Boolean(r.store.getMeta(input.evidenceId)));
+    const meta = run?.store.getMeta(input.evidenceId);
+    if (!run || !meta || (input.runId && run.runId !== input.runId)) {
       throw new AppError('NOT_FOUND', '证据不属于该运行或已被清理');
     }
-    const recRunId = String(rec.runId ?? rec.run_id ?? '');
-    if (recRunId !== input.runId) {
-      throw new AppError('NOT_FOUND', '证据不属于该运行或已被清理');
-    }
-
-    const run = this.runs.get(input.runId);
-    const inMemory = run?.store.cards.find((c) => c.evidenceId === input.evidenceId);
-    if (inMemory) {
-      return structuredClone(inMemory);
-    }
-
-    // Reconstruct from persisted evidence record.
-    const q = safeParseJson(rec.queryResultJson ?? rec.query_result_json, {});
-    const scopeParsed = safeParseJson(rec.scopeJson ?? rec.scope_json, null);
-    const scope: AnalysisScope =
-      scopeParsed && typeof scopeParsed === 'object' && Array.isArray(scopeParsed.examIds)
-        ? (scopeParsed as AnalysisScope)
-        : { examIds: [], populationMode: 'EXAM_PARTICIPANTS' };
-    const sourceRefsRaw = safeParseJson(rec.sourceRefIdsJson ?? rec.source_ref_ids_json, []);
-    const sourceRefs: string[] = Array.isArray(sourceRefsRaw) ? sourceRefsRaw.filter((s) => typeof s === 'string') : [];
-    const cardPart = q && typeof q === 'object' ? q.card : undefined;
-    const rows = q && Array.isArray(q.rows) ? q.rows : [];
-    const values = Array.isArray(cardPart?.values)
-      ? (cardPart.values as EvidenceCard['values'])
-      : extractMetricValuesFromRows(rows, sourceRefs);
-
-    const card: EvidenceCard = {
-      evidenceId: String(rec.id || input.evidenceId),
-      label: cardPart?.label || (q && q.label) || '本地核查证据',
-      querySummary: cardPart?.querySummary || (q && q.querySummary) || `本地工具 ${String(rec.toolName || rec.tool_name || '')} 证据记录`,
-      dataRevision: Number(rec.dataRevision ?? rec.data_revision ?? 0),
-      metricVersion: String(rec.metricVersion ?? rec.metric_version ?? METRIC_VERSION),
-      scope,
-      values,
-      sourceRefs,
-      ...(cardPart?.localAction ? { localAction: cardPart.localAction } : {})
+    const factTable = meta.factTable || buildLocalFactTable(meta.tool, meta.rows, meta.summary || {}, meta.card, []);
+    const rowCount = meta.rows.length;
+    const totalCount = meta.card.totalCount ?? (typeof meta.summary?.totalCount === 'number' ? meta.summary.totalCount : rowCount);
+    const previewRows = meta.card.previewRows || (factTable.rows || []).slice(0, 2);
+    return {
+      ...meta.card,
+      previewColumns: meta.card.previewColumns || (factTable.columns || []).slice(0, 4),
+      previewRows,
+      rowCount,
+      totalCount,
+      toolName: meta.tool,
+      factTable,
+      ...(meta.summary ? { summary: meta.summary } : {}),
+      sourceDetails: [],
+      sourceRefCount: meta.card.sourceRefs?.length || 0
     };
-    return card;
   }
 
   listProfiles(): ModelProfile[] {
@@ -1752,6 +1985,19 @@ export class AIManager implements RunHost {
   async setEnabled(enabled: boolean): Promise<{ enabled: boolean; disabled: boolean }> {
     const res = await this.setDisabled(!enabled);
     return { enabled: !res.disabled, disabled: res.disabled };
+  }
+
+  /**
+   * Process-exit cleanup: stop active AI work in memory WITHOUT persisting the disabled flag.
+   * Persisting disabled=true here would turn AI off for the next launch after every normal exit.
+   */
+  async shutdownForExit(): Promise<void> {
+    this.disabled = true;
+    const active = [...this.runs.values()].filter((r) => !r.doneSent);
+    await Promise.all(active.map((r) => this.cancelRunInternal(r).catch(() => undefined)));
+    this.consents.clear();
+    this.pendingConsents.clear();
+    this.pendingClarifications.clear();
   }
 
   getStatus(): { enabled: boolean; disabled: boolean; activeRuns: number; workspaceId: string; runtimeEngine: AIRuntimeEngine } {

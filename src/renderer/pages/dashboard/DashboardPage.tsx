@@ -45,15 +45,15 @@ export function DashboardPage() {
     const values = rows.map((t) => (anyRate ? t.meanRate : t.meanPoints));
     return {
       tooltip: { trigger: 'axis', valueFormatter: (v: any) => (v === null || v === undefined ? '—' : `${Number(v).toFixed(1)}${anyRate ? '%' : '分'}`) },
-      grid: { left: 46, right: 24, top: 30, bottom: 42 },
+      grid: { left: 48, right: 24, top: 44, bottom: 42 },
       xAxis: {
         type: 'category',
         data: rows.map((t) => `${t.examName}\n${examDateLabel(t.examDate)}`),
-        axisLabel: { fontSize: 11, lineHeight: 15, color: tokens.color.textSecondary }
+        axisLabel: { fontSize: 11, lineHeight: 15, color: tokens.color.textSecondary, interval: 0, hideOverlap: true }
       },
       yAxis: anyRate
-        ? { type: 'value', name: '得分率%', min: 0, max: 100, axisLabel: { color: tokens.color.textMuted } }
-        : { type: 'value', name: '均分', scale: true, axisLabel: { color: tokens.color.textMuted } },
+        ? { type: 'value', name: '得分率%', min: 0, max: 100, nameGap: 12, nameTextStyle: { color: tokens.color.textMuted, fontSize: 11, align: 'left' }, axisLabel: { color: tokens.color.textMuted, fontSize: 11 }, splitLine: { lineStyle: { color: '#eef2f7' } } }
+        : { type: 'value', name: '均分', scale: true, nameGap: 12, nameTextStyle: { color: tokens.color.textMuted, fontSize: 11, align: 'left' }, axisLabel: { color: tokens.color.textMuted, fontSize: 11 }, splitLine: { lineStyle: { color: '#eef2f7' } } },
       series: [{
         name: seriesName,
         type: 'line',

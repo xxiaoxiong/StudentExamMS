@@ -28,7 +28,7 @@
     "history V2-605=BLOCKED_ENV",
     "clean Windows environment acceptance not completed"
   ],
-  "sourceFingerprint": "b36be5a164e6f872b83fd16ca2e1ae962e8fcdb92724cd3abbc4507f48407646",
+  "sourceFingerprint": "ddbb81646a670c736c9973f69fc4ec9a1c025c4c01c8ac8a424d710c1f8aac14",
   "packageSha256": null,
   "gates": [
     {

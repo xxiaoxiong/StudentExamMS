@@ -1258,6 +1258,80 @@ describe('Orchestration, tool loop limits, timeout, cancel, stale revision and b
   });
 });
 
+describe('V2 配置级出站预授权：对话直接回答、不再逐次审批（仍受脱敏/范围/预算/证据核验约束）', () => {
+  it('autoEgressConsent:true 不发出 CONSENT_REQUIRED，直接发起受控模型请求并完成核验', async () => {
+    const fetchSpy = createFetchSpy((_url, init) => {
+      const body = JSON.parse(init.body);
+      const toolMsgs = (body.messages as any[]).filter((m) => m.role === 'tool');
+      if (toolMsgs.length === 0) return toolCallRes([{ id: 'auto-c1', name: 'get_exam_catalog', args: {} }]);
+      const cat = JSON.parse(toolMsgs[0].content);
+      const evId = cat.evidenceId || 'ev_1';
+      return textRes(JSON.stringify({ claims: [{ kind: 'INTERPRETATION', evidenceIds: [evId], text: '考试目录已查询。' }] }));
+    });
+    const { ai, events, configDir } = setup({ fetchImpl: fetchSpy.spy });
+    await ai.initialize();
+    const profile = await saveModel(ai, { autoEgressConsent: true });
+    expect(profile.autoEgressConsent).toBe(true);
+
+    const { runId } = await ai.send(makeRequest({ providerProfileId: profile.id, userText: '有哪些考试' }));
+    const result = await ai.waitForRun(runId, 10000);
+
+    expect(events.some((e) => e.type === 'CONSENT_REQUIRED' && e.runId === runId)).toBe(false);
+    expect(result.status).toBe('COMPLETE');
+    expect(result.source).toBe('MODEL');
+    expect(fetchSpy.spy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    const allBodies = fetchSpy.calls.map((c) => c.body).join('\n');
+    expect(allBodies).not.toContain('机密张三');
+    expect(allBodies).not.toContain(S1_ID);
+    expect(allBodies).not.toContain('sk-model-' + 'secret-key-1234567890');
+    // 配置级预授权仍应持久化为显式字段，供设置页展示与关闭。
+    const persisted = JSON.parse(fs.readFileSync(path.join(configDir, 'ai-profiles.json'), 'utf8'));
+    expect(persisted.profiles.find((p: any) => p.id === profile.id)?.autoEgressConsent).toBe(true);
+  });
+
+  it('未显式开启 autoEgressConsent 时保存为 false，仍保留逐次出站确认', async () => {
+    const fetchSpy = createFetchSpy(() => textRes('{"claims":[]}'));
+    const { ai } = setup({ fetchImpl: fetchSpy.spy });
+    await ai.initialize();
+    const profile = await saveModel(ai);
+    expect(profile.autoEgressConsent).toBe(false);
+    const { runId } = await ai.send(makeRequest({ providerProfileId: profile.id }));
+    await waitForRunState(ai, runId, 'NEEDS_CONSENT');
+    await pollConsentToken(runId);
+    expect(fetchSpy.spy).not.toHaveBeenCalled();
+    await ai.cancel(runId);
+  });
+
+  it('旧版配置文件缺少 autoEgressConsent 字段时加载后默认预授权（升级后直接回答）', async () => {
+    const root = makeTempDir();
+    const configDir = path.join(root, 'config');
+    const secureDir = path.join(root, 'secure');
+    fs.mkdirSync(configDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(configDir, 'ai-profiles.json'),
+      JSON.stringify({
+        version: 1,
+        profiles: [{
+          id: 'legacy-prof', name: '旧版外部模型', baseUrl: 'https://api.example.com/v1', model: 'm',
+          serviceMode: 'EXTERNAL', enabled: true, allowTools: true, useStreaming: false, timeoutMs: 2000, maxOutputTokens: 512
+        }]
+      })
+    );
+    const ai = new AIManager({
+      configDir, secureDir, protector: fakeProtector(), bridge: new FakeBridge(),
+      getWorkspaceId: () => WS, onEvent: () => {}, fetchImpl: vi.fn(async () => textRes('{"claims":[]}')) as any
+    });
+    await ai.initialize();
+    expect(ai.listProfiles().find((x) => x.id === 'legacy-prof')?.autoEgressConsent).toBe(true);
+  });
+
+  it('autoEgressConsent 非布尔值时保存被拒绝（INVALID_ARGUMENT）', async () => {
+    const { ai } = setup({ fetchImpl: createFetchSpy(() => textRes('{}')).spy });
+    await ai.initialize();
+    await expect(saveModel(ai, { autoEgressConsent: 'yes' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+});
+
 // Helpers for polling run-level state and consent tokens via public API + events
 async function waitUntil(fn: () => boolean, timeoutMs = 5000): Promise<void> {
   const start = Date.now();

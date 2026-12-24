@@ -184,6 +184,22 @@ export interface PendingConsentEntry {
   resolve: (result: { approved: boolean; cancelled?: boolean; consent?: ConsentRecord }) => void;
 }
 
+export interface LocalPlanResult {
+  blocks: import('../../shared/contracts/ai').AnswerBlock[];
+  status: AIResult['status'];
+  limitationCodes: string[];
+}
+
+export interface LocalExamInfo {
+  id: string;
+  name: string;
+  examDate: string;
+  examType?: string;
+  status?: string;
+  subjectCodes?: string[];
+  participantCount?: number;
+}
+
 export interface LocalToolOutcome {
   ok: boolean;
   stale?: boolean;
@@ -256,6 +272,8 @@ export interface RunRecord {
   blockedFingerprints: Set<string>;
   fingerprintCounts: Map<string, number>;
   fingerprintResults: Map<string, LocalToolOutcome>;
+  /** 已向教师提示过的重复调用指纹，避免同一运行内重复刷屏同样的说明。 */
+  duplicateWarned?: Set<string>;
   totalToolCalls: number;
   toolRounds: number;
   scopeEgressRestricted: boolean;
@@ -269,6 +287,8 @@ export interface RunRecord {
   sessionUpserted: boolean;
   sessionTitle?: string;
   lastFocus: SessionFocus;
+  /** 本会话此前最近的对话（已脱敏），用于多轮追问与“总结下”等指令。 */
+  recentHistory?: Array<{ role: 'user' | 'assistant'; text: string; localText?: string }>;
   wakeClarification?: () => void;
   localFactBlocks: Array<{ evidenceId: string; block: import('../../shared/contracts/ai').AnswerBlock }>;
   evidenceRows: Map<string, { tool: string; rows: Record<string, unknown>[]; summary?: Record<string, unknown> }>;

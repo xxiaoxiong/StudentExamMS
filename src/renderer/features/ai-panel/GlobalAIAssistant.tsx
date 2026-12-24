@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { Alert, Button, Checkbox, Collapse, Divider, Drawer, Input, List, Modal, Select, Space, Spin, Switch, Tag, Tooltip, Typography } from 'antd';
 import {
-  CloseOutlined, DeleteOutlined, DownOutlined, HistoryOutlined, PlusOutlined, RobotOutlined,
+  BulbOutlined, CloseOutlined, DeleteOutlined, DownOutlined, HistoryOutlined, InfoCircleOutlined, PlusOutlined, RobotOutlined,
   SendOutlined, StopOutlined, LockOutlined, UnlockOutlined, DatabaseOutlined, RightOutlined
 } from '@ant-design/icons';
-import type { AIResult, AIRunEvent, AnswerBlock, EvidenceCard, PageContext, AIRequest } from '../../../shared/contracts/ai';
+import type { AIResult, AIRunEvent, AnswerBlock, EvidenceCard, EvidenceDetail, PageContext, AIRequest } from '../../../shared/contracts/ai';
 import { callApi, friendlyError } from '../../api';
 import { useContextStore } from '../../stores/context';
 import { formatDateTime, statusLabel } from '../../utils/format';
@@ -42,20 +42,22 @@ export const CATEGORY_LABELS: Record<string, string> = {
 
 // V2 history-only suggestion prompts: context-aware, never mention other subjects or total scores.
 const HISTORY_EXAMPLES_STUDENT = [
-  '查看他的历史趋势和需要复核的题目',
-  '他最近的历史失分主要在哪类题？',
+  '查看他的历史成绩和趋势',
+  '他哪道题失分最多？',
+  '他的跟进记录有哪些？',
   '根据当前证据生成一份跟进草稿'
 ];
 const HISTORY_EXAMPLES_EXAM = [
   '这次班级主要失分在哪里？',
   '这次历史均分是多少，实际参加多少人？',
-  '哪些学生历史明显退步？请给出证据',
+  '最难的题是哪几道',
+  '这次历史前5名是谁',
   '分析这次考试，给一份教学讲评草稿'
 ];
 const HISTORY_EXAMPLES_EMPTY = [
-  '如何导入一份历史成绩单？',
-  '第一次使用需要先建班级吗？',
-  '没有花名册怎么导入历史成绩？'
+  '工作区数据总览',
+  '最近一次考试整体情况',
+  '如何导入一份历史成绩单？'
 ];
 
 const TOOL_BUSINESS_LABELS: Record<string, string> = {
@@ -72,7 +74,19 @@ const TOOL_BUSINESS_LABELS: Record<string, string> = {
   get_followup_summary: '正在查看教学跟进',
   get_data_quality: '正在检查历史数据缺口',
   get_evidence_details: '正在核对证据详情',
-  get_knowledge_trend: '正在查看历史知识点覆盖'
+  get_knowledge_trend: '正在查看历史知识点覆盖',
+  local_workspace_overview: '正在汇总工作区数据',
+  local_list_classes: '正在读取班级列表',
+  local_list_students: '正在读取学生名单',
+  local_get_exam_detail: '正在汇总考试整体情况',
+  local_get_class_ranking: '正在计算成绩排名',
+  local_get_question_catalog: '正在分析逐题得分',
+  local_get_absentees: '正在核对缺考与未选考名单',
+  local_get_knowledge_catalog: '正在读取知识点/题型标签',
+  local_get_followup_details: '正在读取教学跟进记录',
+  local_get_report_history: '正在读取报告导出记录',
+  local_get_import_history: '正在读取导入批次记录',
+  local_search: '正在检索全部数据'
 };
 
 export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
@@ -100,7 +114,7 @@ export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
       next.streamedBlocks = [...(next.streamedBlocks || []), ev.block];
       break;
     case 'WARNING':
-      next.warnings.push(ev.message);
+      if (ev.message && !next.warnings.includes(ev.message)) next.warnings.push(ev.message);
       break;
     case 'CLARIFICATION':
       next.clarification = { token: ev.clarificationToken, options: ev.options };
@@ -127,8 +141,25 @@ export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
       next.dataRevision = r.dataRevision;
       next.usage = r.usage;
       next.state = r.state || (r.status === 'COMPLETE' ? 'COMPLETE' : r.status);
-      next.stateLabel = r.state === 'CANCELLED' ? '已取消' : r.status === 'COMPLETE' ? '已完成' : r.status === 'PARTIAL' ? '已完成（含限制或部分结果）' : r.status === 'CLARIFICATION' ? '需要补充信息' : '未完成';
-      next.blocks = r.answerBlocks?.length ? r.answerBlocks : (entry.streamedBlocks || []);
+      next.stateLabel = r.state === 'CANCELLED'
+        ? '已取消'
+        : r.status === 'COMPLETE'
+          ? '已完成'
+          : r.status === 'PARTIAL'
+            ? '已完成（含限制或部分结果）'
+            : r.status === 'CLARIFICATION'
+              ? '需要补充信息'
+              : r.answerBlocks?.some((b) => b.type === 'fact-table')
+                ? '已给出本地结果'
+                : '未完成';
+      const rawBlocks = r.answerBlocks?.length ? r.answerBlocks : (entry.streamedBlocks || []);
+      const seenBlocks = new Set<string>();
+      next.blocks = rawBlocks.filter((b) => {
+        const key = `${b.type}|${b.title || ''}|${b.content || ''}`;
+        if (seenBlocks.has(key)) return false;
+        seenBlocks.add(key);
+        return true;
+      });
       const merged = [...next.cards, ...(r.evidenceCards || [])];
       const dedup = new Map<string, EvidenceCard>();
       for (const c of merged) if (!dedup.has(c.evidenceId)) dedup.set(c.evidenceId, c);
@@ -144,40 +175,254 @@ export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
   return next;
 }
 
+const METRIC_LABEL_CN: Record<string, string> = {
+  POINTS: '分数', SCORE_RATE: '得分率', RANK: '名次', MEAN: '均分', QUESTION_LOSS: '失分'
+};
+
 export function EvidenceCardView({ card, onOpenDetail }: { card: EvidenceCard; onOpenDetail: (c: EvidenceCard) => void }) {
   const navigate = useNavigate();
   const jump = () => {
     const a = card.localAction;
     if (!a) return;
+    const scopeExamId = card.scope?.examIds?.[0] || '';
     if (a.kind === 'OPEN_STUDENT') navigate(`/students/${encodeURIComponent(a.entityId)}`);
-    else if (a.kind === 'OPEN_EXAM') navigate(`/exams/${encodeURIComponent(a.entityId)}`);
-    else if (a.kind === 'OPEN_COMPARE') navigate('/compare');
-    else if (a.kind === 'OPEN_QUESTION') navigate(`/questions?questionId=${encodeURIComponent(a.entityId)}`);
-    else navigate('/data');
+    else if (a.kind === 'OPEN_EXAM') navigate(a.entityId ? `/exams/${encodeURIComponent(a.entityId)}` : '/exams');
+    else if (a.kind === 'OPEN_COMPARE') navigate(a.entityId ? `/exams/${encodeURIComponent(a.entityId)}?tab=students` : '/exams');
+    else if (a.kind === 'OPEN_QUESTION') {
+      const examId = scopeExamId;
+      navigate(examId ? `/exams/${encodeURIComponent(examId)}?tab=questions` : '/exams');
+    } else navigate('/exams');
   };
   const previewVals = (card.values || []).slice(0, 3);
+  const hasTablePreview = Boolean(card.previewRows?.length && card.previewColumns?.length);
   return (
     <div style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 10px', background: '#fbfdff', marginBottom: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 12, color: '#133a5e' }}>{card.label}</strong>
         <Space size={4}>
           <Tag style={{ fontSize: 11, marginInlineEnd: 0 }}>R{card.dataRevision}</Tag>
-          {card.localAction ? <Button size="small" type="link" style={{ padding: 0, fontSize: 12 }} onClick={jump}>下钻 <RightOutlined style={{ fontSize: 10 }} /></Button> : null}
-          <Button size="small" type="link" style={{ padding: 0, fontSize: 12 }} onClick={() => onOpenDetail(card)}>详情</Button>
+          {card.localAction ? (
+            <Button size="small" type="link" style={{ padding: 0, fontSize: 12 }} onClick={jump} data-testid="evidence-card-jump">
+              {card.localAction.kind === 'OPEN_EXAM' && !card.localAction.entityId ? '去考试页' : '下钻'} <RightOutlined style={{ fontSize: 10 }} />
+            </Button>
+          ) : null}
+          <Button size="small" type="link" style={{ padding: 0, fontSize: 12 }} onClick={() => onOpenDetail(card)} data-testid="evidence-card-detail-btn">详情</Button>
         </Space>
       </div>
       <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{card.querySummary}</div>
-      {previewVals.length > 0 ? (
+      {hasTablePreview ? (
+        <div style={{ marginTop: 6, overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 11.5 }} data-testid="evidence-card-preview">
+            <thead>
+              <tr>
+                {card.previewColumns!.slice(0, 4).map((c) => (
+                  <th key={c} style={{ background: '#f1f5f9', border: '1px solid #e8eef5', padding: '3px 6px', textAlign: 'left', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {card.previewRows!.slice(0, 2).map((r, i) => (
+                <tr key={i}>
+                  {card.previewColumns!.slice(0, 4).map((c) => (
+                    <td key={c} style={{ border: '1px solid #eef2f6', padding: '3px 6px', color: '#334155', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {r[c] === null || r[c] === undefined || r[c] === '' ? '—' : String(r[c])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : previewVals.length > 0 ? (
         <div style={{ fontSize: 12, marginTop: 4, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {previewVals.map((v, i) => (
-            <span key={i} style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {v.value === null || v.value === undefined ? '—' : Number(v.value.toFixed(v.precision ?? 1))}{v.unit === 'percent' ? '%' : v.unit === 'point' ? '分' : v.unit === 'rank' ? '名' : ''}
+            <span key={i} style={{ fontVariantNumeric: 'tabular-nums', color: '#334155' }}>
+              {METRIC_LABEL_CN[String(v.metric)] || String(v.metric)} {v.value === null || v.value === undefined ? '—' : Number(v.value.toFixed(v.precision ?? 1))}{v.unit === 'percent' ? '%' : v.unit === 'point' ? '分' : v.unit === 'rank' ? '名' : ''}
             </span>
           ))}
         </div>
-      ) : null}
-      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>可核查来源 {card.sourceRefs?.length || 0} 处 · 指标版本 {card.metricVersion}</div>
+      ) : (
+        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>本地检索记录 · 点击“详情”查看完整结果与来源</div>
+      )}
+      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+        {card.sourceRefs?.length ? `来源引用 ${card.sourceRefs.length} 处（详情可查文件与位置）` : '本地业务库直接检索 · 详情可查看来源说明'}
+      </div>
     </div>
+  );
+}
+
+const SOURCE_KIND_CN: Record<string, string> = {
+  DIRECT_CELL: '直接单元格', RULE_DERIVED: '规则推导', MANUAL: '人工录入', COMPUTED: '计算汇总'
+};
+
+const SUMMARY_LABEL_CN: Record<string, string> = {
+  totalCount: '总计', validCount: '有效人数', participantCount: '参考人数', subjectCount: '科目数',
+  questionCount: '题目数', absentCount: '缺考人数', hitCount: '命中数', baselineExamName: '基线考试', currentExamName: '本次考试',
+  examName: '考试', className: '班级', populationMode: '统计口径', metricName: '指标'
+};
+
+/**
+ * Shared evidence detail modal: fetches full persisted rows + Chinese fact table + source locations
+ * from ai.getEvidence (works for both live messages and reopened historical sessions, even without runId).
+ */
+export function EvidenceDetailModal({ target, onClose }: { target: { card: EvidenceCard; runId?: string } | null; onClose: () => void }) {
+  const [detail, setDetail] = useState<EvidenceDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setDetail(null);
+    setLoadError(null);
+    if (!target) return;
+    setLoading(true);
+    const params = target.runId ? { runId: target.runId, evidenceId: target.card.evidenceId } : { evidenceId: target.card.evidenceId };
+    callApi<EvidenceDetail>(() => window.studyAPI.ai.getEvidence(params))
+      .then((r) => { if (alive) setDetail(r); })
+      .catch((err) => { if (alive) setLoadError(err instanceof Error ? err.message : String(err)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [target]);
+
+  const table = detail?.factTable && detail.factTable.type === 'fact-table' ? detail.factTable : null;
+  const tColumns = table?.columns?.length ? table.columns : (table?.rows?.[0] ? Object.keys(table.rows[0]) : []);
+  const tRows = (table?.rows || []).slice(0, 50);
+  const totalRows = detail ? detail.totalCount : (target?.card.totalCount ?? target?.card.rowCount);
+  const rowCount = detail ? detail.rowCount : target?.card.rowCount;
+  const summaryEntries = detail?.summary
+    ? Object.entries(detail.summary).filter(([k, v]) => SUMMARY_LABEL_CN[k] && (typeof v === 'string' || typeof v === 'number') && v !== '').slice(0, 10)
+    : [];
+
+  return (
+    <Modal
+      title="证据卡核查详情（本地视图）"
+      open={Boolean(target)}
+      onCancel={onClose}
+      width={860}
+      footer={<Button onClick={onClose}>关闭</Button>}
+      data-testid="evidence-detail-modal"
+    >
+      {target ? (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+            <Typography.Text strong style={{ fontSize: 14 }}>{detail?.label || target.card.label}</Typography.Text>
+            <Tag style={{ marginInlineEnd: 0 }}>数据版本 R{detail?.dataRevision ?? target.card.dataRevision}</Tag>
+            {totalRows !== undefined ? <span style={{ fontSize: 12, color: '#64748b' }}>本次返回 {rowCount ?? 0} 条 / 总计 {totalRows} 条记录</span> : null}
+          </div>
+          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 8 }}>
+            {detail?.querySummary || target.card.querySummary}
+          </Typography.Paragraph>
+          <Divider style={{ margin: '8px 0' }} />
+
+          {loading ? <div style={{ padding: '14px 0', fontSize: 12, color: '#64748b' }}><Spin size="small" /> 正在从本地持久化证据库读取完整记录…</div> : null}
+          {loadError ? (
+            <Alert
+              type="info" showIcon style={{ marginBottom: 10 }}
+              message="未能读取持久化明细，以下展示卡片内已缓存的信息"
+              description={`原因：${loadError}（若已清空历史或证据未落库，可重新提问生成新证据）`}
+            />
+          ) : null}
+
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#334155', margin: '6px 0' }}>已核查结果明细</div>
+          {table ? (
+            tRows.length > 0 && tColumns.length > 0 ? (
+              <div style={{ overflowX: 'auto', maxHeight: 320, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 6 }} data-testid="evidence-detail-table">
+                <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      {tColumns.map((c, i) => (
+                        <th key={`${c}-${i}`} style={{ position: 'sticky', top: 0, background: '#f1f5f9', borderBottom: '1px solid #dbe3ee', borderRight: '1px solid #e2e8f0', padding: '5px 8px', textAlign: 'left', whiteSpace: 'nowrap', color: '#1e293b' }}>
+                          {table.columns?.[i] || c}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tRows.map((r, ri) => (
+                      <tr key={ri}>
+                        {tColumns.map((c, ci) => {
+                          const colKey = table.columns?.[ci] || c;
+                          const val = r[colKey];
+                          return (
+                            <td key={c} style={{ borderBottom: '1px solid #eef2f6', borderRight: '1px solid #f1f5f9', padding: '5px 8px', whiteSpace: 'nowrap', color: '#334155', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis' }} title={val === null || val === undefined ? '' : String(val)}>
+                              {val === null || val === undefined || val === '' ? '—' : String(val)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {(detail?.rowCount ?? 0) > 50 ? <div style={{ fontSize: 11, color: '#64748b', padding: '4px 8px', background: '#f8fafc' }}>仅展示前 50 条（本次返回 {detail?.rowCount} 条）；上方对话中的事实表同样来自这批本地记录。</div> : null}
+              </div>
+            ) : (
+              <div style={{ fontSize: 12, color: '#64748b', background: '#f8fafc', padding: '10px 12px', borderRadius: 6 }} data-testid="evidence-detail-empty">
+                该查询本次返回 0 条匹配记录{totalRows !== undefined ? `（总计 ${totalRows} 条）` : ''}；未匹配到数据，不是显示丢失。
+              </div>
+            )
+          ) : !loading && !loadError ? (
+            <div style={{ fontSize: 12, color: '#64748b' }}>正在准备表格…</div>
+          ) : null}
+          {table?.content ? <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 6 }}>{table.content}</div> : null}
+
+          {summaryEntries.length > 0 ? (
+            <div style={{ fontSize: 12, color: '#475569', marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              {summaryEntries.map(([k, v]) => (
+                <span key={k} style={{ background: '#f1f5f9', borderRadius: 4, padding: '2px 8px' }}>{SUMMARY_LABEL_CN[k]}：{String(v)}</span>
+              ))}
+            </div>
+          ) : null}
+
+          <Divider style={{ margin: '10px 0' }} />
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 6 }} data-testid="evidence-detail-source">
+            数据来源与追溯{detail ? `（来源引用 ${detail.sourceRefCount} 处）` : ''}
+          </div>
+          {detail && detail.sourceDetails.length > 0 ? (
+            <div>
+              <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
+                <thead>
+                  <tr>
+                    {['来源文件', '工作表', '位置', '方式', '说明'].map((h) => (
+                      <th key={h} style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', padding: '5px 8px', textAlign: 'left', color: '#475569' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.sourceDetails.map((s) => (
+                    <tr key={s.id}>
+                      <td style={{ padding: '5px 8px', borderBottom: '1px solid #f1f5f9' }}>{s.fileDisplayName || '—'}</td>
+                      <td style={{ padding: '5px 8px', borderBottom: '1px solid #f1f5f9' }}>{s.sheetName || '—'}</td>
+                      <td style={{ padding: '5px 8px', borderBottom: '1px solid #f1f5f9' }}>
+                        {(() => {
+                          const base = s.cellRange || (s.rowNumber ? `第 ${s.rowNumber} 行` : '');
+                          const pos = [base, s.columnLabel].filter(Boolean).join(' · ');
+                          return pos || '—';
+                        })()}
+                      </td>
+                      <td style={{ padding: '5px 8px', borderBottom: '1px solid #f1f5f9' }}>{SOURCE_KIND_CN[String(s.sourceKind)] || s.sourceKind || '—'}</td>
+                      <td style={{ padding: '5px 8px', borderBottom: '1px solid #f1f5f9', color: '#64748b' }}>{s.description ? String(s.description).slice(0, 40) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {detail.sourceRefCount > detail.sourceDetails.length ? (
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>仅展示前 {detail.sourceDetails.length} 处来源定位，共 {detail.sourceRefCount} 处引用（通常对应多条成绩/排名的原始单元格）。</div>
+              ) : null}
+            </div>
+          ) : (
+            <div style={{ fontSize: 12, color: '#64748b', background: '#f8fafc', borderRadius: 6, padding: '8px 10px', lineHeight: 1.65 }}>
+              本条结果由本地业务数据库直接查询/汇总得到（例如考试目录、班级列表、题目统计等），并非只来自某一个 Excel 单元格，因此没有单元格级来源编号；可结合上方查询条件与数据版本 R{detail?.dataRevision ?? target.card.dataRevision} 核对，或在对应考试的「数据」页查看原始导入批次与文件。
+            </div>
+          )}
+
+          {detail ? (
+            <div style={{ marginTop: 10, fontSize: 12, color: '#166534' }} data-testid="evidence-detail-verified">
+              ✓ 已从本地持久化证据库核验并读取上述完整记录（非仅模型文本）
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </Modal>
   );
 }
 
@@ -212,14 +457,29 @@ export function BlockView({ b }: { b: AnswerBlock }) {
   }
   if (b.type === 'suggestion' || b.verification === 'INTERPRETATION') {
     return (
-      <Alert style={{ margin: '6px 0' }} type="info" showIcon={false}
-        message={<div style={{ fontSize: 12 }}><Tag color="blue" style={{ fontSize: 11 }}>解释与建议 · 待教师核查</Tag><div style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{b.content}</div></div>} />
+      <div data-testid="ai-suggestion-block" style={{ margin: '8px 0', border: '1px solid #dbe7f5', borderLeft: '3px solid #3b82f6', borderRadius: 8, background: '#f9fbff', padding: '8px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+          <BulbOutlined style={{ color: '#2563eb', fontSize: 13 }} />
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: '#1e3a8a' }}>解释与建议</span>
+          <span style={{ fontSize: 10.5, lineHeight: '16px', color: '#1d4ed8', background: '#e8f0fe', border: '1px solid #d3e2fb', borderRadius: 10, padding: '1px 8px', whiteSpace: 'nowrap' }}>待教师核查</span>
+          <span style={{ fontSize: 11, color: '#8896a8', marginLeft: 'auto' }}>非事实结论 · 数字以已核查事实为准</span>
+        </div>
+        <div style={{ fontSize: 12.5, lineHeight: 1.8, whiteSpace: 'pre-wrap', color: '#334155' }}>{b.content}</div>
+      </div>
     );
   }
   if (b.type === 'limitation') {
+    if (isModelFailureLimitation(b)) {
+      return <CompactFallbackFootnote summary="已用本地检索结果代替模型解释" detail={`${b.title || ''}：${b.content || ''}`} />;
+    }
     return (
-      <Alert style={{ margin: '6px 0' }} type="warning" showIcon
-        message={<div style={{ fontSize: 12 }}><strong>{b.title || '数据限制 / 说明'}</strong><div style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>{b.content}</div></div>} />
+      <div data-testid="ai-limitation-block" style={{ margin: '6px 0', border: '1px solid #e8edf3', borderLeft: '3px solid #94a3b8', borderRadius: 6, background: '#f8fafc', padding: '7px 10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
+          <InfoCircleOutlined style={{ color: '#64748b', fontSize: 12 }} />
+          <strong style={{ fontSize: 12, color: '#475569' }}>{b.title || '结果说明'}</strong>
+        </div>
+        <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{b.content}</div>
+      </div>
     );
   }
   if (b.type === 'clarification') {
@@ -228,7 +488,84 @@ export function BlockView({ b }: { b: AnswerBlock }) {
   return (
     <div style={{ margin: '6px 0', fontSize: 12.5, whiteSpace: 'pre-wrap' }}>
       {b.verification === 'UNVERIFIED' ? <Tag color="orange">未通过核验说明</Tag> : null}
+      {b.title ? <div style={{ fontWeight: 600, fontSize: 12.5, color: '#133a5e', marginBottom: 2 }}>{b.title}</div> : null}
       {b.content}
+    </div>
+  );
+}
+
+/** Model-failure fallback limitation blocks duplicate AssistantErrorNotice; keep them out of prominent boxes. */
+export function isModelFailureLimitation(b: AnswerBlock): boolean {
+  return b.type === 'limitation' && /模型服务未能完成回答|模型响应协议错误/.test(String(b.title || ''));
+}
+
+/** Footnote-style low-attention reminder: tiny grey text, click to expand details; no box/border/background. */
+function CompactFallbackFootnote({ summary, detail, testId = 'ai-model-fallback-note' }: { summary: string; detail: string; testId?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.5, color: '#a1aab6' }}>
+      <span
+        role="button"
+        tabIndex={0}
+        data-testid={testId}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((v) => !v); } }}
+        style={{ cursor: 'pointer', userSelect: 'none' }}
+      >
+        {summary} · {open ? '收起' : '详情'} <DownOutlined style={{ fontSize: 8, transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .15s' }} />
+      </span>
+      {open ? <div style={{ marginTop: 2, color: '#8d97a5', whiteSpace: 'pre-wrap', fontWeight: 400 }}>{detail}</div> : null}
+    </div>
+  );
+}
+
+/** Neutral, deduplicated run notices (e.g. reused duplicate query) — tiny grey footnote text, no box. */
+export function AnswerNotices({ warnings }: { warnings: string[] }) {
+  const unique = Array.from(new Set((warnings || []).filter(Boolean)));
+  if (!unique.length) return null;
+  return (
+    <div data-testid="ai-answer-notices" style={{ marginTop: 4, fontSize: 11, color: '#a1aab6', lineHeight: 1.5 }}>
+      {unique.map((w, i) => <div key={i}>说明：{w}</div>)}
+    </div>
+  );
+}
+
+/**
+ * Model/runtime failure footnote: tiny grey inline summary with click-to-expand details, never a box
+ * or red banner. Placed at the bottom of a message so the verified answer is read first.
+ */
+export function AssistantErrorNotice({ error, hasBlocks, hint }: { error: { code: string; message: string }; hasBlocks: boolean; hint?: string }) {
+  const [open, setOpen] = useState(false);
+  const advice = hint || '可改用本地检索助手，或在“模型设置”检查配置后重试。';
+  const summary = hasBlocks ? '已由本地检索助手回答' : '本次回答未完成，可改用本地检索助手';
+  return (
+    <div
+      data-testid="ai-error-soft-note"
+      data-has-blocks={hasBlocks ? 'true' : 'false'}
+      style={{ marginTop: 6, fontSize: 11, color: '#a1aab6', lineHeight: 1.5 }}
+    >
+      <span
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((v) => !v); } }}
+        style={{ cursor: 'pointer', userSelect: 'none' }}
+      >
+        {summary} · {open ? '收起' : '详情'} <DownOutlined style={{ fontSize: 8, transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .15s' }} />
+      </span>
+      {open ? (
+        <div data-testid="ai-error-soft-detail" style={{ marginTop: 2, color: '#8d97a5', fontWeight: 400 }}>
+          <div>错误代码：{error.code}{error.message ? `；${error.message}` : ''}</div>
+          <div>
+            {hasBlocks
+              ? '已自动降级为本地检索助手基于真实数据给出已核查结果，可直接使用；'
+              : '非 AI 功能（导入、统计、导出、备份）仍可正常使用；'}
+            {advice}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -254,7 +591,6 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionSearch, setSessionSearch] = useState('');
   const [detailCard, setDetailCard] = useState<{ card: EvidenceCard; runId?: string } | null>(null);
-  const [detailEvidence, setDetailEvidence] = useState<any>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const entriesRef = useRef<ChatEntry[]>(entries);
@@ -404,13 +740,23 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
       const items = r.items || [];
       const loaded: ChatEntry[] = [];
       for (const m of items) {
+        const rev = m.dataRevision ?? undefined;
         if (m.role === 'USER') {
-          loaded.push({ id: String(m.id), role: 'user', text: String(m.localContent || m.sanitizedContent || m.content || ''), blocks: [], cards: [], warnings: [], dataRevision: m.dataRevision ?? undefined });
+          loaded.push({ id: String(m.id), role: 'user', text: String(m.localContent || m.sanitizedContent || m.content || ''), blocks: [], cards: [], warnings: [], dataRevision: rev });
         } else {
+          let ctx: any = null;
+          try { ctx = typeof m.contextSnapshotJson === 'string' ? JSON.parse(m.contextSnapshotJson) : m.contextSnapshotJson; } catch { ctx = null; }
+          const snap = ctx?.uiSnapshot || null;
+          const runId = String(ctx?.runId || snap?.runId || '') || undefined;
+          const stale = rev !== undefined && currentRevision > rev;
+          const hasBlocks = Boolean(snap && Array.isArray(snap.blocks) && snap.blocks.length > 0);
           loaded.push({
-            id: String(m.id), role: 'assistant', text: '', dataRevision: m.dataRevision ?? undefined,
-            blocks: m.localContent || m.content ? [{ type: 'narrative', title: '历史会话记录（截至当时数据版本）', content: String(m.localContent || m.content), factRefs: [], verification: 'INTERPRETATION' }] : [],
-            cards: [], warnings: ['历史消息按当时数据版本保留；如需当前数据请重新提问。']
+            id: String(m.id), role: 'assistant', text: '', dataRevision: rev,
+            ...(runId ? { runId } : {}),
+            blocks: hasBlocks ? snap.blocks : (m.localContent || m.content ? [{ type: 'narrative', title: '历史会话记录（截至当时数据版本）', content: String(m.localContent || m.content), factRefs: [], verification: 'INTERPRETATION' }] : []),
+            cards: hasBlocks && Array.isArray(snap.cards) ? snap.cards : [],
+            warnings: stale ? ['历史消息按当时数据版本保留；如需当前数据请重新提问。'] : [],
+            stateLabel: stale ? '历史会话记录（数据已更新）' : '历史会话记录'
           });
         }
       }
@@ -445,16 +791,9 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
     }
   };
 
-  const openEvidenceDetail = async (card: EvidenceCard, runId?: string) => {
-    setDetailCard({ card, runId });
-    setDetailEvidence(null);
+  const openEvidenceDetail = (card: EvidenceCard, runId?: string) => {
     const rid = runId || entries.find((e) => e.cards.some((c) => c.evidenceId === card.evidenceId))?.runId;
-    if (rid) {
-      try {
-        const r = await callApi<any>(() => window.studyAPI.ai.getEvidence({ runId: rid, evidenceId: card.evidenceId }));
-        setDetailEvidence(r);
-      } catch { setDetailEvidence(null); }
-    }
+    setDetailCard({ card, ...(rid ? { runId: rid } : {}) });
   };
 
   const selectedProfile = useMemo(() => profiles.find((p) => p.id === profileId), [profiles, profileId]);
@@ -521,7 +860,7 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
               onChange={(v) => { setProfileId(v); try { localStorage.setItem('studytrack.ai.profileId', v); } catch { /* ignore */ } }}
               options={profiles.map((p: any) => ({
                 value: p.id,
-                label: p.id === 'local-deterministic' ? '本地确定性助手（离线·真实业务查询）' : `${p.name || p.model} [${p.serviceMode === 'EXTERNAL' ? '外部' : p.serviceMode === 'INTRANET_APPROVED' ? '内网' : '本机'}]${!p.hasCredential && p.serviceMode === 'EXTERNAL' ? '（未配密钥）' : ''}`
+                label: p.id === 'local-deterministic' ? '本地检索助手（离线·全量数据问答）' : `${p.name || p.model} [${p.serviceMode === 'EXTERNAL' ? '外部' : p.serviceMode === 'INTRANET_APPROVED' ? '内网' : '本机'}]${!p.hasCredential && p.serviceMode === 'EXTERNAL' ? '（未配密钥）' : ''}`
               }))}
             />
             <Select
@@ -585,8 +924,8 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <Space size={4} wrap>
                     {e.pending ? <Spin size="small" /> : null}
-                    <span style={{ fontSize: 12, color: e.state === 'CANCELLED' || e.error ? '#b45309' : '#133a5e', fontWeight: 600 }}>{e.stateLabel || (e.pending ? '处理中…' : '已完成')}</span>
-                    {e.source === 'LOCAL_DETERMINISTIC' ? <Tag color="cyan" style={{ fontSize: 10, marginInlineEnd: 0 }}>本地确定性·非大模型</Tag> : e.source === 'MODEL' ? <Tag color="blue" style={{ fontSize: 10, marginInlineEnd: 0 }}>模型编排</Tag> : null}
+                    <span style={{ fontSize: 12, color: e.state === 'CANCELLED' || (e.error && e.blocks.length === 0) ? '#b45309' : '#133a5e', fontWeight: 600 }}>{e.stateLabel || (e.pending ? '处理中…' : '已完成')}</span>
+                    {e.source === 'LOCAL_DETERMINISTIC' ? <Tag color="cyan" style={{ fontSize: 10, marginInlineEnd: 0 }}>本地确定性·非大模型</Tag> : e.source === 'MODEL' ? <Tag color={e.error ? 'default' : 'blue'} style={{ fontSize: 10, marginInlineEnd: 0 }}>{e.error ? '本地检索结果' : '模型编排'}</Tag> : null}
                     {e.dataRevision !== undefined ? <span style={{ fontSize: 11, color: '#64748b' }}>数据截至 R{e.dataRevision}</span> : null}
                     {e.usage ? <span style={{ fontSize: 11, color: '#64748b' }}>模型报告 Tokens {e.usage.promptTokens}+{e.usage.completionTokens}</span> : null}
                   </Space>
@@ -596,17 +935,10 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
                 </div>
 
                 {isStale ? (
-                  <Alert
-                    style={{ marginTop: 6 }}
-                    type="warning"
-                    message={<span style={{ fontSize: 12 }}>数据已更新（当前 R{currentRevision}，本回答截至 R{e.dataRevision}），旧结果不冒充当前统计。
-                      <Button size="small" type="link" onClick={() => void sendText(e.originalQuestion || e.text)}>按最新数据重问</Button></span>}
-                  />
-                ) : null}
-
-                {e.error ? (
-                  <Alert style={{ marginTop: 6 }} type="error" showIcon message={<span style={{ fontSize: 12 }}><Tag color="red" style={{ fontSize: 10 }}>{e.error.code}</Tag>{e.error.message}</span>}
-                    description={e.error.code === 'MODEL_NOT_CONFIGURED' || e.error.code === 'MODEL_TIMEOUT' || e.error.code === 'IO_ERROR' ? '非 AI 功能（导入、统计、导出、备份）仍可正常使用；可改用本地确定性助手查询真实数据。' : undefined} />
+                  <div style={{ marginTop: 6, fontSize: 11.5, color: '#64748b', background: '#f8fafc', border: '1px solid #eef2f6', borderLeft: '3px solid #d6b46a', borderRadius: 6, padding: '5px 9px', lineHeight: 1.65 }}>
+                    数据已更新（当前 R{currentRevision}，本回答截至 R{e.dataRevision}），旧结果不冒充当前统计。
+                    <Button size="small" type="link" style={{ padding: '0 4px', fontSize: 11.5 }} onClick={() => void sendText(e.originalQuestion || e.text)}>按最新数据重问</Button>
+                  </div>
                 ) : null}
 
                 {e.toolLogs && e.toolLogs.length > 0 && (e.pending || e.blocks.length === 0) ? (
@@ -654,11 +986,9 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
                   </div>
                 ) : null}
 
-                {e.warnings.length > 0 ? (
-                  <div style={{ marginTop: 6, fontSize: 11, color: '#92400e' }}>{e.warnings.slice(0, 5).map((w, i) => <div key={i}>提示：{w}</div>)}</div>
-                ) : null}
+                {e.warnings.length > 0 ? <AnswerNotices warnings={e.warnings} /> : null}
 
-                {e.blocks.map((b, i) => <BlockView key={`${e.id}-b-${i}`} b={b} />)}
+                {e.blocks.filter((b) => !(e.error && isModelFailureLimitation(b))).map((b, i) => <BlockView key={`${e.id}-b-${i}`} b={b} />)}
 
                 {e.cards.length > 0 ? (
                   <Collapse
@@ -672,6 +1002,8 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
                     }]}
                   />
                 ) : null}
+
+                {e.error ? <AssistantErrorNotice error={e.error} hasBlocks={e.blocks.length > 0} /> : null}
               </div>
             );
           })}
@@ -750,25 +1082,7 @@ export default function GlobalAIAssistant({ disabledByAppLock }: { disabledByApp
       </Modal>
 
       {/* Evidence detail modal */}
-      <Modal
-        title="证据卡核查详情（本地视图）"
-        open={Boolean(detailCard)}
-        onCancel={() => { setDetailCard(null); setDetailEvidence(null); }}
-        width={680}
-        footer={<Button onClick={() => { setDetailCard(null); setDetailEvidence(null); }}>关闭</Button>}
-      >
-        {detailCard ? (
-          <div>
-            <Typography.Paragraph><strong>{detailCard.card.label}</strong>（dataRevision {detailCard.card.dataRevision}，metricVersion {detailCard.card.metricVersion}）</Typography.Paragraph>
-            <Typography.Paragraph type="secondary">{detailCard.card.querySummary}</Typography.Paragraph>
-            <Divider style={{ margin: '8px 0' }} />
-            <div style={{ fontSize: 12, fontWeight: 600 }}>核查数值</div>
-            <pre style={{ maxHeight: 200, overflow: 'auto', background: '#f8fafc', padding: 8, fontSize: 11 }}>{JSON.stringify(detailCard.card.values, null, 2)}</pre>
-            <div style={{ fontSize: 12, fontWeight: 600 }}>来源引用数：{detailCard.card.sourceRefs?.length || 0}</div>
-            {detailEvidence ? <div style={{ marginTop: 8, fontSize: 12, color: '#166534' }}>已从本地持久化证据库核验并读取（非仅模型文本）。</div> : null}
-          </div>
-        ) : null}
-      </Modal>
+      <EvidenceDetailModal target={detailCard} onClose={() => setDetailCard(null)} />
     </>
   );
 }

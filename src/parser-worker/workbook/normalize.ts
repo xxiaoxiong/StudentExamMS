@@ -299,7 +299,9 @@ function headerRowScore(sheet: NormalizedSheet, r: number): number {
     const v = sheetCell(sheet, r, c)?.raw;
     return typeof v === 'number';
   }).length;
-  if (numericCells === 0 && texts.length >= 2 && isTailNoteText(texts[0]) === false) {
+  // Absent/status-only data rows (e.g. only text name + status, empty score cells) must not be misread as a new header.
+  const looksLikeDataRow = texts.some((t) => /^\d{2,}$/.test(t) || /^(缺考|未考|未选考|未扫描|待补)$/.test(t));
+  if (!looksLikeDataRow && numericCells === 0 && texts.length >= 2 && isTailNoteText(texts[0]) === false) {
     const next = nonEmptyColsInRow(sheet, r + 1);
     if (next.length >= 2) return 45 + Math.min(texts.length, 10);
   }

@@ -93,9 +93,15 @@ export function StudentsPage() {
       }
     },
     {
-      title: '最近可比排名', key: 'rank', width: 170,
+      title: '最近可比排名', key: 'rank', width: 176,
       render: (_: unknown, r: StudentRow) => r.rank !== null && r.rank !== undefined ? (
-        <span>{r.rank} 名{r.rankPopulationN ? ` / N=${r.rankPopulationN}` : '（N 未知，不算百分位）'}<span style={{ fontSize: 12, color: tokens.color.textMuted }}> {r.rankScope || ''}</span></span>
+        <div>
+          <div style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+            {r.rank} 名{r.rankPopulationN ? ` / N=${r.rankPopulationN}` : ''}
+            {r.rankScope ? <span style={{ fontWeight: 400, fontSize: 12, color: tokens.color.textMuted, marginLeft: 6 }}>{r.rankScope}</span> : null}
+          </div>
+          {!r.rankPopulationN ? <div style={{ fontSize: 12, color: tokens.color.textMuted }}>N 未知，不算百分位</div> : null}
+        </div>
       ) : <span style={{ color: tokens.color.textMuted }}>无真实排名</span>
     },
     {

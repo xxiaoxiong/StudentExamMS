@@ -24,6 +24,7 @@ export function AiProfilesSettings() {
   const [fAllowTools, setFAllowTools] = useState(true);
   const [fUseStreaming, setFUseStreaming] = useState(false);
   const [fAllowLocalHttp, setFAllowLocalHttp] = useState(true);
+  const [fAutoConsent, setFAutoConsent] = useState(true);
   const [fTimeoutMs, setFTimeoutMs] = useState<number>(120000);
   const [fMaxOutputTokens, setFMaxOutputTokens] = useState<number>(2048);
   const [fBudgetLimitCalls, setFBudgetLimitCalls] = useState<number | null>(null);
@@ -79,6 +80,7 @@ export function AiProfilesSettings() {
     setFAllowTools(true);
     setFUseStreaming(false);
     setFAllowLocalHttp(true);
+    setFAutoConsent(true);
     setFTimeoutMs(120000);
     setFMaxOutputTokens(2048);
     setFBudgetLimitCalls(null);
@@ -98,6 +100,7 @@ export function AiProfilesSettings() {
     setFAllowTools(p.allowTools !== false);
     setFUseStreaming(Boolean(p.useStreaming));
     setFAllowLocalHttp(Boolean(p.allowLocalHttp));
+    setFAutoConsent(p.autoEgressConsent !== false);
     setFTimeoutMs(Number(p.timeoutMs || 120000));
     setFMaxOutputTokens(Number(p.maxOutputTokens || 2048));
     setFBudgetLimitCalls(p.budgetLimitCalls === null || p.budgetLimitCalls === undefined ? null : Number(p.budgetLimitCalls));
@@ -124,6 +127,7 @@ export function AiProfilesSettings() {
         allowTools: fAllowTools,
         useStreaming: fUseStreaming,
         allowLocalHttp: fAllowLocalHttp,
+        autoEgressConsent: fAutoConsent,
         timeoutMs: Number(fTimeoutMs || 120000),
         maxOutputTokens: Number(fMaxOutputTokens || 2048),
         budgetLimitCalls: fBudgetLimitCalls && Number(fBudgetLimitCalls) > 0 ? Number(fBudgetLimitCalls) : null,
@@ -182,6 +186,14 @@ export function AiProfilesSettings() {
     { title: '服务类型', key: 'mode', width: 170, render: (_: any, p: any) => serviceTag(p.serviceMode) },
     { title: '服务地址 baseUrl', dataIndex: 'baseUrl', width: 230, render: (u: string) => <code style={{ fontSize: 11 }}>{u || '—'}</code> },
     { title: '工具调用 allowTools', key: 'tools', width: 100, render: (_: any, p: any) => (p.allowTools ? <Tag color="green">允许</Tag> : <Tag>关闭</Tag>) },
+    {
+      title: '对话出站授权', key: 'autoConsent', width: 150,
+      render: (_: any, p: any) => p.id === 'local-deterministic'
+        ? <Tag>不联网</Tag>
+        : p.autoEgressConsent !== false
+          ? <Tag color="green">直接回答（已预授权）</Tag>
+          : <Tag color="orange">每次弹窗确认</Tag>
+    },
     {
       title: '凭据状态', key: 'cred', width: 180,
       render: (_: any, p: any) => p.hasCredential
@@ -270,6 +282,15 @@ export function AiProfilesSettings() {
             <span>allowTools 工具调用 <Switch size="small" checked={fAllowTools} onChange={setFAllowTools} aria-label="allowTools" /></span>
             <span>useStreaming 流式 <Switch size="small" checked={fUseStreaming} onChange={setFUseStreaming} aria-label="useStreaming" /></span>
           </Space>
+          <Space wrap size={18}>
+            <span>
+              对话直接回答（不再逐次弹窗审批）
+              <Switch size="small" style={{ marginLeft: 6 }} checked={fAutoConsent} onChange={setFAutoConsent} aria-label="autoEgressConsent" data-testid="ai-profile-auto-consent" />
+            </span>
+          </Space>
+          <div style={{ fontSize: 11, color: '#64748b' }}>
+            开启后，AI 对话会直接用该模型回答，不再每次弹出出站授权确认；仍然只发送脱敏问题文本、匿名引用的聚合统计/个人明细（仅限当前查询范围），并保留 origin 钉住、预算、本地证据核验与只读工具白名单。关闭则恢复“每次提问前弹窗确认”。
+          </div>
           <Checkbox checked={fAllowLocalHttp} onChange={(e) => setFAllowLocalHttp(e.target.checked)} aria-label="allowLocalHttp">
             allowLocalHttp：允许内网/本机 HTTP 明文连接（仅本机或内网 HTTP 必须显式勾选）
           </Checkbox>

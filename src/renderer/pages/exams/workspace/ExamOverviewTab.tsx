@@ -16,9 +16,22 @@ export function ExamOverviewTab(props: {
 
   const histOption = useMemo(() => ({
     tooltip: { trigger: 'axis' },
-    grid: { left: 42, right: 18, top: 20, bottom: 34 },
-    xAxis: { type: 'category', data: m.histogram.map((h) => h.label), axisLabel: { fontSize: 11, color: tokens.color.textSecondary } },
-    yAxis: { type: 'value', minInterval: 1, name: '人数', axisLabel: { color: tokens.color.textMuted } },
+    grid: { left: 44, right: 18, top: 42, bottom: 32 },
+    xAxis: {
+      type: 'category',
+      data: m.histogram.map((h) => h.label),
+      axisTick: { alignWithLabel: true },
+      axisLabel: { fontSize: 11, color: tokens.color.textSecondary, interval: 0, hideOverlap: true }
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      name: '人数',
+      nameGap: 12,
+      nameTextStyle: { color: tokens.color.textMuted, fontSize: 11, align: 'left' },
+      axisLabel: { color: tokens.color.textMuted, fontSize: 11 },
+      splitLine: { lineStyle: { color: '#eef2f7' } }
+    },
     series: [{ type: 'bar', data: m.histogram.map((h) => h.count), barMaxWidth: 46, itemStyle: { color: tokens.color.primary, borderRadius: [4, 4, 0, 0] } }]
   }), [m.histogram]);
 

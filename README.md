@@ -118,7 +118,7 @@
 
 ### 免敲命令的双击脚本（Windows `.bat`）
 
-- **启动软件**：双击根目录 `start-app.bat`。本系统为本地单机桌面应用，无独立后台服务，脚本直接启动应用本体——默认优先打开已打包的免安装版 `out/study-track-win32-x64/study-track.exe`（不存在时自动回退开发模式，启动前自动校验 Electron 原生模块 ABI 与 worker 构建）；如需强制以开发模式运行最新源码，可在终端执行 `start-app.bat dev`。
+- **启动软件**：双击根目录 `start-app.bat`。本系统为本地单机桌面应用，无独立后台服务，脚本直接启动应用本体——默认自动选择 `out/` 下构建时间最新的打包程序，并校验打包时记录的源码/构建配置指纹与当前工作区是否一致：**若打包后源码或构建配置有修改（或尚未打包），会自动执行 `npm run package` 重新打包后再启动**，确保每次打开的都是最新代码对应的打包版；若打包目录文件被运行中的窗口占用会给出明确提示，不会静默启动旧包。可选参数：`start-app.bat dev`（强制源码开发模式，独立数据目录 `%APPDATA%\study-track-dev`）、`start-app.bat rebuild`（强制重新打包免安装版后启动）、`start-app.bat nobuild`（不自动打包，直接打开 `out` 下最新现有打包版）。脚本命令行与「设置 → 关于与版本」显示同一打包内 Build ID。
 - **一键打包到 `out`**：双击根目录 `build-package.bat`。默认执行 `npm run make`，在 `out/` 下同时生成免安装程序（`out/study-track-win32-x64/study-track.exe`）、Squirrel 安装包（`out/make/squirrel.windows/x64/StudyTrack-<版本>-Setup.exe`）和 ZIP 包，完成后自动打开 `out` 文件夹并展示产物完整路径；如只需免安装目录，可传参 `build-package.bat package`。
 
 ```powershell

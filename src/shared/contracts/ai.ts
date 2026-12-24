@@ -59,6 +59,32 @@ export interface EvidenceCard {
   values: MetricValue[];
   sourceRefs: string[];
   localAction?: { kind: 'OPEN_STUDENT' | 'OPEN_EXAM' | 'OPEN_COMPARE' | 'OPEN_QUESTION' | 'OPEN_SOURCE'; entityId: string };
+  /** Compact, labelled rows for card preview (avoids context-free bare numbers). */
+  previewColumns?: string[];
+  previewRows?: Array<Record<string, string | number | null>>;
+  rowCount?: number;
+  totalCount?: number;
+}
+
+export interface EvidenceSourceDetail {
+  id: string;
+  fileDisplayName: string | null;
+  sheetName: string | null;
+  cellRange: string | null;
+  rowNumber: number | null;
+  columnLabel: string | null;
+  sourceKind: string | null;
+  description: string | null;
+}
+
+export interface EvidenceDetail extends EvidenceCard {
+  toolName: string;
+  rowCount: number;
+  totalCount: number;
+  factTable: Extract<AnswerBlock, { type: 'fact-table' }> | null;
+  summary?: Record<string, unknown>;
+  sourceDetails: EvidenceSourceDetail[];
+  sourceRefCount: number;
 }
 
 export interface AIResult {
@@ -122,6 +148,8 @@ export interface ModelProfile {
   contextLimit?: number;
   egressPolicyId: string;
   allowLocalHttp?: boolean;
+  /** 模型配置级出站预授权：开启后对话直接回答，不再每次弹窗审批（仍受脱敏、匿名 ref、范围与预算约束）。 */
+  autoEgressConsent?: boolean;
   hasCredential: boolean;
   credentialMasked: string | null;
   credentialStorage: 'DPAPI' | 'SESSION_ONLY' | 'NONE';

@@ -38,7 +38,19 @@ const TOOL_LABELS: Record<string, string> = {
   get_followup_summary: '教学跟进状态摘要',
   get_data_quality: '考试数据质量与缺考统计',
   get_evidence_details: '本地证据详情',
-  get_knowledge_trend: '知识点覆盖与得分证据'
+  get_knowledge_trend: '知识点覆盖与得分证据',
+  local_workspace_overview: '工作区数据总览',
+  local_list_classes: '班级列表',
+  local_list_students: '学生名单',
+  local_get_exam_detail: '考试整体情况',
+  local_get_class_ranking: '班级成绩排名',
+  local_get_question_catalog: '逐题得分与题目详情',
+  local_get_absentees: '缺考/未选考/缺失名单',
+  local_get_knowledge_catalog: '知识点与题型标签目录',
+  local_get_followup_details: '教学跟进详情',
+  local_get_report_history: '导出报告记录',
+  local_get_import_history: '数据导入记录',
+  local_search: '全量数据全文检索'
 };
 
 const TOOL_TITLES: Record<string, string> = {
@@ -53,7 +65,19 @@ const TOOL_TITLES: Record<string, string> = {
   get_attention_signals: '关注信号事实表',
   get_followup_summary: '教学跟进状态事实表',
   get_data_quality: '考试数据质量事实表',
-  get_knowledge_trend: '知识点标签得分与覆盖事实表'
+  get_knowledge_trend: '知识点标签得分与覆盖事实表',
+  local_workspace_overview: '工作区数据总览事实表',
+  local_list_classes: '班级列表事实表',
+  local_list_students: '学生名单事实表',
+  local_get_exam_detail: '考试整体情况事实表',
+  local_get_class_ranking: '班级成绩排名事实表',
+  local_get_question_catalog: '逐题分析事实表',
+  local_get_absentees: '缺考名单事实表',
+  local_get_knowledge_catalog: '标签目录事实表',
+  local_get_followup_details: '教学跟进详情事实表',
+  local_get_report_history: '报告记录事实表',
+  local_get_import_history: '导入记录事实表',
+  local_search: '全量检索事实表'
 };
 
 const STATUS_CN: Record<string, string> = {
@@ -253,7 +277,7 @@ export function buildLocalFactTable(
   summary: Record<string, unknown> = {},
   evidenceCard?: EvidenceCard,
   factRefs: string[] = []
-): AnswerBlock {
+): Extract<AnswerBlock, { type: 'fact-table' }> {
   const rows = Array.isArray(localRows) ? localRows : [];
   const refs = (Array.isArray(factRefs) ? factRefs : []).slice(0, 100);
   const title = TOOL_TITLES[toolName] || `${TOOL_LABELS[toolName] || '本地查询'}已核查事实表`;
@@ -438,12 +462,94 @@ export function buildLocalFactTable(
       样本状态: r.sampleInsufficient ? '样本不足' : String(r.statusLabel || '有样本')
     }));
     content = `已确认知识点标签统计共 ${outRows.length} 项（注意：得分率与题目失分不直接等于知识掌握率，且不同标签间题目可能重叠不可简单相加）。`;
+  } else if (toolName === 'local_list_classes') {
+    columns = ['班级', '学校', '年级', '学年', '选科组合', '学生数', '考试数'];
+    outRows = rows.map((r) => ({
+      班级: String(r.className || ''),
+      学校: String(r.schoolName || ''),
+      年级: String(r.grade || ''),
+      学年: String(r.academicYear || ''),
+      选科组合: r.selectionGroup ? String(r.selectionGroup) : null,
+      学生数: scalarOrNull(r.studentCount),
+      考试数: scalarOrNull(r.examCount)
+    }));
+    content = `班级目录：共 ${summary.totalCount ?? rows.length} 个在读班级（本表列出 ${outRows.length} 个）。`;
+  } else if (toolName === 'local_list_students') {
+    columns = ['学生', '班级', '状态', '考试数', '开放跟进数'];
+    outRows = rows.map((r) => ({
+      学生: String(r.studentName || ''),
+      班级: String(r.className || ''),
+      状态: r.status === 'ACTIVE' ? '在读' : statusCN(r.status),
+      考试数: scalarOrNull(r.examCount),
+      开放跟进数: scalarOrNull(r.activeFollowupCount)
+    }));
+    content = `学生名单：共 ${summary.totalCount ?? rows.length} 人（本表列出 ${outRows.length} 人）。`;
+  } else if (toolName === 'local_get_exam_detail') {
+    columns = ['科目', '指标', '均分', '得分率(%)', '有效人数', '缺考人数', '未选考人数', '满分'];
+    outRows = rows.map((r) => ({
+      科目: String(r.subjectName || r.subjectCode || ''),
+      指标: String(r.metricName || r.metricCode || ''),
+      均分: scalarOrNull(r.meanPoints),
+      '得分率(%)': rate1(r.meanScoreRate),
+      有效人数: scalarOrNull(r.validCount),
+      缺考人数: scalarOrNull(r.absentCount),
+      未选考人数: scalarOrNull(r.notSelectedCount),
+      满分: scalarOrNull(r.maxPoints)
+    }));
+    content = `考试整体情况：参考人数 ${summary.participantCount ?? '—'} 人，共 ${summary.subjectCount ?? outRows.length} 个科目（本表列出 ${outRows.length} 项指标）。`;
+  } else if (toolName === 'local_get_class_ranking') {
+    columns = ['名次', '学生', '班级', '指标', '分数', '得分率(%)'];
+    outRows = rows.map((r) => ({
+      名次: scalarOrNull(r.rank),
+      学生: String(r.studentName || ''),
+      班级: String(r.className || ''),
+      指标: String(r.metricName || ''),
+      分数: scalarOrNull(typeof r.points === 'number' ? r.points : (typeof r.pointsU === 'number' ? num4(r.pointsU / 10000) : null)),
+      '得分率(%)': rate1(r.scoreRate)
+    }));
+    content = `成绩排名：本表列出 ${outRows.length} 人（总计 ${summary.totalCount ?? outRows.length} 人）。`;
+  } else if (toolName === 'local_get_question_catalog') {
+    const hasStudentScore = rows.some((r) => typeof r.studentPoints === 'number');
+    columns = ['题号', '满分', '均分', '得分率(%)', ...(hasStudentScore ? ['学生得分'] : []), '失分', '有效人数', '题型', '知识点', '题干摘要'];
+    outRows = rows.map((r) => ({
+      题号: String(r.displayNumber || r.externalCode || ''),
+      满分: scalarOrNull(r.maxPoints),
+      均分: scalarOrNull(r.meanPoints),
+      '得分率(%)': rate1(r.scoreRate),
+      ...(hasStudentScore ? { 学生得分: scalarOrNull(r.studentPoints) } : {}),
+      失分: scalarOrNull(typeof r.lossPoints === 'number' ? r.lossPoints : (typeof r.lossU === 'number' ? num4(r.lossU / 10000) : null)),
+      有效人数: scalarOrNull(r.validCount),
+      题型: r.typeLabel ? String(r.typeLabel) : null,
+      知识点: r.knowledgeLabel ? String(r.knowledgeLabel) : null,
+      题干摘要: r.stem ? String(r.stem).slice(0, 40) : null
+    }));
+    content = `逐题明细：共匹配 ${summary.questionCount ?? summary.totalCount ?? rows.length} 道题（本表列出 ${outRows.length} 道）。`;
+  } else if (toolName === 'local_get_absentees') {
+    columns = ['学生', '班级', '状态', '考试', '科目', '说明'];
+    outRows = rows.map((r) => ({
+      学生: String(r.studentName || ''),
+      班级: String(r.className || ''),
+      状态: String(r.statusLabel || statusCN(r.statusCode || r.status)),
+      考试: String(r.examName || ''),
+      科目: String(r.subjectName || ''),
+      说明: r.note ? String(r.note) : null
+    }));
+    content = `状态名单：共 ${summary.totalCount ?? outRows.length} 条记录（本表列出 ${outRows.length} 条）。`;
   } else {
+    const FIELD_CN: Record<string, string> = {
+      studentName: '学生', examName: '考试', className: '班级', name: '名称', statusLabel: '状态', kindLabel: '类型',
+      points: '分数', meanPoints: '均分', maxPoints: '满分', scoreRate: '得分率(%)', meanScoreRate: '得分率(%)',
+      lossPoints: '失分', validCount: '有效人数', rank: '名次', tagLabel: '标签', tagName: '标签', title: '标题',
+      displayName: '名称', createdAt: '创建时间', finishedAt: '完成时间', fileNames: '来源文件', stateLabel: '状态'
+    };
+    const skipKeys = new Set(['studentName', 'pointsU', 'lossU', 'externalCode', 'statusCode', 'scoreBasis', 'metricCode', 'subjectCode', 'sectionKey']);
+    const hasLabelFor = (k: string, r: Record<string, unknown>) =>
+      (k === 'status' && r.statusLabel !== undefined) || (k === 'kind' && r.kindLabel !== undefined) || (k === 'state' && r.stateLabel !== undefined);
     const firstRows = rows.slice(0, 5);
     const keys: string[] = [];
     for (const r of firstRows) {
       for (const k of Object.keys(r)) {
-        if (k.endsWith('Id') || k.endsWith('Ids') || k === 'studentName' || keys.includes(k)) continue;
+        if (skipKeys.has(k) || k.endsWith('Id') || k.endsWith('Ids') || keys.includes(k) || hasLabelFor(k, r)) continue;
         const v = r[k];
         if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) keys.push(k);
         if (keys.length >= 6) break;
@@ -452,7 +558,7 @@ export function buildLocalFactTable(
     }
     if (rows[0]?.studentName) keys.unshift('studentName');
     const sliced = keys.slice(0, 6);
-    columns = sliced.map((k) => (k === 'studentName' ? '学生' : k));
+    columns = sliced.map((k) => FIELD_CN[k] || k);
     outRows = rows.map((r) => {
       const obj: Record<string, string | number | null> = {};
       for (let i = 0; i < sliced.length; i++) obj[columns[i]] = scalarOrNull(r[sliced[i]]);
@@ -493,7 +599,7 @@ export interface StoredEvidenceMeta {
   rows: Record<string, unknown>[];
   summary?: Record<string, unknown>;
   card: EvidenceCard;
-  factTable: AnswerBlock;
+  factTable: Extract<AnswerBlock, { type: 'fact-table' }>;
   egressClass: 'AGGREGATE' | 'INDIVIDUAL_DETAIL' | 'LOCAL_ONLY';
   rowFactRefs: string[];
 }
@@ -594,7 +700,7 @@ export class RunEvidenceStore {
   readonly modelEvToLocal = new Map<string, string>();
   readonly localEvidenceIds = new Set<string>();
   readonly localOnlyEvidenceIds = new Set<string>();
-  readonly localFactBlocks: Array<{ evidenceId: string; tool: string; block: AnswerBlock }> = [];
+  readonly localFactBlocks: Array<{ evidenceId: string; tool: string; block: Extract<AnswerBlock, { type: 'fact-table' }> }> = [];
 
   private readonly metas = new Map<string, StoredEvidenceMeta>();
   private modelEvSeq = 0;
@@ -684,7 +790,7 @@ export class RunEvidenceStore {
     this.localOnlyEvidenceIds.add(localEvidenceId);
     const m = this.metas.get(localEvidenceId);
     if (m) {
-      const updated: AnswerBlock = { ...m.factTable, title: '本地已核实事实（因授权限制未发送给外部模型解读）' };
+      const updated: Extract<AnswerBlock, { type: 'fact-table' }> = { ...m.factTable, title: '本地已核实事实（因授权限制未发送给外部模型解读）' };
       m.factTable = updated;
       const idx = this.localFactBlocks.findIndex((x) => x.evidenceId === localEvidenceId);
       if (idx >= 0) {
@@ -693,7 +799,7 @@ export class RunEvidenceStore {
     }
   }
 
-  getFactTableForEvidence(localEvidenceId: string): AnswerBlock | undefined {
+  getFactTableForEvidence(localEvidenceId: string): Extract<AnswerBlock, { type: 'fact-table' }> | undefined {
     return this.metas.get(localEvidenceId)?.factTable;
   }
 
@@ -806,12 +912,15 @@ export class RunEvidenceStore {
     let localAction: EvidenceCard['localAction'];
     const firstExamId = [...examIds][0];
     const firstStudentId = typeof args.studentId === 'string' ? args.studentId : enrichedRows[0]?.studentId;
-    if ((toolName === 'get_student_profile' || toolName === 'get_student_trend' || toolName === 'get_followup_summary') && typeof firstStudentId === 'string') {
+    if (toolName === 'get_exam_catalog') {
+      // Catalog spans multiple exams: go to exam list rather than an arbitrary first exam.
+      localAction = { kind: 'OPEN_EXAM', entityId: '' };
+    } else if ((toolName === 'get_student_profile' || toolName === 'get_student_trend' || toolName === 'get_followup_summary' || toolName === 'local_list_students') && typeof firstStudentId === 'string') {
       localAction = { kind: 'OPEN_STUDENT', entityId: firstStudentId };
     } else if (toolName === 'compare_exams') {
       const curId = (typeof args.currentId === 'string' && args.currentId) || firstExamId;
       if (curId) localAction = { kind: 'OPEN_COMPARE', entityId: String(curId) };
-    } else if ((toolName === 'get_question_analysis' || toolName === 'get_type_trend') && (enrichedRows[0]?.questionId || firstExamId)) {
+    } else if ((toolName === 'get_question_analysis' || toolName === 'get_type_trend' || toolName === 'local_get_question_catalog') && (enrichedRows[0]?.questionId || firstExamId)) {
       localAction = { kind: 'OPEN_QUESTION', entityId: String(enrichedRows[0]?.questionId || firstExamId) };
     } else if (firstExamId) {
       localAction = { kind: 'OPEN_EXAM', entityId: firstExamId };
@@ -894,6 +1003,15 @@ export class RunEvidenceStore {
     (summaryForTable as Record<string, unknown>).totalCount = totalCount;
     (summaryForTable as Record<string, unknown>).__warnings = input.warnings || [];
     const factTable = buildLocalFactTable(toolName, enrichedRows, summaryForTable, card, [...rowFactRefs.slice(0, 30), summaryFactRef]);
+    // Human-readable table preview on card (avoids bare unlabelled numbers / blank previews).
+    card.previewColumns = (factTable.columns || []).slice(0, 4);
+    card.previewRows = (factTable.rows || []).slice(0, 2).map((row) => {
+      const out: Record<string, string | number | null> = {};
+      for (const c of card.previewColumns!) out[c] = row[c] ?? null;
+      return out;
+    });
+    card.rowCount = enrichedRows.length;
+    card.totalCount = totalCount;
 
     this.metas.set(evidenceId, {
       evidenceId,
@@ -921,12 +1039,17 @@ export class RunEvidenceStore {
           scopeJson: JSON.stringify(scope),
           queryResultJson: JSON.stringify({
             tool: toolName,
+            totalCount,
             card: {
               evidenceId: card.evidenceId,
               label: card.label,
               querySummary: card.querySummary,
               values: card.values,
-              ...(card.localAction ? { localAction: card.localAction } : {})
+              ...(card.localAction ? { localAction: card.localAction } : {}),
+              ...(card.previewColumns ? { previewColumns: card.previewColumns } : {}),
+              ...(card.previewRows ? { previewRows: card.previewRows } : {}),
+              rowCount: card.rowCount,
+              totalCount: card.totalCount
             },
             rows: enrichedRows,
             ...(input.summary ? { summary: input.summary } : {}),

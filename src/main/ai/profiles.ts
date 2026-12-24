@@ -74,6 +74,7 @@ function pickStoredFields(p: ModelProfile): Record<string, unknown> {
     maxOutputTokens: p.maxOutputTokens,
     egressPolicyId: p.egressPolicyId,
     allowLocalHttp: Boolean(p.allowLocalHttp),
+    autoEgressConsent: p.autoEgressConsent === true,
     purpose: p.purpose ?? 'CHAT'
   };
   if (p.contextLimit !== undefined) base.contextLimit = p.contextLimit;
@@ -233,6 +234,8 @@ export class ProfileStore {
       ...(contextLimit !== undefined ? { contextLimit } : {}),
       egressPolicyId: typeof r.egressPolicyId === 'string' && r.egressPolicyId ? r.egressPolicyId.slice(0, 80) : 'default-egress-policy',
       allowLocalHttp,
+      // 旧版本保存的模型配置没有该字段：升级后默认按“配置级预授权”直接对话（仍受全部出站安全约束）。
+      autoEgressConsent: r.autoEgressConsent !== false,
       hasCredential: false,
       credentialMasked: null,
       credentialStorage: 'NONE',
@@ -269,6 +272,7 @@ export class ProfileStore {
       ...(p.contextLimit !== undefined ? { contextLimit: p.contextLimit } : {}),
       egressPolicyId: p.egressPolicyId,
       allowLocalHttp: Boolean(p.allowLocalHttp),
+      autoEgressConsent: p.autoEgressConsent !== false,
       hasCredential: cred.has,
       credentialMasked: cred.has ? MASKED_CREDENTIAL : null,
       credentialStorage: cred.storage,
@@ -343,6 +347,15 @@ export class ProfileStore {
     if (typeof enabled !== 'boolean' || typeof allowTools !== 'boolean' || typeof useStreaming !== 'boolean') {
       throw new AppError('INVALID_ARGUMENT', 'enabled/allowTools/useStreaming 必须是布尔值');
     }
+    if (rp.autoEgressConsent !== undefined && typeof rp.autoEgressConsent !== 'boolean') {
+      throw new AppError('INVALID_ARGUMENT', 'autoEgressConsent 必须是布尔值');
+    }
+    const autoEgressConsent =
+      rp.autoEgressConsent !== undefined
+        ? Boolean(rp.autoEgressConsent)
+        : prev
+          ? prev.autoEgressConsent !== false
+          : false;
 
     let contextLimit: number | undefined = prev?.contextLimit;
     if (rp.contextLimit !== undefined) {
@@ -388,6 +401,7 @@ export class ProfileStore {
       ...(contextLimit !== undefined ? { contextLimit } : {}),
       egressPolicyId,
       allowLocalHttp,
+      autoEgressConsent,
       hasCredential: false,
       credentialMasked: null,
       credentialStorage: 'NONE',

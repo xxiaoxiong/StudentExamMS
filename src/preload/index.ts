@@ -73,7 +73,8 @@ const studyAPI: StudyApi = {
     paste: inv('imports.paste'), preview: inv('imports.preview'), commit: inv('imports.commit'), cancel: inv('imports.cancel'),
     listBatches: inv('imports.listBatches'), getBatch: inv('imports.getBatch'),
     previewUndo: inv('imports.previewUndo'), commitUndo: inv('imports.commitUndo'),
-    listRules: inv('imports.listRules'), archiveRule: inv('imports.archiveRule'), exportIssues: inv('imports.exportIssues')
+    listRules: inv('imports.listRules'), archiveRule: inv('imports.archiveRule'), exportIssues: inv('imports.exportIssues'),
+    exportTemplate: inv('imports.exportTemplate')
   },
   analysis: {
     dashboard: inv('analysis.dashboard'), studentProfile: inv('analysis.studentProfile'), studentTrend: inv('analysis.studentTrend'),

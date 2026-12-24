@@ -87,9 +87,11 @@ export function StudentDetailPage() {
     });
     return {
       tooltip: { trigger: 'axis', valueFormatter: (v: any) => (v === null || v === undefined ? '不可用' : `${Number(v).toFixed(1)}${metricView === 'rate' ? '%' : '分'}`) },
-      grid: { left: 46, right: 20, top: 26, bottom: 40 },
-      xAxis: { type: 'category', data: rows.map((r) => `${r.examName}\n${examDateLabel(r.examDate)}`), axisLabel: { fontSize: 11, lineHeight: 15, color: tokens.color.textSecondary } },
-      yAxis: metricView === 'rate' ? { type: 'value', min: 0, max: 100, name: '得分率%' } : { type: 'value', scale: true, name: '原始分' },
+      grid: { left: 48, right: 20, top: 44, bottom: 42 },
+      xAxis: { type: 'category', data: rows.map((r) => `${r.examName}\n${examDateLabel(r.examDate)}`), axisLabel: { fontSize: 11, lineHeight: 15, color: tokens.color.textSecondary, interval: 0, hideOverlap: true } },
+      yAxis: metricView === 'rate'
+        ? { type: 'value', min: 0, max: 100, name: '得分率%', nameGap: 12, nameTextStyle: { color: tokens.color.textMuted, fontSize: 11, align: 'left' }, axisLabel: { color: tokens.color.textMuted, fontSize: 11 }, splitLine: { lineStyle: { color: '#eef2f7' } } }
+        : { type: 'value', scale: true, name: '原始分', nameGap: 12, nameTextStyle: { color: tokens.color.textMuted, fontSize: 11, align: 'left' }, axisLabel: { color: tokens.color.textMuted, fontSize: 11 }, splitLine: { lineStyle: { color: '#eef2f7' } } },
       series: [{
         type: 'line', data: values, connectNulls: false, symbolSize: rows.length <= 2 ? 10 : 6,
         itemStyle: { color: tokens.color.accent }, lineStyle: { width: 2.5, color: tokens.color.accent }

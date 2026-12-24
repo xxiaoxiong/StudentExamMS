@@ -6,13 +6,15 @@ import { LoadingBlock, Pill, SectionCard, formatScore } from '../../components/h
 import { tokens } from '../../theme/tokens';
 import {
   actionLabel, adapterLabel, buildMappingFromManualRows, issueFriendlyTitle, manualRowsFromDraft,
-  type ManualColumnRow
+  prepareSuggestedMappingForHistory, type ManualColumnRow
 } from './import-helpers';
 import type { ImportJobController } from './useImportJob';
+import type { ImportTemplateKind } from '../../../shared/import-templates';
 
 export function StageReview(props: {
   controller: ImportJobController;
   kind: 'EXAM' | 'ROSTER';
+  promptKind?: ImportTemplateKind;
   examMaxPoints?: number | null;
   refreshTick: number;
   onPreview: () => Promise<void>;
@@ -123,6 +125,24 @@ export function StageReview(props: {
     });
   };
 
+  const draftForFile = (file: any) => mappingDrafts.find((d: any) => d.fileId && d.fileId === file.fileId)
+    || mappingDrafts.find((d: any) => d.adapterId === file.adapterId)
+    || mappingDrafts.find((d: any) => d.adapterId === 'mapped.generic.v1')
+    || mappingDrafts[0];
+
+  const applySuggestedMapping = async (file: any) => {
+    const draft = draftForFile(file);
+    const mapping = prepareSuggestedMappingForHistory(draft, { kind: props.kind });
+    if (!mapping) {
+      message.warning('系统暂未找到可用的自动列映射，请点击“手动匹配列”指定姓名与历史得分列');
+      return;
+    }
+    await runAction(`auto-map-${file.fileId}`, async () => {
+      await controller.applyMapping({ fileId: file.fileId, mapping });
+      message.success('已按建议确认列对应关系并重新识别');
+    });
+  };
+
   const issueActions = (it: any): string[] => {
     const actions: string[] = Array.isArray(it.allowedActions) ? [...it.allowedActions] : [];
     if (String(it.code || '').includes('BASIS') && !actions.includes('confirmBasis')) actions.push('confirmBasis');
@@ -162,6 +182,16 @@ export function StageReview(props: {
         />
       ) : null}
 
+      <div
+        data-testid="import-review-guide"
+        style={{ marginBottom: 12, background: tokens.color.infoBg, border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius.md, padding: '8px 12px', fontSize: 12, color: tokens.color.textSecondary, lineHeight: 1.75 }}
+      >
+        <strong style={{ color: tokens.color.primary }}>第 2 步 · 核对识别结果：</strong>
+        {props.promptKind === 'QUESTIONS'
+          ? '系统已自动识别题目、满分值与答错名单。若下方没有“需要你确认的异常”，直接点击右下角“下一步：预览并确认影响”；如出现实考集合、名单语义或逐题分值核对异常，按提示逐项确认即可，系统不会按部分名单猜测得分。'
+          : '系统已自动识别学生、历史成绩与排名。若下方没有“需要你确认的异常”，直接点击右下角“下一步：预览并确认影响”；如有异常，按对应按钮逐项确认即可（同名冲突不会自动合并）。'}
+      </div>
+
       <SectionCard title="识别结果" style={{ marginBottom: 12 }} data-testid="import-recognition-summary">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 10 }}>
           <div style={{ background: tokens.color.bgSubtle, padding: '10px 12px', borderRadius: 8 }}>
@@ -193,13 +223,23 @@ export function StageReview(props: {
           columns={[
             { title: '文件', dataIndex: 'displayName', render: (v: string, r: any) => <span><strong>{v}</strong>{r.sha256 ? <span style={{ color: tokens.color.textMuted, fontSize: 11, marginLeft: 6 }}>{String(r.sha256).slice(0, 8)}</span> : null}</span> },
             { title: '识别类型', key: 'adapter', width: 190, render: (_: unknown, r: any) => <span>{adapterLabel(r.adapterId)}{r.adapterConfidence !== null && r.adapterConfidence !== undefined ? <span style={{ color: tokens.color.textMuted, fontSize: 12 }}>（置信度 {Math.round(Number(r.adapterConfidence) * 100)}%）</span> : null}</span> },
-            { title: '状态', key: 'state', width: 140, render: (_: unknown, r: any) => <Pill tone={r.state === 'PARSED' ? 'ok' : r.state === 'SKIPPED' ? 'neutral' : r.state === 'NEEDS_MAPPING' ? 'warn' : 'danger'}>{r.state === 'PARSED' ? '已解析' : r.state === 'SKIPPED' ? '已剔除' : r.state === 'NEEDS_MAPPING' ? '需手动匹配列' : r.state}</Pill> },
-            { title: '操作', key: 'op', width: 170, render: (_: unknown, r: any) => r.state === 'PARSED' || r.state === 'NEEDS_MAPPING' ? (
-              <Space size={8}>
-                {r.state === 'NEEDS_MAPPING' ? <Button size="small" type="link" style={{ padding: 0 }} onClick={() => { startManualEdit(r); setTimeout(() => document.getElementById('import-manual-mapping')?.scrollIntoView({ behavior: 'smooth' }), 50); }}>手动匹配列</Button> : null}
-                <Button size="small" type="link" danger style={{ padding: 0 }} loading={busyAction === `skip-${r.fileId}`} onClick={() => void skipFile(r)}>剔除文件</Button>
-              </Space>
-            ) : null }
+            {
+              title: '状态', key: 'state', width: 210, render: (_: unknown, r: any) => (
+                <div>
+                  <Pill tone={r.state === 'PARSED' ? 'ok' : r.state === 'SKIPPED' ? 'neutral' : r.state === 'NEEDS_MAPPING' ? 'warn' : 'danger'}>{r.state === 'PARSED' ? '已解析' : r.state === 'SKIPPED' ? '已剔除' : r.state === 'NEEDS_MAPPING' ? '需确认列对应' : r.state}</Pill>
+                  {r.warning ? <div style={{ fontSize: 11, color: tokens.color.textMuted, marginTop: 3, lineHeight: 1.5 }}>{r.warning}</div> : null}
+                </div>
+              )
+            },
+            {
+              title: '操作', key: 'op', width: 230, render: (_: unknown, r: any) => r.state === 'PARSED' || r.state === 'NEEDS_MAPPING' ? (
+                <Space size={8} wrap>
+                  {r.state === 'NEEDS_MAPPING' ? <Button size="small" type="link" style={{ padding: 0 }} loading={busyAction === `auto-map-${r.fileId}`} onClick={() => void applySuggestedMapping(r)} data-testid={`import-auto-map-${r.fileId}`}>确认自动映射</Button> : null}
+                  {r.state === 'NEEDS_MAPPING' ? <Button size="small" type="link" style={{ padding: 0 }} onClick={() => { startManualEdit(r); setTimeout(() => document.getElementById('import-manual-mapping')?.scrollIntoView({ behavior: 'smooth' }), 50); }}>手动匹配列</Button> : null}
+                  <Button size="small" type="link" danger style={{ padding: 0 }} loading={busyAction === `skip-${r.fileId}`} onClick={() => void skipFile(r)}>剔除文件</Button>
+                </Space>
+              ) : null
+            }
           ]}
           scroll={{ x: 'max-content' }}
         />
@@ -303,9 +343,13 @@ export function StageReview(props: {
       ) : null}
 
       {(needsMappingFiles.length > 0 || manualEditFileId) ? (
-        <SectionCard id="import-manual-mapping" title="无法识别，手动匹配列（高级）" style={{ marginBottom: 12 }} data-testid="import-manual-mapping-card">
+        <SectionCard id="import-manual-mapping" title="确认列对应关系" style={{ marginBottom: 12 }} data-testid="import-manual-mapping-card">
           {needsMappingFiles.length > 0 ? (
-            <Alert type="warning" showIcon style={{ marginBottom: 10 }} message={`有 ${needsMappingFiles.length} 个文件需要手动匹配列`} description="请点文件行上的“手动匹配列”，用下拉菜单把表头映射为姓名/编号/历史得分/历史排名；其它科目列选择“忽略”。也可剔除坏文件，不影响其它可用文件。" />
+            <Alert
+              type="info" showIcon style={{ marginBottom: 10 }}
+              message={`有 ${needsMappingFiles.length} 个文件需要确认列对应关系`}
+              description="系统已根据表头自动填写建议（例如 姓名→学生姓名、历史→历史得分、历史班排名→历史排名），可直接点击文件行上的“确认自动映射”完成识别；如识别不准确，请点“手动匹配列”逐列调整，或使用上方标准模板重新填写。其它科目列会自动忽略，也可剔除不需要的文件。"
+            />
           ) : null}
           {manualEditFileId ? (
             <div>
