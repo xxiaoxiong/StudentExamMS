@@ -739,8 +739,9 @@ export class AIManager implements RunHost {
       return;
     }
 
-    // 1. Prohibited write intent pre-check (0 fetch, 0 toolQuery). How-to questions about these operations are allowed through to the local help guide.
-    if (detectProhibitedWriteIntent(run.request.userText) && !isHowToQuestion(run.request.userText)) {
+    // 1. Local deterministic profile keeps its explicit write-command refusal; model profiles rely on the
+    // read-only tool whitelist and model boundary guidance so concept/how-to questions are never misblocked by regex.
+    if (run.request.providerProfileId === LOCAL_DETERMINISTIC_PROFILE_ID && detectProhibitedWriteIntent(run.request.userText) && !isHowToQuestion(run.request.userText)) {
       this.emitEvent(run, {
         type: 'WARNING',
         code: 'READ_ONLY_WRITE_BLOCKED',
@@ -785,7 +786,7 @@ export class AIManager implements RunHost {
       dirAll = await this.deps.bridge.entityDirectory({
         workspaceId: wsId,
         kinds: ['student', 'exam', 'class'],
-        limit: 100
+        limit: 5000
       });
     } catch {
       dirAll = [];
@@ -839,8 +840,25 @@ export class AIManager implements RunHost {
       return;
     }
 
-    // 学科感知的相对考试定位（模型路径与本地路径共用）：避免“最近一次考试”被仅数学周测等无关考试顶替。
-    await this.resolveImplicitExamFocus(run);
+    // 独立考试目录（entityDirectory，不走 toolQuery、不消耗模型预算，不受学生数占用目录上限影响）用于默认学科考试 ref。
+    let dirExams: DirectoryEntry[] = [];
+    try {
+      const examItems = await this.deps.bridge.entityDirectory({
+        workspaceId: wsId,
+        kinds: ['exam'],
+        limit: 1000
+      });
+      dirExams = (examItems || []).filter((x) => x && x.kind === 'exam' && typeof x.id === 'string' && x.id);
+      for (const item of dirExams) {
+        run.idToEntity.set(item.id, item);
+        run.knownSecrets.add(item.id);
+      }
+    } catch {
+      dirExams = [];
+    }
+
+    // 学科感知的默认考试范围定位（本地路径共用）：避免“最近一次考试”被仅数学周测等无关考试顶替。
+    await this.resolveImplicitExamFocus(run, dirExams);
     if (run.cancelled || run.doneSent) {
       if (run.cancelled && !run.doneSent) await this.cancelRunInternal(run);
       return;
@@ -929,9 +947,13 @@ export class AIManager implements RunHost {
       return e ? e.kind === 'student' : false;
     });
 
+    const matchedStudentIds = (run.matchedStudentIds || []).filter((id) => {
+      const e = run.idToEntity.get(id);
+      return e ? e.kind === 'student' : false;
+    });
     const baseStudentIds = run.targetStudentId
-      ? [...new Set([run.targetStudentId, ...pinnedStudentIds])]
-      : [...pinnedStudentIds];
+      ? [...new Set([run.targetStudentId, ...matchedStudentIds, ...pinnedStudentIds])]
+      : [...new Set([...matchedStudentIds, ...pinnedStudentIds])];
     // Explicit class-wide intent (e.g. teacher on a student page asks "全班…") targets the class scope,
     // not only the single page student. The resulting class scope is shown in consent and explicitly approved.
     const asksWholeClass = /全班|本班全体|班级全体|整个班|全班同学/.test(run.request.userText) && Boolean(run.targetClassId);
@@ -1021,11 +1043,30 @@ export class AIManager implements RunHost {
       for (const [id, c] of this.consents) {
         if (c.expiresAt <= now) this.consents.delete(id);
       }
+      // 配置级预授权下模型会按问题自主查询班级排名/同班多人对比；resolvedStudentIds 覆盖当前本地权限允许的
+      // 学生池（仍按 allowedClassIds/allowCrossClass 过滤），避免从学生详情页提问时把全班查询误判为越权。
+      // 手动逐次审批仍使用上方窄口径 scopeKey（页面对象/显式点名范围），跨范围个人明细仍须重新授权。
+      const standingStudentPool = new Set<string>(scopedStudentIds);
+      const allowCross = run.authorizedAccess.allowCrossClass;
+      const allowedClsIds = run.authorizedAccess.allowedClassIds || [];
+      const allowedClsNames = new Set(allowedClsIds.map((id) => run.idToEntity.get(id)?.label).filter(Boolean));
+      for (const item of dirAll || []) {
+        if (item.kind !== 'student' || !item.id || standingStudentPool.has(item.id)) continue;
+        const extra = (item.extra || {}) as Record<string, unknown>;
+        const inAllowedClass = allowCross || !allowedClsIds.length
+          || (typeof extra.classId === 'string' && allowedClsIds.includes(extra.classId))
+          || (Array.isArray(extra.classNames) && (extra.classNames as unknown[]).some((n) => allowedClsNames.has(String(n))));
+        if (inAllowedClass) standingStudentPool.add(item.id);
+      }
+      const standingScopeKey: ConsentScopeKey = {
+        ...scopeKey,
+        resolvedStudentIds: [...standingStudentPool]
+      };
       const standingConsent: ConsentRecord = {
         id: newId(),
         profileId: profile.id,
         targetOrigin,
-        scopeKey,
+        scopeKey: standingScopeKey,
         categories: consentCategories,
         createdAt: now,
         expiresAt: now + 10 * 60 * 1000,
@@ -1129,57 +1170,52 @@ export class AIManager implements RunHost {
     });
   }
 
-  private async resolveImplicitExamFocus(run: RunRecord): Promise<void> {
-    const text = run.request.userText || '';
-    if (run.lockedTargetExamId || run.explicitExamMatch) return;
-    const recencyCue = /最近一次|最新一次|最近.{0,4}考试|最新.{0,4}考试|上次|上一次|前一次|上上次/.test(text);
-    const anchor = run.targetExamId;
-    if (!recencyCue) {
-      // 当前上下文/会话已有考试焦点时保持不变；纯问候不定位；其余无考试上下文的数据问题默认对齐当前学科最近一场考试。
-      if (anchor || run.frozenContext.examId) return;
-      if (/^(你好|您好|hi|hello|谢谢|感谢|你是谁|在吗|你能做什么|你可以做什么|帮助|help)[！!。.?~\s]*$/i.test(text.trim())) return;
-    }
+  private async resolveImplicitExamFocus(run: RunRecord, dirExams: DirectoryEntry[]): Promise<void> {
+    if (run.lockedTargetExamId || run.explicitExamMatch || !dirExams.length) return;
+    const isLocalProfile = run.request.providerProfileId === LOCAL_DETERMINISTIC_PROFILE_ID;
 
-    const catalog: LocalExamInfo[] = [];
-    try {
-      const res = await this.deps.bridge.toolQuery(
-        'get_exam_catalog',
-        {},
-        {
-          workspaceId: run.authorizedAccess.workspaceId,
-          allowCrossClass: run.authorizedAccess.allowCrossClass,
-          ...(run.authorizedAccess.allowedClassIds ? { allowedClassIds: [...run.authorizedAccess.allowedClassIds] } : {}),
-          dataRevision: run.runRevision,
-          maxRows: 100
-        }
-      );
-      const rows = Array.isArray(res?.rows) ? res.rows : [];
-      for (const r of rows) {
-        const rec = r as Record<string, unknown>;
-        const id = String(rec.examId ?? rec.id ?? '');
-        if (!id) continue;
-        const name = String(rec.name ?? rec.examName ?? id);
-        const examDate = String(rec.examDate ?? rec.exam_date ?? '');
-        const subjectCodes = Array.isArray(rec.subjectCodes)
-          ? (rec.subjectCodes as unknown[]).filter((x): x is string => typeof x === 'string')
-          : undefined;
-        catalog.push({
-          id,
-          name,
-          examDate,
-          ...(typeof rec.examType === 'string' ? { examType: rec.examType } : {}),
-          ...(typeof rec.status === 'string' ? { status: rec.status } : {}),
-          ...(subjectCodes ? { subjectCodes } : {}),
-          ...(typeof rec.participantCount === 'number' ? { participantCount: rec.participantCount } : {})
-        });
-        run.idToEntity.set(id, { kind: 'exam', id, label: name, extra: { examDate } });
-      }
-    } catch {
-      return;
-    }
-    if (!catalog.length) return;
+    const catalog: LocalExamInfo[] = dirExams.map((item) => {
+      const extra = (item.extra || {}) as Record<string, unknown>;
+      const subjectCodes = Array.isArray(extra.subjectCodes) ? extra.subjectCodes.filter((x): x is string => typeof x === 'string') : undefined;
+      const examDate = typeof extra.examDate === 'string' ? extra.examDate : '';
+      const out: LocalExamInfo = { id: item.id, name: item.label, examDate };
+      if (subjectCodes) out.subjectCodes = subjectCodes;
+      if (typeof extra.examType === 'string') out.examType = extra.examType;
+      if (typeof extra.status === 'string') out.status = extra.status;
+      return out;
+    });
 
     const subjectHint = run.subjectCode || run.frozenContext.subjectCode || 'history';
+    const sorted = [...catalog].sort((a, b) => a.examDate.localeCompare(b.examDate) || a.id.localeCompare(b.id));
+    const applicable = sorted.filter((e) => !e.subjectCodes?.length || e.subjectCodes.includes(subjectHint));
+    const pool = applicable.length ? applicable : sorted;
+
+    if (!isLocalProfile) {
+      // 模型路径：仅补齐学科默认当前考试 ref 与上一场 previousExamRef，不用问题关键词正则改路由。
+      // 具体选哪场考试由模型结合用户问题与 get_exam_catalog 工具结果自主决定。
+      if (!run.targetExamId && !run.frozenContext.examId) {
+        const latest = pool[pool.length - 1];
+        if (latest) {
+          run.targetExamId = latest.id;
+          run.aliases.register('exam', latest.id);
+        }
+      }
+      if (!run.frozenContext.baselineExamId && run.targetExamId) {
+        const idx = pool.findIndex((e) => e.id === run.targetExamId);
+        const prev = idx > 0 ? pool[idx - 1] : undefined;
+        if (prev) {
+          run.defaultBaselineExamId = prev.id;
+          run.aliases.register('exam', prev.id);
+        }
+      }
+      return;
+    }
+
+    const text = run.request.userText || '';
+    const recencyCue = /最近一次|最新一次|最近.{0,4}考试|最新.{0,4}考试|上次|上一次|前一次|上上次/.test(text);
+    const anchor = run.targetExamId;
+    if (!recencyCue && (anchor || run.frozenContext.examId)) return;
+
     const resolved = resolveExamFromText(text, catalog, { ...(anchor ? { anchorId: anchor } : {}), subjectHint });
     const exam = resolved.exam;
     if (!exam) return;
@@ -1199,12 +1235,9 @@ export class AIManager implements RunHost {
       run.aliases.register('exam', exam.id);
     }
 
-    // “最近一次/最新考试”类问题补充上一场同学科考试作为基线，便于“比较最近两次”直接对齐口径。
     if (/最近一次|最新一次|最近.{0,4}考试|最新.{0,4}考试/.test(text) && !run.frozenContext.baselineExamId) {
-      const sorted = [...catalog].sort((a, b) => a.examDate.localeCompare(b.examDate) || a.id.localeCompare(b.id));
-      const applicable = sorted.filter((e) => !e.subjectCodes?.length || e.subjectCodes.includes(subjectHint));
-      const idx = applicable.findIndex((e) => e.id === exam.id);
-      const prev = idx > 0 ? applicable[idx - 1] : undefined;
+      const idx = pool.findIndex((e) => e.id === exam.id);
+      const prev = idx > 0 ? pool[idx - 1] : undefined;
       if (prev) {
         run.frozenContext.baselineExamId = prev.id;
         run.aliases.register('exam', prev.id);
@@ -1457,9 +1490,12 @@ export class AIManager implements RunHost {
       }
 
       run.targetStudentId = targetStudent;
+      run.matchedStudentIds = studentMatchItems.map((i) => i.id);
+      run.explicitStudentMatch = explicitStudentMatch;
 
       // Exam / class / subject focus.
       const explicitExamMatch = examMatchItems[0]?.id;
+      run.explicitExamMatch = explicitExamMatch;
       run.targetExamId =
         run.lockedTargetExamId ||
         explicitExamMatch ||

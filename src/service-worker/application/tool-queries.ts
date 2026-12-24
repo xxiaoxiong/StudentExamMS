@@ -470,7 +470,7 @@ export async function executeDomainToolQuery(
         rows = rows.map((r) => ({ entityKind: 'class', entityId: r.id, label: r.name, status: r.status, matchNote: `班级编号 ${r.class_code} / ${r.academic_year} 学年` }));
       } else if (entityKind === 'subject') {
         rows = qall(ctx, `SELECT id, code, display_name, is_active FROM subject WHERE code LIKE ? ${esc} OR display_name LIKE ? ${esc} ORDER BY display_name ASC LIMIT ?`, like, like, limit + 1);
-        rows = rows.map((r) => ({ entityKind: 'subject', entityId: r.id, code: r.code, label: `${r.display_name}（${r.code}）`, status: r.is_active ? 'ACTIVE' : 'INACTIVE', matchNote: '学科候选（code 用于学科口径筛选）' }));
+        rows = rows.map((r) => ({ entityKind: 'subject', entityId: r.code, code: r.code, label: `${r.display_name}（${r.code}）`, status: r.is_active ? 'ACTIVE' : 'INACTIVE', matchNote: '学科候选（code 用于学科口径筛选）' }));
       } else {
         const w = [`(sm.display_name LIKE ? ${esc} OR sm.metric_code LIKE ? ${esc})`];
         const p: unknown[] = [like, like];

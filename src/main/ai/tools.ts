@@ -21,7 +21,21 @@ export type CanonicalP0ToolName = (typeof CANONICAL_P0_TOOL_NAMES)[number];
 export const P1_READ_TOOL_NAMES = ['get_knowledge_trend'] as const;
 export type P1ReadToolName = (typeof P1_READ_TOOL_NAMES)[number];
 
+export const RETRIEVAL_READ_TOOL_NAMES = [
+  'get_workspace_overview',
+  'list_directory',
+  'get_exam_overview',
+  'get_class_ranking',
+  'get_question_catalog',
+  'list_absentees',
+  'get_followup_records',
+  'search_workspace',
+  'get_operation_history'
+] as const;
+export type RetrievalReadToolName = (typeof RETRIEVAL_READ_TOOL_NAMES)[number];
+
 export const TOOL_ALIASES: Record<string, string> = {
+  ...Object.fromEntries(RETRIEVAL_READ_TOOL_NAMES.map((n) => [n, n])),
   resolve_entities: 'resolve_entities',
   exam_catalog: 'get_exam_catalog',
   student_profile: 'get_student_profile',
@@ -152,14 +166,14 @@ const P0_SPECS: ToolSpecEntry[] = [
     description: '在本地解析学生、考试、班级或学科候选对象；身份标签仅留在本地用于澄清',
     zodSchema: z
       .object({
-        entityKind: z.enum(['student', 'exam', 'class', 'subject']),
+        entityKind: z.enum(['student', 'exam', 'class', 'subject', 'metric']),
         queryAlias: z.string().min(1).max(64),
         dateRange: dateRangeZod.optional()
       })
       .strict(),
     jsonSchema: strictObjectSchema(
       {
-        entityKind: { type: 'string', enum: ['student', 'exam', 'class', 'subject'] },
+        entityKind: { type: 'string', enum: ['student', 'exam', 'class', 'subject', 'metric'] },
         queryAlias: { type: 'string', minLength: 1, maxLength: 64 },
         dateRange: dateRangeJson
       },
@@ -429,7 +443,186 @@ const P1_SPECS: ToolSpecEntry[] = [
   }
 ];
 
-const ALL_SPECS = [...P0_SPECS, ...P1_SPECS];
+const RETRIEVAL_SPECS: ToolSpecEntry[] = [
+  {
+    name: 'get_workspace_overview',
+    description: '查询整个工作区各模块的数据规模概览（班级、学生、考试、历史考试、逐题数据、标签、教学跟进、报告、导入批次、AI 会话/草稿数量）。适合了解工作区数据范围与完备度。',
+    zodSchema: z.object({}).strict(),
+    jsonSchema: strictObjectSchema({}, [])
+  },
+  {
+    name: 'list_directory',
+    description: '按类别列出班级、学生或知识点/题型标签目录。directoryKind=class 列班级；=student 列学生（可用 classRef 限定班级，返回匿名 studentRef，教师端自动显示真实姓名）；=tag 列知识点/题型标签（可用 namespace=KNOWLEDGE/QUESTION_TYPE/SKILL 与 subjectCode 筛选）。query 为可选名称关键词。',
+    zodSchema: z
+      .object({
+        directoryKind: z.enum(['class', 'student', 'tag']),
+        classRef: refZod.optional(),
+        query: z.string().max(60).optional(),
+        subjectCode: subjectCodeZod.optional(),
+        namespace: z.enum(['KNOWLEDGE', 'QUESTION_TYPE', 'SKILL']).optional(),
+        limit: limitZod.optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        directoryKind: { type: 'string', enum: ['class', 'student', 'tag'] },
+        classRef: refJson,
+        query: { type: 'string', maxLength: 60 },
+        subjectCode: subjectCodeJson,
+        namespace: { type: 'string', enum: ['KNOWLEDGE', 'QUESTION_TYPE', 'SKILL'] },
+        limit: limitJson
+      },
+      ['directoryKind']
+    )
+  },
+  {
+    name: 'get_exam_overview',
+    description: '查询一场考试的整体情况：各科目均分、得分率、有效/缺考/未选考人数、最高最低分、逐题数与已确认标签题数。省略 examRef/classRef 时默认使用当前上下文考试/班级。',
+    zodSchema: z.object({ examRef: refZod.optional(), classRef: refZod.optional() }).strict(),
+    jsonSchema: strictObjectSchema({ examRef: refJson, classRef: refJson }, [])
+  },
+  {
+    name: 'get_class_ranking',
+    description: '查询某场考试按成绩排名的前 N 名（order=TOP）或后 N 名（order=BOTTOM）学生匿名引用、分数与得分率。limit 传所需人数（如前5名传5）；classRef 限定某班排名（省略则按授权范围内全部参评学生）；metricCode 传具体指标编码（如 subject:history:raw）或 SCORE_RATE/POINTS；subjectCode 默认当前学科。适合“前五名/倒数几名/最高分是谁”。',
+    zodSchema: z
+      .object({
+        examRef: refZod.optional(),
+        classRef: refZod.optional(),
+        subjectCode: subjectCodeZod.optional(),
+        metricCode: z.string().max(80).optional(),
+        order: z.enum(['TOP', 'BOTTOM', 'ALL']).optional(),
+        limit: limitZod.optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        examRef: refJson,
+        classRef: refJson,
+        subjectCode: subjectCodeJson,
+        metricCode: { type: 'string', maxLength: 80 },
+        order: { type: 'string', enum: ['TOP', 'BOTTOM', 'ALL'] },
+        limit: limitJson
+      },
+      []
+    )
+  },
+  {
+    name: 'get_question_catalog',
+    description: '查询逐题明细（题号、满分、均分、得分率、失分、题型与已确认知识点标签、题干摘要），可按题号 questionCode、题干/标签关键词 text、大题 sectionKey 筛选，按 sort=HARDEST 最难/EASIEST 最易/LOSS 平均失分最多/STUDENT_LOSS 某生失分最多排序；传 studentRef 时同时返回该生每题得分。',
+    zodSchema: z
+      .object({
+        examRef: refZod.optional(),
+        subjectCode: subjectCodeZod.optional(),
+        studentRef: refZod.optional(),
+        classRef: refZod.optional(),
+        questionCode: z.string().max(32).optional(),
+        text: z.string().max(80).optional(),
+        sectionKey: z.string().max(32).optional(),
+        sort: z.enum(['ORDER', 'HARDEST', 'EASIEST', 'LOSS', 'STUDENT_LOSS']).optional(),
+        limit: limitZod.optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        examRef: refJson,
+        subjectCode: subjectCodeJson,
+        studentRef: refJson,
+        classRef: refJson,
+        questionCode: { type: 'string', maxLength: 32 },
+        text: { type: 'string', maxLength: 80 },
+        sectionKey: { type: 'string', maxLength: 32 },
+        sort: { type: 'string', enum: ['ORDER', 'HARDEST', 'EASIEST', 'LOSS', 'STUDENT_LOSS'] },
+        limit: limitJson
+      },
+      []
+    )
+  },
+  {
+    name: 'list_absentees',
+    description: '查询某场考试的缺考、未选考、未扫描/缺失学生名单（匿名 studentRef）及人数汇总，与真 0 分严格区分；includeZero=true 时额外列出真 0 分学生。',
+    zodSchema: z
+      .object({
+        examRef: refZod.optional(),
+        classRef: refZod.optional(),
+        subjectCode: subjectCodeZod.optional(),
+        includeZero: z.boolean().optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      { examRef: refJson, classRef: refJson, subjectCode: subjectCodeJson, includeZero: { type: 'boolean' } },
+      []
+    )
+  },
+  {
+    name: 'get_followup_records',
+    description: '查询教学跟进的详细记录（状态、目标口径、跟进原因与最近跟进记录摘要），可按学生 studentRef、班级 classRef、状态 state 或关键词 text 筛选。未传 studentRef/classRef 时默认使用当前上下文学生或班级范围。',
+    zodSchema: z
+      .object({
+        studentRef: refZod.optional(),
+        classRef: refZod.optional(),
+        state: z.enum(FOLLOWUP_STATES).optional(),
+        text: z.string().max(60).optional(),
+        limit: limitZod.optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        studentRef: refJson,
+        classRef: refJson,
+        state: { type: 'string', enum: [...FOLLOWUP_STATES] },
+        text: { type: 'string', maxLength: 60 },
+        limit: limitJson
+      },
+      []
+    )
+  },
+  {
+    name: 'search_workspace',
+    description: '跨模块检索工作区记录（学生、班级、考试、试题题干与标签、教学跟进、报告记录、导入文件/批次），query 传空格分隔的短关键词（如“材料分析 得分率”，不要传完整长句），kinds 可限定记录类型。适合不知道数据在哪个模块时的开放式查找。',
+    zodSchema: z
+      .object({
+        query: z.string().min(1).max(80),
+        kinds: z.array(z.enum(['student', 'class', 'exam', 'question', 'tag', 'followup', 'report', 'import_file'])).max(8).optional(),
+        limit: z.number().int().min(1).max(40).optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        query: { type: 'string', minLength: 1, maxLength: 80 },
+        kinds: {
+          type: 'array',
+          items: { type: 'string', enum: ['student', 'class', 'exam', 'question', 'tag', 'followup', 'report', 'import_file'] },
+          maxItems: 8
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 40 }
+      },
+      ['query']
+    )
+  },
+  {
+    name: 'get_operation_history',
+    description: '查询系统操作历史：recordKind=REPORT 查询已生成/导出的报告记录（type 可筛选报告类型）；recordKind=IMPORT 查询成绩/名册导入批次历史（examRef 可限定考试）及状态、问题数与增改数量摘要。',
+    zodSchema: z
+      .object({
+        recordKind: z.enum(['REPORT', 'IMPORT']),
+        examRef: refZod.optional(),
+        type: z.enum(['CLASS', 'STUDENT', 'FOLLOWUP_SUMMARY', 'EXAM', 'SCHOOL']).optional(),
+        limit: limitZod.optional()
+      })
+      .strict(),
+    jsonSchema: strictObjectSchema(
+      {
+        recordKind: { type: 'string', enum: ['REPORT', 'IMPORT'] },
+        examRef: refJson,
+        type: { type: 'string', enum: ['CLASS', 'STUDENT', 'FOLLOWUP_SUMMARY', 'EXAM', 'SCHOOL'] },
+        limit: limitJson
+      },
+      ['recordKind']
+    )
+  }
+];
+
+const ALL_SPECS = [...P0_SPECS, ...P1_SPECS, ...RETRIEVAL_SPECS];
 const SPEC_MAP = new Map<string, ToolSpecEntry>(ALL_SPECS.map((s) => [s.name, s]));
 
 export const TOOL_ZOD_SCHEMAS: Record<string, z.ZodTypeAny> = Object.fromEntries(
@@ -440,13 +633,17 @@ export const TOOL_JSON_SCHEMAS: Record<string, Record<string, unknown>> = Object
   ALL_SPECS.map((s) => [s.name, s.jsonSchema])
 );
 
-export function getToolDefinitions(options?: { includeP1?: boolean } | boolean): Array<{
+export function getToolDefinitions(options?: { includeP1?: boolean; includeRetrieval?: boolean } | boolean): Array<{
   name: string;
   description: string;
   parameters: Record<string, unknown>;
 }> {
-  const includeP1 = typeof options === 'boolean' ? options : Boolean(options?.includeP1);
-  const list = includeP1 ? [...P0_SPECS, ...P1_SPECS] : P0_SPECS;
+  const opts = typeof options === 'boolean' ? { includeP1: options } : (options || {});
+  const list = [
+    ...P0_SPECS,
+    ...(opts.includeP1 ? P1_SPECS : []),
+    ...(opts.includeRetrieval ? RETRIEVAL_SPECS : [])
+  ];
   return list.map((s) => ({
     name: s.name,
     description: s.description,
@@ -454,11 +651,29 @@ export function getToolDefinitions(options?: { includeP1?: boolean } | boolean):
   }));
 }
 
+export function getModelToolDefinitions(): Array<{
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}> {
+  return getToolDefinitions({ includeP1: true, includeRetrieval: true });
+}
+
 export function getOpenAiToolSpecs(includeP1?: boolean): Array<{
   type: 'function';
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }> {
   return getToolDefinitions({ includeP1: Boolean(includeP1) }).map((d) => ({
+    type: 'function' as const,
+    function: { name: d.name, description: d.description, parameters: d.parameters }
+  }));
+}
+
+export function getModelOpenAiToolSpecs(): Array<{
+  type: 'function';
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}> {
+  return getModelToolDefinitions().map((d) => ({
     type: 'function' as const,
     function: { name: d.name, description: d.description, parameters: d.parameters }
   }));
@@ -490,6 +705,7 @@ export function isKnownReadTool(toolName: string, includeP1 = true): boolean {
   const canonical = normalizeToolName(toolName);
   if (!canonical) return false;
   if ((CANONICAL_P0_TOOL_NAMES as readonly string[]).includes(canonical)) return true;
+  if ((RETRIEVAL_READ_TOOL_NAMES as readonly string[]).includes(canonical)) return true;
   return includeP1 && (P1_READ_TOOL_NAMES as readonly string[]).includes(canonical);
 }
 

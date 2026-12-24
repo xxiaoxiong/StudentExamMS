@@ -268,6 +268,8 @@ export interface RunRecord {
   lockedTargetExamId?: string;
   explicitStudentMatch?: string;
   explicitExamMatch?: string;
+  matchedStudentIds?: string[];
+  defaultBaselineExamId?: string;
   localOnlyCards: EvidenceCard[];
   blockedFingerprints: Set<string>;
   fingerprintCounts: Map<string, number>;

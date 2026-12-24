@@ -85,6 +85,9 @@ export async function bridgeToolQuery(ctx: ServiceContext, input: {
 }): Promise<unknown> {
   if (input.injected.workspaceId !== ctx.dbm.workspaceId) throw new AppError('NOT_AUTHORIZED', '工具查询工作区不匹配');
   const retrieval = await import('./ai-retrieval');
+  if (retrieval.isModelRetrievalTool(input.canonicalTool)) {
+    return retrieval.executeModelRetrievalQuery(ctx, input.canonicalTool, input.resolvedArgs, input.injected);
+  }
   if (retrieval.isLocalRetrievalTool(input.canonicalTool)) {
     return retrieval.executeLocalRetrievalQuery(ctx, input.canonicalTool, input.resolvedArgs, input.injected);
   }
@@ -97,7 +100,7 @@ export function bridgeEntityDirectory(ctx: ServiceContext, input: {
 }): Array<{ kind: string; id: string; label: string; extra?: Record<string, unknown> }> {
   const q = input.query;
   if (q.workspaceId !== ctx.dbm.workspaceId) throw new AppError('NOT_AUTHORIZED', '实体目录查询超出当前工作区');
-  const limit = Math.max(1, Math.min(q.limit ?? 50, 100));
+  const limit = Math.max(1, Math.min(q.limit ?? 50, 5000));
   const needle = (q.text || '').replace(/\s+/g, '').trim();
   const kinds = new Set(q.kinds || []);
   const out: Array<{ kind: string; id: string; label: string; extra?: Record<string, unknown> }> = [];
@@ -134,11 +137,18 @@ export function bridgeEntityDirectory(ctx: ServiceContext, input: {
     }
   }
   if (kinds.has('exam') && out.length < limit) {
+    const subRows = db.prepare("SELECT exam_id, subject_code FROM exam_subject WHERE status='ACTIVE'").all() as Array<{ exam_id: string; subject_code: string }>;
+    const subsByExam = new Map<string, string[]>();
+    for (const sr of subRows) {
+      const arr = subsByExam.get(String(sr.exam_id)) || [];
+      if (!arr.includes(String(sr.subject_code))) arr.push(String(sr.subject_code));
+      subsByExam.set(String(sr.exam_id), arr);
+    }
     const rows = db.prepare(`SELECT id, name, exam_date, exam_type, status FROM exam WHERE status <> 'ARCHIVED' ORDER BY exam_date DESC, id LIMIT 2000`).all() as Array<{ id: string; name: string; exam_date: string; exam_type: string; status: string }>;
     for (const r of rows) {
       if (out.length >= limit) break;
       if (!matches(r.name)) continue;
-      out.push({ kind: 'exam', id: r.id, label: r.name, extra: { examDate: r.exam_date, examType: r.exam_type, status: r.status, localDistinguishLabel: `${r.name}（${r.exam_date}）` } });
+      out.push({ kind: 'exam', id: r.id, label: r.name, extra: { examDate: r.exam_date, examType: r.exam_type, status: r.status, subjectCodes: subsByExam.get(String(r.id)) || [], localDistinguishLabel: `${r.name}（${r.exam_date}）` } });
     }
   }
   if (kinds.has('class') && out.length < limit) {

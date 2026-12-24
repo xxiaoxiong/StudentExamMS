@@ -12,6 +12,13 @@ import {
 afterEach(() => { cleanup(); });
 
 describe('AI 问答结果展示：降噪与样式回归', () => {
+  it('narrative 类型的模型解释直答按正文排版展示，不再套入“待教师核查”建议卡片', () => {
+    render(<BlockView b={{ type: 'narrative', verification: 'INTERPRETATION', factRefs: [], content: '原始分与得分率的核心区别在于是否按满分归一化。' }} />);
+    expect(screen.queryByTestId('ai-suggestion-block')).toBeNull();
+    expect(screen.queryByText('待教师核查')).toBeNull();
+    expect(screen.getByText(/是否按满分归一化/)).toBeTruthy();
+    cleanup();
+  });
   it('eventReducer 对重复 WARNING 去重，并在 DONE 合并时去除完全重复的块', () => {
     const base: ChatEntry = { id: 'a1', role: 'assistant', text: '问题', blocks: [], cards: [], warnings: [] };
     const warnEv = (seq: number, message = '相同查询已自动复用首次结果，未重复读取数据库') => ({

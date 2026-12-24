@@ -3,7 +3,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { _electron, type ElectronApplication, type Page } from '@playwright/test';
 
-export const PACKAGED_EXE = path.resolve(process.cwd(), 'out/study-track-win32-x64/study-track.exe');
+export const PACKAGED_EXE = process.env.STUDYTRACK_E2E_EXE
+  ? path.resolve(process.env.STUDYTRACK_E2E_EXE)
+  : path.resolve(process.cwd(), 'out/study-track-win32-x64/study-track.exe');
 
 export interface LaunchedApp {
   app: ElectronApplication;

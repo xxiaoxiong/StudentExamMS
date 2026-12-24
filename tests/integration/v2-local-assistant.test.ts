@@ -527,9 +527,9 @@ describe('V2 模型型对话：配置级预授权免审批、学科感知考试�
     expect(blockText(r)).not.toContain('合成数学周测');
   });
 
-  it('模型返回纯文本不调用工具时：自动降级为本地检索助手完整结果（无“未按要求调用工具”失败墙）', async () => {
+  it('模型返回纯文本直答时：保留模型直答（source=MODEL），不再因未调工具被本地正则/关键词结果替换', async () => {
     const fakeFetch = (async () => jsonResponse({
-      choices: [{ message: { role: 'assistant', content: '这是一段没有调用工具的自由文本。' }, finish_reason: 'stop' }]
+      choices: [{ message: { role: 'assistant', content: '原始分是卷面得分，得分率是满分占比；模型选择直接解释概念而不调用数据工具。' }, finish_reason: 'stop' }]
     })) as unknown as typeof fetch;
     const hm = await createRealBridgeAi(ws.call, ws.workspaceId, ws.rootDir, { fetchImpl: fakeFetch });
     const profile = await hm.ai.saveProfile({
@@ -540,13 +540,14 @@ describe('V2 模型型对话：配置级预授权免审批、学科感知考试�
       }
     });
     const r = await hm.sendAndWait({
-      sessionId: crypto.randomUUID(), userText: '最近一次考试整体情况', contextSnapshot: await dashboardCtx() as never,
+      sessionId: crypto.randomUUID(), userText: '原始分和得分率的区别是什么？', contextSnapshot: await dashboardCtx() as never,
       scopeSelection: 'PAGE', providerProfileId: profile.id
     }, { timeoutMs: 60_000 });
-    expect(['COMPLETE', 'PARTIAL']).toContain(r.status);
-    expect(r.source).toBe('LOCAL_DETERMINISTIC');
+    expect(r.status).toBe('COMPLETE');
+    expect(r.source).toBe('MODEL');
     const text = blockText(r);
-    expect(text).toContain('合成历史第二次考');
+    expect(text).toContain('原始分是卷面得分');
+    expect(text).not.toContain('全量数据检索命中');
     expect(text).not.toContain('外部模型未按要求调用数据工具作答');
   });
 

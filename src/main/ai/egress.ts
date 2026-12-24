@@ -213,6 +213,12 @@ function buildSanitizedObject(
           outVal = aliasRegistry.register('tag', val);
         }
         break;
+      case 'followupId':
+        if (typeof val === 'string' && val) {
+          targetKey = 'followupRef';
+          outVal = aliasRegistry.register('followup', val);
+        }
+        break;
       case 'cohortId':
         if (typeof val === 'string' && val) {
           targetKey = 'cohortRef';

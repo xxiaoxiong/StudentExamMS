@@ -67,7 +67,7 @@ const ALLOWED_KEYS: Record<LocalRetrievalToolName, ReadonlySet<string>> = {
   local_get_followup_details: new Set(['studentId', 'classId', 'state', 'text', 'limit']),
   local_get_report_history: new Set(['type', 'text', 'limit']),
   local_get_import_history: new Set(['examId', 'limit']),
-  local_search: new Set(['query', 'limit'])
+  local_search: new Set(['query', 'limit', 'kinds'])
 };
 
 const FOLLOWUP_STATE_LABEL: Record<string, string> = {
@@ -555,7 +555,10 @@ export function executeLocalRetrievalQuery(
       const metricCodeArg = strArg(a, 'metricCode', 80);
       let metric: { id: string; metricCode: string; metricName: string; maxU: number | null; subjectCode: string | null; scoreBasis: string } | null = null;
       const warnings: string[] = [];
-      if (metricCodeArg) {
+      const metricUpper = (metricCodeArg || '').toUpperCase();
+      const genericMetricToken = metricUpper === 'SCORE_RATE' || metricUpper === 'POINTS' || metricUpper === 'RAW' || metricCodeArg === '原始分' || metricCodeArg === '得分率';
+      const subjectMetricToken = Boolean(metricCodeArg && availableSubjectCodes(ctx, examId).includes(metricCodeArg));
+      if (metricCodeArg && !genericMetricToken && !subjectMetricToken) {
         const m = qget(
           ctx,
           `SELECT sm.id, sm.metric_code, sm.display_name, sm.max_u, sm.score_basis, es.subject_code
@@ -573,7 +576,7 @@ export function executeLocalRetrievalQuery(
         }
       } else {
         const subs = availableSubjectCodes(ctx, examId);
-        const chosenSub = subjectCode || (subs.includes('history') ? 'history' : subs[0]);
+        const chosenSub = subjectMetricToken ? metricCodeArg! : (subjectCode || (subs.includes('history') ? 'history' : subs[0]));
         if (!chosenSub || !subs.includes(chosenSub)) {
           return makeResult(ctx, {
             rows: [], state: 'NO_DATA',
@@ -1169,6 +1172,7 @@ export function executeLocalRetrievalQuery(
       const query = strArg(a, 'query', 80);
       if (!query) throw new AppError('INVALID_ARGUMENT', '搜索关键词不能为空');
       const limit = clampInt(a.limit, 1, 100, 40);
+      const kindsFilter = Array.isArray(a.kinds) ? new Set((a.kinds as unknown[]).map(String)) : null;
       const tokens = [...new Set(query.split(/[\s,，。;；、/|]+/).map((t) => t.trim()).filter((t) => t.length >= 1).slice(0, 4))];
       const searchTokens = tokens.length ? tokens : [query];
       const hits: Array<Row & { _score: number; _order: number }> = [];
@@ -1179,23 +1183,23 @@ export function executeLocalRetrievalQuery(
       // Students
       for (const token of searchTokens) {
         const rows = qall(ctx, "SELECT s.id, s.display_name, s.status, (SELECT group_concat(c.name, '、') FROM class_membership cm JOIN class c ON c.id=cm.class_id WHERE cm.student_id=s.id AND cm.status='ACTIVE') AS class_names FROM student s WHERE s.display_name LIKE ? ESCAPE '\\' LIMIT 10", likeParam(token));
-        for (const r of rows) addHit({ kind: 'student', kindLabel: '学生', title: r.display_name, snippet: `班级：${r.class_names || '未分班'}`, entityId: r.id, hint: '可在“学生”页查看档案' }, 1, 8, 1);
+        for (const r of rows) addHit({ kind: 'student', kindLabel: '学生', title: r.display_name, snippet: `班级：${r.class_names || '未分班'}`, entityId: r.id, studentId: r.id, hint: '可在“学生”页查看档案' }, 1, 8, 1);
       }
       // Classes
       for (const token of searchTokens) {
         const rows = qall(ctx, "SELECT id, name, class_code, school_name, grade FROM class WHERE status='ACTIVE' AND (name LIKE ? ESCAPE '\\' OR class_code LIKE ? ESCAPE '\\' OR school_name LIKE ? ESCAPE '\\') LIMIT 10", likeParam(token), likeParam(token), likeParam(token));
-        for (const r of rows) addHit({ kind: 'class', kindLabel: '班级', title: r.name, snippet: `${r.school_name} ${r.grade} ${r.class_code}班`, entityId: r.id, hint: '可在“工作台/设置”查看班级' }, 1, 8, 2);
+        for (const r of rows) addHit({ kind: 'class', kindLabel: '班级', title: r.name, snippet: `${r.school_name} ${r.grade} ${r.class_code}班`, entityId: r.id, classId: r.id, grade: r.grade, hint: '可在“工作台/设置”查看班级' }, 1, 8, 2);
       }
       // Exams
       for (const token of searchTokens) {
         const rows = qall(ctx, "SELECT id, name, exam_date, exam_type, status FROM exam WHERE name LIKE ? ESCAPE '\\' OR exam_type LIKE ? ESCAPE '\\' OR COALESCE(memo,'') LIKE ? ESCAPE '\\' ORDER BY exam_date DESC LIMIT 10", likeParam(token), likeParam(token), likeParam(token));
-        for (const r of rows) addHit({ kind: 'exam', kindLabel: '考试', title: r.name, snippet: `${r.exam_date} · ${r.exam_type} · ${r.status}`, entityId: r.id, hint: '可在“历史考试”查看考试工作区' }, 1, 7, 3);
+        for (const r of rows) addHit({ kind: 'exam', kindLabel: '考试', title: r.name, snippet: `${r.exam_date} · ${r.exam_type} · ${r.status}`, entityId: r.id, examId: r.id, hint: '可在“历史考试”查看考试工作区' }, 1, 7, 3);
       }
       // Questions (stem/answer/tags)
       for (const token of searchTokens) {
         const rows = qall(
           ctx,
-          `SELECT q.id, q.display_number, q.external_code, e.name AS exam_name, es.subject_code,
+          `SELECT q.id, q.display_number, q.external_code, e.id AS exam_id, e.name AS exam_name, es.subject_code,
             COALESCE(qt.excerpt, '') AS excerpt, COALESCE(qt.answer_excerpt, '') AS answer_excerpt
            FROM question q JOIN exam_subject es ON es.id=q.exam_subject_id JOIN exam e ON e.id=es.exam_id
            LEFT JOIN question_text qt ON qt.question_id=q.id AND qt.status <> 'ARCHIVED'
@@ -1211,7 +1215,7 @@ export function executeLocalRetrievalQuery(
             kind: 'question', kindLabel: '试题',
             title: `${r.exam_name} 第${r.display_number}题`,
             snippet: snippet(r.excerpt || r.answer_excerpt || `${subjectLabel(String(r.subject_code))}试题（无题干文本）`),
-            entityId: r.id, hint: '可在“历史考试 → 逐题分析”查看'
+            entityId: r.id, questionId: r.id, examId: r.exam_id, hint: '可在“历史考试 → 逐题分析”查看'
           }, 1, 5, 4);
         }
       }
@@ -1219,23 +1223,23 @@ export function executeLocalRetrievalQuery(
       for (const token of searchTokens) {
         const fRows = qall(
           ctx,
-          `SELECT f.id, f.state, f.reason, s.display_name AS student_name, e.name AS exam_name
+          `SELECT f.id, f.student_id, f.state, f.reason, s.display_name AS student_name, e.name AS exam_name
            FROM followup f JOIN student s ON s.id=f.student_id LEFT JOIN exam e ON e.id=f.exam_id
            WHERE f.reason LIKE ? ESCAPE '\\' OR s.display_name LIKE ? ESCAPE '\\' LIMIT 10`,
           likeParam(token), likeParam(token)
         );
         for (const r of fRows) {
-          addHit({ kind: 'followup', kindLabel: '教学跟进', title: `${r.student_name} · ${FOLLOWUP_STATE_LABEL[String(r.state)] || r.state}`, snippet: snippet(r.reason, 100), entityId: r.id, hint: '可在“教学跟进”页查看' }, 1, 6, 5);
+          addHit({ kind: 'followup', kindLabel: '教学跟进', title: `${r.student_name} · ${FOLLOWUP_STATE_LABEL[String(r.state)] || r.state}`, snippet: snippet(r.reason, 100), entityId: r.id, studentId: r.student_id, stateLabel: FOLLOWUP_STATE_LABEL[String(r.state)] || r.state, hint: '可在“教学跟进”页查看' }, 1, 6, 5);
         }
         const eRows = qall(
           ctx,
-          `SELECT fe.followup_id, fe.kind, fe.entry_date, fe.text, s.display_name AS student_name
+          `SELECT fe.followup_id, fe.kind, fe.entry_date, fe.text, f.student_id, s.display_name AS student_name
            FROM followup_entry fe JOIN followup f ON f.id=fe.followup_id JOIN student s ON s.id=f.student_id
            WHERE fe.text LIKE ? ESCAPE '\\' LIMIT 10`,
           likeParam(token)
         );
         for (const r of eRows) {
-          addHit({ kind: 'followup_entry', kindLabel: '跟进记录', title: `${r.student_name} · ${ENTRY_KIND_LABEL[String(r.kind)] || r.kind}（${r.entry_date}）`, snippet: snippet(r.text, 100), entityId: r.followup_id, hint: '可在“教学跟进”页查看完整记录' }, 1, 5, 6);
+          addHit({ kind: 'followup_entry', kindLabel: '跟进记录', title: `${r.student_name} · ${ENTRY_KIND_LABEL[String(r.kind)] || r.kind}（${r.entry_date}）`, snippet: snippet(r.text, 100), entityId: r.followup_id, studentId: r.student_id, stateLabel: ENTRY_KIND_LABEL[String(r.kind)] || r.kind, hint: '可在“教学跟进”页查看完整记录' }, 1, 5, 6);
         }
       }
       // Student notes
@@ -1261,7 +1265,7 @@ export function executeLocalRetrievalQuery(
       // Tags
       for (const token of searchTokens) {
         const rows = qall(ctx, "SELECT id, namespace, code, label, subject_code FROM tag WHERE active=1 AND (label LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\') LIMIT 10", likeParam(token), likeParam(token));
-        for (const r of rows) addHit({ kind: 'tag', kindLabel: TAG_NAMESPACE_LABEL[String(r.namespace)] || '标签', title: r.label, snippet: `${subjectLabel(String(r.subject_code))} · ${r.code}`, entityId: r.id, hint: '可在“知识点”页查看' }, 1, 5, 11);
+        for (const r of rows) addHit({ kind: 'tag', kindLabel: TAG_NAMESPACE_LABEL[String(r.namespace)] || '标签', title: r.label, snippet: `${subjectLabel(String(r.subject_code))} · ${r.code}`, entityId: r.id, tagId: r.id, hint: '可在“知识点”页查看' }, 1, 5, 11);
       }
       // AI sessions
       for (const token of searchTokens) {
@@ -1275,7 +1279,9 @@ export function executeLocalRetrievalQuery(
         const existing = byKey.get(key);
         if (!existing || existing._score < h._score) byKey.set(key, h);
       }
-      const ranked = [...byKey.values()].sort((x, y) => y._score - x._score || x._order - y._order);
+      const ranked = [...byKey.values()]
+        .filter((h) => !kindsFilter || kindsFilter.has(String(h.kind)))
+        .sort((x, y) => y._score - x._score || x._order - y._order);
       const rows: Row[] = ranked.slice(0, limit).map((h) => {
         const out: Row = {};
         for (const [k, v] of Object.entries(h)) {
@@ -1294,4 +1300,107 @@ export function executeLocalRetrievalQuery(
     default:
       throw new AppError('INVALID_ARGUMENT', '未知或不允许的本地检索工具');
   }
+}
+
+export const MODEL_RETRIEVAL_TOOL_NAMES = [
+  'get_workspace_overview',
+  'list_directory',
+  'get_exam_overview',
+  'get_class_ranking',
+  'get_question_catalog',
+  'list_absentees',
+  'get_followup_records',
+  'search_workspace',
+  'get_operation_history'
+] as const;
+
+export type ModelRetrievalToolName = (typeof MODEL_RETRIEVAL_TOOL_NAMES)[number];
+
+export function isModelRetrievalTool(name: string): name is ModelRetrievalToolName {
+  return (MODEL_RETRIEVAL_TOOL_NAMES as readonly string[]).includes(name);
+}
+
+/**
+ * Model-facing workspace retrieval dispatcher: reuses executeLocalRetrievalQuery SQL after Main has
+ * resolved anonymous refs into real IDs, then assigns the proper egress class so Main's egress gateway
+ * can enforce consent categories/student scope and outbound field projection.
+ */
+export function executeModelRetrievalQuery(
+  ctx: ServiceContext,
+  modelTool: ModelRetrievalToolName,
+  args: Record<string, unknown>,
+  injected: LocalRetrievalInjected
+): LocalRetrievalResult {
+  let localTool: LocalRetrievalToolName;
+  let localArgs: Record<string, unknown> = { ...args };
+
+  switch (modelTool) {
+    case 'get_workspace_overview':
+      localTool = 'local_workspace_overview';
+      localArgs = {};
+      break;
+    case 'list_directory': {
+      const kind = String(args.directoryKind || 'class');
+      delete localArgs.directoryKind;
+      if (kind === 'student') localTool = 'local_list_students';
+      else if (kind === 'tag') {
+        localTool = 'local_get_knowledge_catalog';
+        delete localArgs.classId;
+      } else {
+        localTool = 'local_list_classes';
+        delete localArgs.classId;
+        delete localArgs.subjectCode;
+        delete localArgs.namespace;
+      }
+      break;
+    }
+    case 'get_exam_overview':
+      localTool = 'local_get_exam_detail';
+      break;
+    case 'get_class_ranking':
+      localTool = 'local_get_class_ranking';
+      break;
+    case 'get_question_catalog':
+      localTool = 'local_get_question_catalog';
+      break;
+    case 'list_absentees':
+      localTool = 'local_get_absentees';
+      break;
+    case 'get_followup_records':
+      localTool = 'local_get_followup_details';
+      break;
+    case 'search_workspace':
+      localTool = 'local_search';
+      break;
+    case 'get_operation_history': {
+      const kind = String(args.recordKind || 'REPORT');
+      delete localArgs.recordKind;
+      if (kind === 'IMPORT') {
+        localTool = 'local_get_import_history';
+        delete localArgs.type;
+      } else {
+        localTool = 'local_get_report_history';
+        delete localArgs.examId;
+      }
+      break;
+    }
+  }
+
+  const result = executeLocalRetrievalQuery(ctx, localTool, localArgs, injected);
+  const summary: Row = { ...(result.summary || {}) };
+  if (modelTool === 'list_directory') summary.directoryKind = String(args.directoryKind || 'class');
+  if (modelTool === 'get_operation_history') summary.recordKind = String(args.recordKind || 'REPORT');
+
+  let egressClass: EgressClass = 'AGGREGATE';
+  if (modelTool === 'get_class_ranking' || modelTool === 'list_absentees' || modelTool === 'get_followup_records') {
+    egressClass = 'INDIVIDUAL_DETAIL';
+  } else if (modelTool === 'list_directory' && String(args.directoryKind || 'class') === 'student') {
+    egressClass = 'INDIVIDUAL_DETAIL';
+  } else if (modelTool === 'get_question_catalog') {
+    egressClass = localArgs.studentId ? 'INDIVIDUAL_DETAIL' : 'AGGREGATE';
+  } else if (modelTool === 'search_workspace') {
+    egressClass = result.rows.some((r) => Boolean(r.studentId)) ? 'INDIVIDUAL_DETAIL' : 'AGGREGATE';
+  }
+
+  return { ...result, summary, egressClass };
 }

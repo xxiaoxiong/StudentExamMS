@@ -86,7 +86,16 @@ const TOOL_BUSINESS_LABELS: Record<string, string> = {
   local_get_followup_details: '正在读取教学跟进记录',
   local_get_report_history: '正在读取报告导出记录',
   local_get_import_history: '正在读取导入批次记录',
-  local_search: '正在检索全部数据'
+  local_search: '正在检索全部数据',
+  get_workspace_overview: '正在汇总工作区数据',
+  list_directory: '正在读取目录列表',
+  get_exam_overview: '正在汇总考试整体情况',
+  get_class_ranking: '正在计算成绩排名',
+  get_question_catalog: '正在分析逐题得分',
+  list_absentees: '正在核对缺考与未选考名单',
+  get_followup_records: '正在读取教学跟进记录',
+  search_workspace: '正在检索工作区记录',
+  get_operation_history: '正在读取报告与导入记录'
 };
 
 export function eventReducer(entry: ChatEntry, ev: AIRunEvent): ChatEntry {
@@ -455,7 +464,7 @@ export function BlockView({ b }: { b: AnswerBlock }) {
       </div>
     );
   }
-  if (b.type === 'suggestion' || b.verification === 'INTERPRETATION') {
+  if (b.type === 'suggestion') {
     return (
       <div data-testid="ai-suggestion-block" style={{ margin: '8px 0', border: '1px solid #dbe7f5', borderLeft: '3px solid #3b82f6', borderRadius: 8, background: '#f9fbff', padding: '8px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>

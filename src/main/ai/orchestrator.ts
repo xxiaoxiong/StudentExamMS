@@ -12,7 +12,13 @@ import {
   sanitizeOutboundSummary,
   sanitizeQuestionForEgress
 } from './egress';
-import { isKnownReadTool, normalizeToolName, getOpenAiToolSpecs, getToolDefinitions, validateToolArgs } from './tools';
+import {
+  isKnownReadTool,
+  normalizeToolName,
+  getModelOpenAiToolSpecs,
+  getModelToolDefinitions,
+  validateToolArgs
+} from './tools';
 import { parseChineseLimit, parseRankScopeFromText, parseSubjectCodeFromText } from './context';
 import {
   handleLocalFallback,
@@ -22,12 +28,20 @@ import {
   type LocalAssistantDeps
 } from './local-assistant';
 import {
-  SYSTEM_PROMPT_V1,
   buildLocalFactTable,
   errorCodeOf,
-  extractJsonFromText,
-  validateModelClaims
+  extractJsonFromText
 } from './evidence';
+import {
+  buildModelContextObject,
+  buildModelCorrectionPrompt,
+  buildModelServiceFallbackBlocks,
+  buildModelSystemPrompt,
+  buildModelUserPrompt,
+  finishUnverifiedModelRun,
+  finishValidatedModelRun,
+  validateModelFinalAnswer
+} from './model-answer';
 import { requestChatCompletion } from './provider';
 
 export interface RunHost {
@@ -203,6 +217,98 @@ export function resolveModelArgsForBridge(
         if (Array.isArray(data.examRefs)) out.examIds = data.examRefs.map((r) => reqRef(r, 'exam'));
         addOpt(out, 'subjectCode', data.subjectCode);
         if (data.studentRef !== undefined) out.studentId = reqRef(data.studentRef, 'student');
+        break;
+      }
+      case 'get_workspace_overview': {
+        break;
+      }
+      case 'list_directory': {
+        out.directoryKind = data.directoryKind;
+        if (data.classRef !== undefined) out.classId = reqRef(data.classRef, 'class');
+        if (data.query !== undefined && String(data.query).trim()) out.text = String(data.query).trim();
+        if (out.directoryKind === 'tag') {
+          out.subjectCode = data.subjectCode || run.subjectCode || run.frozenContext.subjectCode || 'history';
+          addOpt(out, 'namespace', data.namespace);
+        }
+        addOpt(out, 'limit', data.limit);
+        break;
+      }
+      case 'get_exam_overview': {
+        out.examId = data.examRef !== undefined
+          ? reqRef(data.examRef, 'exam')
+          : (run.targetExamId || run.frozenContext.examId);
+        if (!out.examId) throw new AppError('INVALID_ARGUMENT', '缺少考试（examRef）且当前上下文无默认考试，请先调用 get_exam_catalog 获取考试 ref');
+        out.classId = data.classRef !== undefined
+          ? reqRef(data.classRef, 'class')
+          : (run.targetClassId || run.frozenContext.classId);
+        if (!out.classId) delete out.classId;
+        break;
+      }
+      case 'get_class_ranking': {
+        out.examId = data.examRef !== undefined
+          ? reqRef(data.examRef, 'exam')
+          : (run.targetExamId || run.frozenContext.examId);
+        if (!out.examId) throw new AppError('INVALID_ARGUMENT', '缺少考试（examRef）且当前上下文无默认考试，请先调用 get_exam_catalog 获取考试 ref');
+        if (data.classRef !== undefined) out.classId = reqRef(data.classRef, 'class');
+        out.subjectCode = data.subjectCode || run.subjectCode || run.frozenContext.subjectCode || 'history';
+        addOpt(out, 'metricCode', data.metricCode);
+        if (data.order) out.order = String(data.order).toUpperCase();
+        addOpt(out, 'limit', data.limit);
+        break;
+      }
+      case 'get_question_catalog': {
+        out.examId = data.examRef !== undefined
+          ? reqRef(data.examRef, 'exam')
+          : (run.targetExamId || run.frozenContext.examId);
+        if (!out.examId) throw new AppError('INVALID_ARGUMENT', '缺少考试（examRef）且当前上下文无默认考试，请先调用 get_exam_catalog 获取考试 ref');
+        out.subjectCode = data.subjectCode || run.subjectCode || run.frozenContext.subjectCode || 'history';
+        if (data.studentRef !== undefined) out.studentId = reqRef(data.studentRef, 'student');
+        if (data.classRef !== undefined) out.classId = reqRef(data.classRef, 'class');
+        addOpt(out, 'questionCode', data.questionCode);
+        addOpt(out, 'text', data.text);
+        addOpt(out, 'sectionKey', data.sectionKey);
+        if (data.sort) out.sort = String(data.sort).toUpperCase();
+        addOpt(out, 'limit', data.limit);
+        break;
+      }
+      case 'list_absentees': {
+        out.examId = data.examRef !== undefined
+          ? reqRef(data.examRef, 'exam')
+          : (run.targetExamId || run.frozenContext.examId);
+        if (!out.examId) throw new AppError('INVALID_ARGUMENT', '缺少考试（examRef）且当前上下文无默认考试，请先调用 get_exam_catalog 获取考试 ref');
+        const clsId = data.classRef !== undefined
+          ? reqRef(data.classRef, 'class')
+          : (run.targetClassId || run.frozenContext.classId);
+        if (clsId) out.classId = clsId;
+        out.subjectCode = data.subjectCode || run.subjectCode || run.frozenContext.subjectCode || 'history';
+        if (data.includeZero !== undefined) out.includeZero = data.includeZero;
+        break;
+      }
+      case 'get_followup_records': {
+        if (data.studentRef !== undefined) out.studentId = reqRef(data.studentRef, 'student');
+        if (data.classRef !== undefined) out.classId = reqRef(data.classRef, 'class');
+        if (!out.studentId && !out.classId) {
+          if (run.targetStudentId) out.studentId = run.targetStudentId;
+          else if (run.targetClassId) out.classId = run.targetClassId;
+        }
+        addOpt(out, 'state', data.state);
+        addOpt(out, 'text', data.text);
+        addOpt(out, 'limit', data.limit);
+        break;
+      }
+      case 'search_workspace': {
+        out.query = String(data.query || '').trim();
+        out.kinds = Array.isArray(data.kinds) && data.kinds.length
+          ? data.kinds
+          : ['student', 'class', 'exam', 'question', 'tag', 'followup', 'report', 'import_file'];
+        out.limit = data.limit ?? 20;
+        break;
+      }
+      case 'get_operation_history': {
+        out.recordKind = data.recordKind;
+        if (data.examRef !== undefined) out.examId = reqRef(data.examRef, 'exam');
+        addOpt(out, 'type', data.type);
+        addOpt(out, 'limit', data.limit);
         break;
       }
       default:
@@ -392,8 +498,26 @@ export async function executeResolvedToolQuery(
         ...(typeof r.examDate === 'string' ? { extra: { examDate: r.examDate } } : {})
       });
     }
-    if (typeof r.studentId === 'string' && typeof r.studentName === 'string' && !run.idToEntity.has(r.studentId)) {
-      run.idToEntity.set(r.studentId, { kind: 'student', id: r.studentId, label: r.studentName });
+    if (typeof r.studentId === 'string' && r.studentId && typeof r.studentName === 'string' && r.studentName) {
+      if (!run.idToEntity.has(r.studentId)) run.idToEntity.set(r.studentId, { kind: 'student', id: r.studentId, label: r.studentName });
+      run.knownSecrets.add(r.studentId);
+      run.studentIdentifiers.add(r.studentName);
+      run.knownSecrets.add(r.studentName);
+    }
+    if (r.kind === 'student' && typeof (r.studentId || r.entityId) === 'string' && typeof r.title === 'string' && r.title) {
+      const sid = String(r.studentId || r.entityId);
+      if (!run.idToEntity.has(sid)) run.idToEntity.set(sid, { kind: 'student', id: sid, label: r.title });
+    }
+    if (typeof r.entityKind === 'string' && typeof r.entityId === 'string' && r.entityId && typeof r.label === 'string') {
+      if (!run.idToEntity.has(r.entityId)) {
+        run.idToEntity.set(r.entityId, { kind: r.entityKind, id: r.entityId, label: r.label });
+      }
+    }
+    if (typeof r.tagId === 'string' && r.tagId && typeof r.label === 'string' && r.label && !run.idToEntity.has(r.tagId)) {
+      run.idToEntity.set(r.tagId, { kind: 'tag', id: r.tagId, label: r.label });
+    }
+    if (typeof r.tagId === 'string' && r.tagId && r.kind === 'tag' && typeof r.title === 'string' && !run.idToEntity.has(r.tagId)) {
+      run.idToEntity.set(r.tagId, { kind: 'tag', id: r.tagId, label: r.title });
     }
   }
 
@@ -452,13 +576,24 @@ function buildLocalOnlyModelPayload(
   run: RunRecord,
   outcome: LocalToolOutcome
 ): Record<string, unknown> {
-  const candidates: Array<{ ref: string; kind: string }> = [];
+  const candidates: Array<Record<string, string>> = [];
   for (const row of outcome.localRows.slice(0, 20)) {
-    const id = row.entityId ?? row.id;
     const kindRaw = String(row.entityKind || row.kind || 'student');
-    const kind = ['student', 'exam', 'class', 'subject'].includes(kindRaw) ? kindRaw : 'student';
-    if (typeof id === 'string' && id) {
-      const ref = run.aliases.register(kind, id);
+    const id = row.entityId ?? row.id;
+    const label = typeof row.label === 'string' ? row.label : undefined;
+    if (kindRaw === 'metric') {
+      const metricCode = String(row.metricCode || id || '');
+      if (metricCode) candidates.push({ kind: 'metric', metricCode });
+      continue;
+    }
+    if (kindRaw === 'subject') {
+      const subjectCode = String(row.code || id || '');
+      if (subjectCode) candidates.push({ kind: 'subject', subjectCode });
+      continue;
+    }
+    const kind = ['student', 'exam', 'class'].includes(kindRaw) ? kindRaw : '';
+    if (kind && typeof id === 'string' && id) {
+      const ref = run.aliases.register(kind, id, label);
       candidates.push({ ref, kind });
     }
   }
@@ -476,14 +611,16 @@ function buildLocalOnlyModelPayload(
       tool: outcome.canonicalTool,
       state: 'OK',
       resolvedRefs: candidates,
-      message: '本地已确认唯一对象并生成匿名引用（真实姓名/ID不外发），后续工具可直接使用该 ref。'
+      message: candidates[0].kind === 'metric' || candidates[0].kind === 'subject'
+        ? '已返回指标编码或学科代码（code），可直接作为 metricKey/subjectCode 参数使用。'
+        : '本地已确认唯一对象并生成匿名引用（真实姓名/ID不外发），后续工具可直接使用该 ref。'
     };
   }
   return {
     tool: outcome.canonicalTool,
     state: 'NEEDS_CLARIFICATION',
     resolvedRefs: candidates.slice(0, 10),
-    message: '本地匹配到多个候选对象。为避免身份泄露，姓名不发送给模型；请提示教师补充班级、考试日期或其他限定条件后再用 resolve_entities 缩小候选。'
+    message: '本地匹配到多个候选对象。为避免身份泄露，姓名不发送给模型；请结合上下文区分或提示教师补充班级、考试日期等限定条件后用 resolve_entities 缩小候选。'
   };
 }
 
@@ -528,6 +665,122 @@ function redactAssistantHistoryForEgress(
     content: content ? redactForModelText(content, secrets) : null,
     tool_calls
   };
+}
+
+function projectRowsForModel(tool: string, rows: Record<string, unknown>[], secrets: string[]): Record<string, unknown>[] {
+  const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+  const redactSnippet = (v: unknown, tail = false) => {
+    const raw = str(v);
+    const slice = tail ? raw.slice(-520) : raw.slice(0, 450);
+    return slice ? redactForModelText(slice, secrets) : '';
+  };
+
+  switch (tool) {
+    case 'get_exam_catalog':
+      return rows.map((r) => ({ ...r, examTitle: r.name }));
+    case 'list_directory':
+      if (rows.some((r) => r.studentId !== undefined)) {
+        return rows.map((r) => ({
+          studentId: r.studentId, status: r.status, examCount: r.examCount, activeFollowupCount: r.activeFollowupCount
+        }));
+      }
+      if (rows.some((r) => r.tagId !== undefined)) {
+        return rows.map((r) => ({
+          tagId: r.tagId, subjectCode: r.subjectCode, namespaceLabel: r.namespaceLabel, code: r.code, label: r.label,
+          confirmedQuestionCount: r.confirmedQuestionCount, proposedQuestionCount: r.proposedQuestionCount
+        }));
+      }
+      return rows.map((r) => ({
+        classId: r.classId, grade: r.grade, academicYear: r.academicYear, selectionGroup: r.selectionGroup,
+        status: r.status, classSize: r.studentCount, examCount: r.examCount
+      }));
+    case 'get_exam_overview':
+      return rows;
+    case 'get_class_ranking':
+      return rows.map((r) => {
+        const out: Record<string, unknown> = { ...r };
+        delete out.pointsU;
+        delete out.sourceRefId;
+        return out;
+      });
+    case 'get_question_catalog':
+      return rows.map((r) => {
+        const out: Record<string, unknown> = {
+          questionId: r.questionId, displayNumber: r.displayNumber, sectionKey: r.sectionKey,
+          maxPoints: r.maxPoints, meanPoints: r.meanPoints, scoreRate: r.scoreRate, lossPoints: r.lossPoints,
+          validCount: r.validCount, typeLabel: r.typeLabel, knowledgeLabel: r.knowledgeLabel, stem: r.stem
+        };
+        if (r.studentId) {
+          out.studentId = r.studentId;
+          out.studentPoints = r.studentPoints;
+          out.studentStatus = r.studentStatus;
+          out.studentLossPoints = r.studentLossPoints;
+        }
+        return out;
+      });
+    case 'list_absentees':
+      return rows.map((r) => ({
+        studentId: r.studentId, statusCode: r.statusCode, statusLabel: r.statusLabel, subjectName: r.subjectName
+      }));
+    case 'get_followup_records':
+      return rows.map((r): Record<string, unknown> => {
+        const out: Record<string, unknown> = {
+          followupId: r.followupId,
+          studentId: r.studentId,
+          examTitle: str(r.examName),
+          state: r.state,
+          stateLabel: r.stateLabel,
+          targetSummary: str(r.targetSummary),
+          entryCount: r.entryCount,
+          latestEntryDate: r.latestEntryDate,
+          updatedAt: r.updatedAt,
+          reasonSummary: redactSnippet(r.reason),
+          recentEntries: redactSnippet(r.entriesText, true)
+        };
+        if (!out.reasonSummary) delete out.reasonSummary;
+        if (!out.recentEntries) delete out.recentEntries;
+        if (!out.targetSummary) delete out.targetSummary;
+        if (!out.examTitle) delete out.examTitle;
+        return out;
+      });
+    case 'search_workspace':
+      return rows.map((r) => {
+        const kind = str(r.kind);
+        if (kind === 'student') return { kind, studentId: r.studentId || r.entityId, snippet: str(r.snippet), hint: str(r.hint) };
+        if (kind === 'class') return { kind, classId: r.classId || r.entityId, grade: r.grade, snippet: str(r.snippet), hint: str(r.hint) };
+        if (kind === 'exam') return { kind, examId: r.examId || r.entityId, examTitle: str(r.title), snippet: str(r.snippet), hint: str(r.hint) };
+        if (kind === 'question') return { kind, questionId: r.questionId || r.entityId, title: str(r.title), snippet: str(r.snippet), hint: str(r.hint) };
+        if (kind === 'tag') return { kind, tagId: r.tagId || r.entityId, label: str(r.title), snippet: str(r.snippet), hint: str(r.hint) };
+        if (kind === 'followup' || kind === 'followup_entry') {
+          return { kind, studentId: r.studentId, statusLabel: str(r.stateLabel), snippet: redactSnippet(r.snippet), hint: str(r.hint) };
+        }
+        if (kind === 'report') return { kind, title: str(r.title), hint: str(r.hint) };
+        if (kind === 'import_file') return { kind, snippet: str(r.snippet), hint: str(r.hint) };
+        return { kind, hint: str(r.hint) };
+      });
+    case 'get_operation_history':
+      if (rows.some((r) => r.batchId !== undefined || r.kindLabel !== undefined)) {
+        return rows.map((r) => ({
+          kindLabel: r.kindLabel, stateLabel: r.stateLabel, examTitle: str(r.examName),
+          createdAt: r.createdAt, finishedAt: r.finishedAt, issueCount: r.issueCount,
+          blockerCount: r.blockerCount, countsSummary: str(r.countsSummary)
+        }));
+      }
+      return rows.map((r) => ({
+        typeLabel: r.typeLabel, statusLabel: r.statusLabel, createdAt: r.createdAt,
+        dataRevision: r.dataRevision, filterSummary: str(r.filterSummary)
+      }));
+    default:
+      return rows;
+  }
+}
+
+function projectSummaryForModel(summary: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  if (!summary) return undefined;
+  const out: Record<string, unknown> = { ...summary };
+  if (typeof out.examName === 'string' && out.examName) out.examTitle = out.examName;
+  if (typeof out.className === 'string' && out.className) out.classTitle = out.className;
+  return out;
 }
 
 function buildOutcomePayloadForModel(
@@ -610,13 +863,13 @@ function buildOutcomePayloadForModel(
   let summaryOut: Record<string, unknown> | undefined;
   try {
     sanitizedRows = sanitizeOutboundRows(
-      rowsToSend,
+      projectRowsForModel(outcome.canonicalTool, rowsToSend, [...run.knownSecrets, ...run.studentIdentifiers]),
       outcome.egressClass,
       run.aliases,
       [...run.knownSecrets]
     ) as Record<string, unknown>[];
     summaryOut = outcome.summary
-      ? sanitizeOutboundSummary(outcome.summary, run.aliases, [...run.knownSecrets], {
+      ? sanitizeOutboundSummary(projectSummaryForModel(outcome.summary), run.aliases, [...run.knownSecrets], {
           dropCounts: smallGroupFiltered
         })
       : undefined;
@@ -695,6 +948,7 @@ function buildOutcomePayloadForModel(
     }
   }
 
+  if (outcome.localEvidenceId) run.store.markOutboundEvidence(outcome.localEvidenceId);
   return { payload, deniedForEgress: false };
 }
 
@@ -1010,22 +1264,7 @@ export async function runModelOrchestration(
     return;
   }
 
-  const contextObj: Record<string, unknown> = {
-    dataRevision: run.runRevision,
-    scopeSelection: run.request.scopeSelection
-  };
-  // Register primary aliases first so current student -> stu_1 and current exam -> exam_1 deterministically.
-  if (run.targetStudentId) contextObj.currentStudentRef = run.aliases.register('student', run.targetStudentId);
-  if (run.targetExamId) {
-    contextObj.currentExamRef = run.aliases.register('exam', run.targetExamId);
-    contextObj.currentExamRefs = [run.aliases.register('exam', run.targetExamId)];
-  }
-  if (run.targetClassId) contextObj.currentClassRef = run.aliases.register('class', run.targetClassId);
-  if (run.frozenContext.baselineExamId) {
-    contextObj.baselineExamRef = run.aliases.register('exam', run.frozenContext.baselineExamId);
-  }
-  if (run.subjectCode) contextObj.subjectCode = run.subjectCode;
-  if (run.rankScope) contextObj.rankScope = run.rankScope;
+  const contextObj = buildModelContextObject(run);
 
   let questionTextForModel: string;
   if (run.consent?.categories.includes('QUESTION_TEXT')) {
@@ -1033,28 +1272,24 @@ export async function runModelOrchestration(
       questionTextForModel = sanitizeQuestionForEgress(run.request.userText, [...run.studentIdentifiers]);
       run.questionTextApproved = true;
     } catch {
-      questionTextForModel = '请根据当前匿名范围上下文查询学情数据并给出基于证据的回答（原始问题文本未通过出站脱敏，已省略）。';
+      questionTextForModel = '请根据当前匿名范围上下文理解教师问题并给出基于证据的回答（原始问题文本未通过出站脱敏，已省略）。';
     }
   } else {
-    questionTextForModel = '请根据当前匿名范围上下文，使用只读工具查询真实学情数据并给出基于证据的回答（教师原始问题文本未获外发类别授权已省略，请查询当前范围概况并说明限制）。';
+    questionTextForModel = '请根据当前匿名范围上下文，使用只读工具查询真实学情数据并给出基于证据的回答（教师原始问题文本未获外发类别授权已省略）。';
   }
 
-  const systemContent =
-    SYSTEM_PROMPT_V1 +
-    (profile.allowTools
-      ? '\n当前会话已提供只读工具（tools），请优先使用 tool_calls 调用工具查询，拿到真实工具结果后再按 JSON claims 协议输出最终答案。参数提示：compare_exams 的 baselineRef/currentRef/scopeRef 用上下文匿名 ref，metricKey 在问进步最多/前五进步且未强调原始分差时优先用 SCORE_RATE（得分率，跨难度可比）或 subject:math:raw:SCORE_RATE 这类完整键，不要只传指标前缀以免落入原始分差 CAUTION；get_class_statistics 的 metricKeys 传具体指标编码（如 subject:math:raw）或 SCORE_RATE（返回同时含均分与得分率），不要自造 math:SCORE 等缩写；get_question_analysis 问全班阈值人数时传 classRef（currentClassRef）与 threshold（单位：分，所筛选题型合计有效得分阈值），typeRef 可传题型中文标签如“选择题”。写 LIMITATION 或 INTERPRETATION 文本时用自然语言描述对象（如“该学生”“本次考试”），不要直接写 stu_1、exam_1 等内部匿名代号。'
-      : `\n当前会话未开启原生 tools 参数，请使用固定 JSON 计划协议调用工具：\n{"intent":"QUERY","calls":[{"tool":"工具名","args":{...}}]}\n可用只读工具及参数 JSON Schema 如下：\n${JSON.stringify(getToolDefinitions({ includeP1: true }))}\n查询完成后再按 claims JSON 协议输出最终答案。`);
+  const systemContent = buildModelSystemPrompt({
+    nativeTools: Boolean(profile.allowTools),
+    allowTools: Boolean(profile.allowTools),
+    ...(profile.allowTools ? {} : { toolSchemasJson: JSON.stringify(getModelToolDefinitions()) })
+  });
 
   const messages: Array<Record<string, any>> = [
     { role: 'system', content: systemContent },
-    {
-      role: 'user',
-      content: `${questionTextForModel}\n\n【当前匿名范围上下文 JSON（仅含匿名引用与口径代码，不含姓名）】\n${JSON.stringify(contextObj)}\n\n提示：currentStudentRef、currentExamRef、currentClassRef 等匿名 ref 可直接作为工具参数 studentRef、examRef、classRef 等使用。`
-    }
+    { role: 'user', content: buildModelUserPrompt(run, questionTextForModel, contextObj) }
   ];
 
   let answerCorrections = 0;
-  let noToolNudgeCount = 0;
   let consecutiveInvalidArgs = 0;
   let consecutiveIllegalTools = 0;
 
@@ -1073,7 +1308,7 @@ export async function runModelOrchestration(
         profile,
         {
           messages,
-          ...(profile.allowTools ? { tools: getOpenAiToolSpecs(true) } : {})
+          ...(profile.allowTools ? { tools: getModelOpenAiToolSpecs() } : {})
         },
         {
           fetchImpl: host.deps.fetchImpl,
@@ -1116,18 +1351,22 @@ export async function runModelOrchestration(
       }
 
       const localTables = run.store.localFactBlocks.map((x) => x.block).slice(0, 5);
+      let contextTables: AnswerBlock[] = localTables;
+      try {
+        contextTables = await collectContextVerifiedBlocks(host, run, { maxBlocks: 2 });
+      } catch {
+        contextTables = localTables;
+      }
       await host.finishRun(run, {
-        status: run.store.cards.length > 0 && code !== 'MODEL_NOT_CONFIGURED' ? 'PARTIAL' : 'FAILED',
-        answerBlocks: [
-          ...localTables,
-          limitationBlock(
-            code === 'MODEL_TIMEOUT'
-              ? '模型响应超时（MODEL_TIMEOUT），未能获得模型解释。可稍后重试、更换模型或改用本地确定性助手；非 AI 分析功能不受影响。'
-              : `${safeMsg}（错误代码：${code}）。可改用本地确定性助手或固定分析页面继续工作，非 AI 功能不受影响。`,
-            '模型服务未能完成回答',
-            'VERIFIED'
-          )
-        ],
+        status: run.store.outboundEvidenceIds.size > 0 && code !== 'MODEL_NOT_CONFIGURED' ? 'PARTIAL' : 'FAILED',
+        answerBlocks: buildModelServiceFallbackBlocks(
+          run,
+          contextTables,
+          code === 'MODEL_TIMEOUT'
+            ? '模型响应超时（MODEL_TIMEOUT），未能获得模型完整解释；以上为本工作区本地真实查询得到的已核查事实（如有）。可稍后重试、更换模型或改用本地检索助手。'
+            : `${safeMsg}（错误代码：${code}）；以上为本工作区本地真实查询得到的已核查事实（如有）。非 AI 业务功能不受影响。`,
+          '模型服务未能完成回答，已提供本地检索结果'
+        ),
         evidenceCards: run.store.cards,
         limitationCodes: [code],
         errorCode: code,
@@ -1322,186 +1561,39 @@ export async function runModelOrchestration(
       if (!isNative) {
         messages.push({
           role: 'user',
-          content: `以下是工具执行的 JSON 结果：\n${JSON.stringify(planResultsForUser)}\n请基于以上真实工具结果继续或输出 claims（如需继续查询可再次输出 {"intent":"QUERY","calls":[...]}，完成查询则输出 {"claims":[...]}）。`
+          content: `以下是工具执行的 JSON 结果：\n${JSON.stringify(planResultsForUser)}\n请基于以上真实工具结果继续：如需补充查询可再次输出 {"intent":"QUERY","calls":[...]}，可以作答时直接输出中文回答正文或 {"answer":"..."}。`
         });
       }
       continue;
     }
 
-    // Final text / claims response from model (no tool calls, no QUERY plan).
-    const isGreeting =
-      /^(你好|您好|hi|hello|你是谁|在吗|谢谢|感谢)[！!。.?~\s]*$/i.test(run.request.userText.trim()) ||
-      /^(你能做什么|你可以做什么|帮助|help)[？?！!]?$/i.test(run.request.userText.trim());
-
-    if (run.store.cards.length === 0 && !isGreeting) {
-      if (noToolNudgeCount < 1) {
-        noToolNudgeCount++;
-        messages.push({ role: 'assistant', content: redactForModelText(modelRes.content, [...run.knownSecrets, ...run.studentIdentifiers]) });
-        messages.push({
-          role: 'user',
-          content: '请先调用工具查询真实业务数据，不得凭空给出数值答案。请立即使用只读工具查询，或输出 {"intent":"QUERY","calls":[...]} 查询计划。'
-        });
-        continue;
-      }
-
-      // Model refused twice to query tools -> run local deterministic rule fallback on real tools.
-      host.setState(run, 'QUERYING');
-      await runLocalDeterministicCore(host, run);
-      const localTables = run.store.localFactBlocks.map((x) => x.block);
-      await host.finishRun(run, {
-        status: 'PARTIAL',
-        answerBlocks: [
-          scopeNarrativeBlock(run, true),
-          ...localTables,
-          limitationBlock(
-            '外部模型未按要求调用数据工具作答，以上事实表由本地确定性规则查询真实业务服务生成（非模型解释），请以本地事实表与证据卡为准。',
-            '模型未查询数据，已降级为本地真实工具结果',
-            'UNVERIFIED'
-          )
-        ],
-        evidenceCards: run.store.cards,
-        limitationCodes: ['MODEL_NO_TOOL_FALLBACK', 'MODEL_ANSWER_UNVERIFIED'],
-        source: 'MODEL'
-      });
-      return;
-    }
-
-    if (isGreeting && run.store.cards.length === 0) {
-      host.setState(run, 'VALIDATING_ANSWER');
-      await host.finishRun(run, {
-        status: 'COMPLETE',
-        answerBlocks: [
-          {
-            type: 'narrative',
-            title: '学情助手使用说明',
-            verification: 'VERIFIED',
-            factRefs: [],
-            content: '您好，我是本地学情分析助手。您可以直接问我某位学生的学科成绩、最近进步或退步名单、全班题型阈值统计、缺考与数据质量等问题，我会通过只读工具查询真实数据并给出可核查的证据卡。'
-          }
-        ],
-        evidenceCards: [],
-        limitationCodes: [],
-        source: 'MODEL'
-      });
-      return;
-    }
-
+    // 模型最终回答（纯文本、{"answer":...} 或 claims JSON 均走同一套证据与数值核验，不再按“是否调用过工具”路由）。
     host.setState(run, 'INTERPRETING');
     host.setState(run, 'VALIDATING_ANSWER');
 
-    const validation = validateModelClaims(modelRes.content, {
-      runId: run.runId,
-      dataRevision: run.runRevision,
-      store: run.store
-    });
-
+    const validation = validateModelFinalAnswer(run, modelRes.content);
     if ((validation.hadFabrication || validation.rejected.length > 0) && answerCorrections < 1 && round < MAX_TOOL_ROUNDS) {
       answerCorrections++;
-      messages.push({ role: 'assistant', content: redactForModelText(modelRes.content, [...run.knownSecrets, ...run.studentIdentifiers]) });
       messages.push({
-        role: 'user',
-        content:
-          '上一次回答未通过事实核验：存在未知 factRef/evidenceId、未核实的数字（如排名/分数/人数）或未经支持的因果与人格表述。请仅引用工具返回的真实 factRef，INTERPRETATION 不要写具体数字、不要做人格因果归因，重新只输出 {"claims":[...]}。'
+        role: 'assistant',
+        content: redactText(modelRes.content || '', [...run.knownSecrets, ...run.studentIdentifiers, ...run.aliases.allRealIds()])
       });
+      messages.push({ role: 'user', content: buildModelCorrectionPrompt(validation) });
       continue;
     }
 
-    const blocks: AnswerBlock[] = [];
-    const limitationCodes: string[] = [];
-    const hasFactTable = validation.blocks.some((b) => b.type === 'fact-table' && b.verification === 'VERIFIED');
-    const hasAnyFallback = validation.hadFabrication || validation.rejected.length > 0 || validation.blocks.length === 0;
-    const localTables = run.store.localFactBlocks.map((x) => x.block);
-
-    if (hasAnyFallback) {
-      const seenBlocks = new Set<AnswerBlock>();
-      const addBlock = (b: AnswerBlock) => {
-        if (!seenBlocks.has(b)) {
-          seenBlocks.add(b);
-          blocks.push(b);
-        }
-      };
-      if (run.scopeNotes.length > 0) addBlock(scopeNarrativeBlock(run, false));
-      if (!hasFactTable) {
-        for (const t of localTables) addBlock(t);
-      }
-      for (const b of validation.blocks) addBlock(b);
-      if (hasFactTable && localTables.length > blocks.filter((b) => b.type === 'fact-table').length) {
-        // Keep verified FACT block; local evidence cards already attached in evidenceCards.
-      }
-      addBlock(
-        limitationBlock(
-          '模型的部分或全部解释未通过本地事实核验（引用、数字或因果检查未通过）或输出格式不合规，未核实段落已被隐藏。请以本条消息中的已核查事实表（verification=VERIFIED）与本地证据卡为准。',
-          '模型解释未通过核验（已安全降级）',
-          'UNVERIFIED'
-        )
-      );
-      if (!validation.blocks.some((b) => b.type === 'suggestion')) {
-        addBlock({
-          type: 'suggestion',
-          title: '通用审慎建议（非事实结论）',
-          content: '建议结合本地已核实事实表，进一步核对试卷难度、题型得分结构、计分口径与排名范围后再制定针对性辅导计划；对失分题可先在题型与知识点页面核查证据。',
-          factRefs: localTables.flatMap((t) => t.factRefs).slice(0, 20),
-          verification: 'INTERPRETATION'
-        });
-      }
-      limitationCodes.push('MODEL_ANSWER_UNVERIFIED');
-      if (validation.rejected.some((r) => r.includes('JSON') || r.includes('claims'))) {
-        limitationCodes.push('MODEL_FORMAT_FALLBACK');
-      }
-
-      const status: AIResult['status'] = 'PARTIAL';
-      if (run.scopeEgressRestricted) {
-        limitationCodes.push('EGRESS_SCOPE_RESTRICTED');
-        for (const t of run.store.localFactBlocks) {
-          if (run.store.localOnlyEvidenceIds.has(t.evidenceId)) addBlock(t.block);
-        }
-        addBlock(
-          limitationBlock(
-            '部分个人明细或数据类别因当前出站授权范围限制未发送给外部模型；相关本地已核实事实已在本条结果中单独列出（未离开本机）。',
-            '出站授权范围受限说明',
-            'VERIFIED'
-          )
-        );
-      }
-      await host.finishRun(run, {
-        status,
-        answerBlocks: blocks,
-        evidenceCards: run.store.cards,
-        limitationCodes: [...new Set(limitationCodes)],
-        source: 'MODEL'
-      });
+    if (!validation.hadFabrication && validation.rejected.length === 0 && validation.blocks.length > 0) {
+      await finishValidatedModelRun(host, run, validation);
       return;
     }
 
-    // Clean validation pass (no rejected claims, all refs verified).
-    if (run.scopeNotes.length > 0) blocks.push(scopeNarrativeBlock(run, false));
-    if (!hasFactTable) blocks.push(...localTables);
-    blocks.push(...validation.blocks);
-
-    let status: AIResult['status'] = validation.blocks.some((b) => b.type === 'limitation') ? 'PARTIAL' : 'COMPLETE';
-    if (run.scopeEgressRestricted) {
-      status = 'PARTIAL';
-      limitationCodes.push('EGRESS_SCOPE_RESTRICTED');
-      const seenBlocks = new Set(blocks);
-      for (const t of run.store.localFactBlocks) {
-        if (run.store.localOnlyEvidenceIds.has(t.evidenceId) && !seenBlocks.has(t.block)) blocks.push(t.block);
-      }
-      blocks.push(
-        limitationBlock(
-          '部分个人明细或数据类别因当前出站授权范围限制未发送给外部模型；相关本地已核实事实已在本条结果中单独列出供教师本地查看。',
-          '出站授权范围受限说明',
-          'VERIFIED'
-        )
-      );
+    let contextTables: AnswerBlock[] = [];
+    try {
+      contextTables = await collectContextVerifiedBlocks(host, run, { maxBlocks: 2 });
+    } catch {
+      contextTables = [];
     }
-
-    await host.finishRun(run, {
-      status,
-      answerBlocks: blocks,
-      evidenceCards: run.store.cards,
-      limitationCodes: [...new Set(limitationCodes)],
-      source: 'MODEL'
-    });
+    await finishUnverifiedModelRun(host, run, validation, contextTables);
     return;
   }
 
@@ -1510,15 +1602,19 @@ export async function runModelOrchestration(
     if (run.cancelled && !run.doneSent) await host.cancelRunInternal(run);
     return;
   }
-  if (run.store.cards.length === 0) {
-    await runLocalDeterministicCore(host, run);
+  let roundContextTables: AnswerBlock[] = [];
+  try {
+    roundContextTables = await collectContextVerifiedBlocks(host, run, { maxBlocks: 2 });
+  } catch {
+    roundContextTables = [];
   }
   await host.finishRun(run, {
     status: 'PARTIAL',
     answerBlocks: [
-      ...run.store.localFactBlocks.map((x) => x.block),
+      ...run.store.localFactBlocks.map((x) => x.block).slice(0, 3),
+      ...roundContextTables.filter((b) => !run.store.localFactBlocks.some((x) => x.block === b)),
       limitationBlock(
-        `模型在最多 ${MAX_TOOL_ROUNDS} 轮内未能形成通过核验的最终回答，已停止继续请求模型。上方为本地真实查询得到的已核查事实（如有），请重新提问或改用本地确定性助手。`,
+        `模型在最多 ${MAX_TOOL_ROUNDS} 轮内未能形成通过核验的最终回答，已停止继续请求模型。上方为本地真实查询得到的已核查事实（如有），请重新提问或改用本地检索助手。`,
         '工具轮数上限已触发，安全降级'
       )
     ],
@@ -2247,6 +2343,82 @@ export async function runLocalDeterministic(
     limitationCodes: result.limitationCodes,
     source: 'LOCAL_DETERMINISTIC'
   });
+}
+
+/**
+ * Structured-scope local fallback (never parses question text with regex intents):
+ * queries verified facts for the current student / class+exam / catalog context. Used when a model
+ * service fails or its answer cannot pass evidence verification so teachers still get real local facts.
+ */
+export async function collectContextVerifiedBlocks(
+  host: RunHost,
+  run: RunRecord,
+  opts?: { maxBlocks?: number }
+): Promise<AnswerBlock[]> {
+  if (run.cancelled || run.doneSent) return [];
+  const maxBlocks = Math.max(1, Math.min(opts?.maxBlocks ?? 2, 3));
+  const subj = run.subjectCode || run.frozenContext.subjectCode || 'history';
+  const blocks: AnswerBlock[] = [];
+  const seenEvidence = new Set<string>();
+
+  const studentId = run.targetStudentId || run.frozenContext.studentId;
+  const examId = run.targetExamId || run.frozenContext.examId;
+  const classId = run.targetClassId || run.frozenContext.classId;
+
+  const pushOutcome = (out: LocalToolOutcome) => {
+    if (out.stale || out.state === 'SCOPE_DENIED' || !out.localEvidenceId) return;
+    if (out.state === 'NO_DATA' && !out.localRows.length) return;
+    if (seenEvidence.has(out.localEvidenceId)) return;
+    seenEvidence.add(out.localEvidenceId);
+    const table = host.getFactTableForEvidence(run, out.localEvidenceId);
+    if (!table || table.type !== 'fact-table') return;
+    const scopeParts = [
+      studentId ? `学生：${run.idToEntity.get(studentId)?.label || '当前学生'}` : '',
+      classId ? `班级：${run.idToEntity.get(classId)?.label || '当前班级'}` : '',
+      examId ? `考试：${run.idToEntity.get(examId)?.label || '当前考试'}` : ''
+    ].filter(Boolean);
+    const head = scopeParts.length ? `当前范围（本地检索助手核实）：${scopeParts.join('；')}。\n` : '';
+    blocks.push({ ...table, content: `${head}${table.content}` });
+  };
+
+  const querySafe = async (tool: string, args: Record<string, unknown>) => {
+    try {
+      const out = await executeResolvedToolQuery(host, run, tool, args, `ctx_fallback_${run.totalToolCalls}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, { localMode: true });
+      pushOutcome(out);
+    } catch {
+      // best-effort fallback query
+    }
+  };
+
+  if (studentId) {
+    await querySafe('get_student_profile', { studentId, ...(examId ? { examId } : {}) });
+    if (blocks.length < maxBlocks && examId) {
+      await querySafe('local_get_exam_detail', { examId, ...(classId ? { classId } : {}) });
+    }
+    if (blocks.length < maxBlocks && classId && examId) {
+      await querySafe('get_class_statistics', {
+        classId,
+        examId,
+        metricKeys: [`subject:${subj}:raw`],
+        populationMode: 'EXAM_PARTICIPANTS'
+      });
+    }
+  } else if (examId) {
+    await querySafe('local_get_exam_detail', { examId, ...(classId ? { classId } : {}) });
+    if (blocks.length < maxBlocks && classId) {
+      await querySafe('get_class_statistics', {
+        classId,
+        examId,
+        metricKeys: [`subject:${subj}:raw`],
+        populationMode: 'EXAM_PARTICIPANTS'
+      });
+    }
+    if (blocks.length < maxBlocks) await querySafe('get_exam_catalog', { limit: 10 });
+  } else {
+    await querySafe('get_exam_catalog', { limit: 10 });
+  }
+
+  return blocks.slice(0, maxBlocks);
 }
 
 export { type EgressCategory, type ConsentRecord };
