@@ -46,5 +46,6 @@ if (mode === 'packaged') {
   console.log('源模式说明：start-app.bat 默认启动 out 下最新且与源码同步的打包程序（源码有更新会自动重新打包）；传入 dev 使用开发模式，rebuild 强制重新打包，nobuild 直接启动现有打包。');
   console.log('应用内可在「设置 → 数据与备份 / 诊断 → 关于与版本」核对同一 Build ID。');
 } else if (mode === 'dev') {
-  console.log('源模式说明：dev 参数强制使用源码开发模式，数据目录使用独立 %APPDATA%\\study-track-dev，不覆盖已安装版的真实 userData。');
+  console.log('源模式说明：以源码方式启动 Electron + Vite 本地热更新服务，不执行打包，也不读取 out 下的打包程序；数据目录使用独立 %APPDATA%\\study-track-dev，不覆盖已安装版的真实 userData。');
+  console.log('热更新说明：界面 / React 组件（src\\renderer）修改保存后自动 HMR 热更新；preload 修改自动重载页面；主进程 / worker 修改自动重新构建并重启 Electron。关闭应用窗口或按 Ctrl+C 结束服务。');
 }

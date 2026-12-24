@@ -21,7 +21,10 @@ export const nodeExternals = [
   'archiver',
   'unzipper',
   'mammoth',
-  'pdf-parse'
+  'pdf-parse',
+  // ws 的可选原生加速依赖：保持外部化，避免开发模式（development）被 Vite 生成顶层 throw 的 optional peer 占位模块导致主进程启动失败；运行时 require 失败会被 ws 的 try/catch 忽略并回退纯 JS 实现。
+  'bufferutil',
+  'utf-8-validate'
 ];
 
 export function nodeLibConfig(entryPath: string, outputName: string, extraExternal: string[] = []) {

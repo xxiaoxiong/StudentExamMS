@@ -34,12 +34,17 @@ function runSquirrelEvents(): boolean {
   }
 }
 
+// 开发模式以 Vite 注入的开发服务器地址判定：部分 Electron/Forge 启动方式下 app.isPackaged 与 process.defaultApp 可能不一致。
+const devServerUrl =
+  typeof MAIN_WINDOW_VITE_DEV_SERVER_URL === 'string' && MAIN_WINDOW_VITE_DEV_SERVER_URL ? MAIN_WINDOW_VITE_DEV_SERVER_URL : undefined;
+const isDevServer = Boolean(devServerUrl);
+
 // Isolate userData for E2E/install tests before app ready.
 if (process.env.STUDYTRACK_USER_DATA) {
   const dir = path.resolve(process.env.STUDYTRACK_USER_DATA);
   fs.mkdirSync(dir, { recursive: true });
   app.setPath('userData', dir);
-} else if (!app.isPackaged) {
+} else if (!app.isPackaged || isDevServer) {
   // Source/dev mode must never touch the real installed app userData (%APPDATA%\study-track).
   const devDir = path.join(app.getPath('appData'), 'study-track-dev');
   fs.mkdirSync(devDir, { recursive: true });
@@ -55,8 +60,6 @@ if (runSquirrelEvents()) {
   let mainWindow: BrowserWindow | null = null;
   let runtime: AppRuntime | null = null;
   let quitting = false;
-
-  const devServerUrl = typeof MAIN_WINDOW_VITE_DEV_SERVER_URL === 'string' ? MAIN_WINDOW_VITE_DEV_SERVER_URL : undefined;
 
   const createWindow = async () => {
     mainWindow = new BrowserWindow({
@@ -75,14 +78,16 @@ if (runSquirrelEvents()) {
         webSecurity: true,
         allowRunningInsecureContent: false,
         spellcheck: false,
-        devTools: !app.isPackaged
+        devTools: !app.isPackaged || isDevServer
       }
     });
 
     const wc = mainWindow.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e, url) => {
-      const allowed = devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file:');
+      const allowed = devServerUrl
+        ? url.startsWith(devServerUrl) || url.startsWith('data:') || url.startsWith('about:')
+        : url.startsWith('file:');
       if (!allowed) e.preventDefault();
     });
     wc.on('will-attach-webview', (e) => e.preventDefault());
@@ -90,7 +95,7 @@ if (runSquirrelEvents()) {
     runtime = new AppRuntime({
       userDataDir: app.getPath('userData'),
       appVersion: app.getVersion(),
-      isPackaged: app.isPackaged,
+      isPackaged: app.isPackaged && !isDevServer,
       devServerUrl: devServerUrl || null,
       getMainWindow: () => mainWindow
     });
@@ -114,12 +119,20 @@ if (runSquirrelEvents()) {
     }
   };
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     const ses = session.defaultSession;
     ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     ses.on('will-download', (event) => { event.preventDefault(); });
-    // Production renderer must never reach external network resources; AI HTTP only originates from Main process.
-    if (app.isPackaged) {
+    if (isDevServer) {
+      // 开发模式需加载本地 Vite 热更新服务（localhost/127.0.0.1）：直连回环，避免系统代理或渲染隔离拦截导致 ERR_BLOCKED_BY_CLIENT。
+      // AI 出站使用独立的 ai-egress 会话，仍遵循系统代理，不受此处影响。
+      try {
+        await ses.setProxy({ mode: 'direct' });
+      } catch {
+        // 代理设置失败不阻断开发窗口启动
+      }
+    } else {
+      // Production renderer must never reach external network resources; AI HTTP only originates from Main process.
       ses.webRequest.onBeforeRequest((details, callback) => {
         const ok = details.url.startsWith('file:') || details.url.startsWith('devtools:');
         callback({ cancel: !ok });
